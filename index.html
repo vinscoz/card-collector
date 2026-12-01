@@ -45,6 +45,13 @@
   .primary { background:var(--navy); color:#fff; border-color:var(--navy); }
   .danger { color:var(--ko); }
   .hint { color:var(--muted); font-size:14px; margin:6px 0; }
+  /* Estimation des prix */
+  .est { display:grid; grid-template-columns:1fr auto; gap:6px 10px; align-items:center; padding:10px 0; border-bottom:1px solid #e5e7eb; }
+  .est .ename { font-weight:650; }
+  .est .elinks { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:14px; }
+  .est .einput { display:flex; gap:6px; align-items:center; }
+  .est .einput input { width:90px; }
+  .est.done { background:#f0fdf4; }
   .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 
   /* En-tête */
@@ -243,6 +250,7 @@
           <button data-go="csv">Exporter en CSV (.csv)</button>
           <button data-go="xlsxF">Exporter les articles filtrés (.xlsx)</button>
           <button data-go="csvF">Exporter les articles filtrés (.csv)</button>
+          <button data-go="ptF">Exporter pour vente Cardmarket (PowerTools, articles filtrés)</button>
           <hr>
           <button data-go="backup">Sauvegarder (fichier .json)</button>
           <button data-go="restore">Restaurer une sauvegarde…</button>
@@ -254,6 +262,7 @@
       <button class="ghost" id="btnScan">📷 Scanner</button>
       <button class="ghost" id="btnPhoto">🖼 Photo</button>
       <button class="ghost" id="btnChart">📈 Évolution</button>
+      <button class="ghost" id="btnEstim">💶 Estimer les prix</button>
       <button class="ghost" id="btnSettings">Réglages</button>
     </div>
   </div>
@@ -472,6 +481,14 @@
   <div class="dhead"><h2 id="chartTitle">Évolution de la collection</h2><button id="btnChartClose">Fermer</button></div>
   <p class="hint">Un point par jour d'utilisation : valeur espérée du stock et montant investi.</p>
   <div id="chart"></div>
+</dialog>
+
+<!-- Estimation des prix : liens filtrés sur l'état et la langue, prix saisi à la main -->
+<dialog id="dlgEstim">
+  <div class="dhead"><h2>Estimer les prix</h2><button id="btnEstimClose">Fermer</button></div>
+  <p class="hint">Articles en stock avec un lien Cardmarket ou eBay. Les liens ouvrent les offres Cardmarket et les ventes eBay terminées, filtrées sur la langue et l'état de l'article. Tape le prix unitaire constaté : il remplace le prix espéré.</p>
+  <label class="chk"><input type="checkbox" id="estOnlyOld"> Seulement les prix non estimés depuis 30 jours</label>
+  <div id="estList"></div>
 </dialog>
 
 <!-- Question / confirmation -->
@@ -1610,6 +1627,30 @@ function exportCsv(list = items) {
   download('collection_pokemon.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
   toast(`Export CSV : ${list.length} articles.`);
 }
+// Export « mise en vente » pour TCG PowerTools (qui crée ensuite les offres Cardmarket en lot).
+// Seules les cartes non vendues sont exportées. Identifiant : Cardmarket ID si connu, sinon nom + extension + numéro.
+const PT_COND = { 'mint': 'MT', 'near mint': 'NM', 'excellent': 'EX', 'good': 'GD', 'light played': 'LP', 'played': 'PL', 'poor': 'PO' };
+const PT_LANG = { FR: 'French', EN: 'English', JP: 'Japanese', DE: 'German', IT: 'Italian', ES: 'Spanish', PT: 'Portuguese', KO: 'Korean', CN: 'S-Chinese' };
+function exportPowerTools(list = items) {
+  const cards = list.filter(it => !isSold(it) && /carte/i.test(it.cat || ''));
+  if (!cards.length) { toast('Aucune carte non vendue dans la sélection.', 'err'); return; }
+  const head = ['Cardmarket ID', 'Quantity', 'Name', 'Expansion', 'Collector Number', 'Language', 'Condition', 'Reverse Holo', 'First Edition', 'Price'];
+  let sansId = 0;
+  const rows = cards.map(it => {
+    const id = (String(it.urlCm || '').match(/idProduct=(\d+)/) || [])[1] || '';
+    if (!id) sansId++;
+    const m = String(it.nom || '').match(/^(.*?)\s*·\s*(.*?)\s*n°\s*(\S+)\s*$/);
+    const name = m ? m[1] : (it.nom || ''), num = m ? m[3] : ((String(it.cardId || '').match(/-([^-]+)$/) || [])[1] || '');
+    const fin = String(it.finition || '').toLowerCase();
+    return [id, qty(it), name, it.ext || (m ? m[2] : ''), num, PT_LANG[String(it.lang || '').toUpperCase()] || 'English',
+      PT_COND[String(it.etat || '').toLowerCase()] || 'NM', fin.includes('reverse') ? 'true' : 'false', fin.includes('1ère') ? 'true' : 'false',
+      it.espere === '' || it.espere == null ? '' : num_(it.espere)];
+  });
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  download(`cardmarket_powertools_${today()}.csv`, [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+  toast(`Export PowerTools : ${cards.length} cartes` + (sansId ? ` (${sansId} sans Cardmarket ID, identifiées par nom/extension/numéro).` : '.'));
+}
+const num_ = v => round2(num(v)).toFixed(2);
 async function backup() {
   const ok = await download(`collection_pokemon_sauvegarde_${today()}.json`, JSON.stringify({ version: 3, items, lists, prefs, history, collections }, null, 1), 'application/json');
   if (ok === false) return;
@@ -1628,6 +1669,7 @@ document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
     import: () => $('fileImport').click(), xlsx: () => exportXlsx(), csv: () => exportCsv(), backup, restore: () => $('fileRestore').click(),
     xlsxF: () => { const l = filteredForExport(); if (l) exportXlsx(l); },
     csvF: () => { const l = filteredForExport(); if (l) exportCsv(l); },
+    ptF: () => { const l = filteredForExport(); if (l) exportPowerTools(l); },
   })[b.dataset.go]();
 });
 document.addEventListener('click', e => { for (const id of ['menuFile', 'menuCol']) if (!e.target.closest('#' + id)) $(id).open = false; });
@@ -3226,6 +3268,65 @@ function renderChart() {
 }
 $('btnChart').onclick = () => { renderChart(); $('dlgChart').showModal(); };
 $('btnChartClose').onclick = () => $('dlgChart').close();
+
+/* ---- Estimation des prix (liens Cardmarket / eBay filtrés + saisie) ---- */
+// Codes Cardmarket : langue (CM_LANG, défini plus haut) et état minimum (minCondition)
+const CM_COND = { 'mint': 1, 'near mint': 2, 'excellent': 3, 'good': 4, 'light played': 5, 'played': 6, 'poor': 7 };
+// Mots-clés eBay par langue (syntaxe OU d'eBay : (a,b,c))
+const EB_LANG = { FR: '(fr,français,francaise,française)', EN: '(anglaise,anglais,english,eng)', JP: '(jp,japonaise,japonais,japanese)' };
+const hasLink = it => !!(safeUrl(it.urlEb) || (safeUrl(it.urlCm) && !/prices\.pokemontcg\.io/i.test(it.urlCm)));
+function cmEstimUrl(it) {
+  const base = (/prices\.pokemontcg\.io/i.test(it.urlCm || '') ? '' : safeUrl(it.urlCm)) || cmSearch(it);
+  try {
+    const u = new URL(base), l = CM_LANG[String(it.lang || '').toUpperCase()], c = CM_COND[String(it.etat || '').toLowerCase()];
+    if (l) u.searchParams.set('language', l);
+    if (c) u.searchParams.set('minCondition', c);
+    return u.href;
+  } catch { return base; }
+}
+function ebEstimUrl(it) {
+  let u;
+  try { u = new URL(safeUrl(it.urlEb)); if (!/\/sch\//.test(u.pathname)) u = null; } catch { u = null; }
+  if (!u) u = new URL(ebaySearch(it));   // fiche d'annonce ou pas de lien : recherche par nom
+  const kw = EB_LANG[String(it.lang || '').toUpperCase()];
+  const nkw = u.searchParams.get('_nkw') || '';
+  if (kw && !nkw.includes(kw)) u.searchParams.set('_nkw', (nkw + ' ' + kw).trim());
+  u.searchParams.set('LH_Sold', '1'); u.searchParams.set('LH_Complete', '1'); u.searchParams.set('_sop', '13');
+  return u.href;
+}
+function estimItems() {
+  const old = $('estOnlyOld').checked, lim = Date.now() - 30 * 864e5;
+  return scopeItems().filter(it => !isSold(it) && !isFrais(it) && hasLink(it) &&
+    (!old || !it.dateEstim || new Date(it.dateEstim + 'T12:00:00').getTime() < lim));
+}
+function renderEstim() {
+  const list = estimItems();
+  $('estList').innerHTML = list.length ? list.map(it => `
+    <div class="est${it.dateEstim === today() ? ' done' : ''}" data-id="${esc(it.id)}">
+      <div>
+        <div class="ename">${esc(it.nom)}</div>
+        <div class="hint">${esc([it.lang, it.etat, it.ext].filter(Boolean).join(' · ') || 'langue et état non renseignés')}${hasEspere(it) ? ` · espéré ${eur(it.espere)}` : ''}${it.dateEstim ? ` · estimé le ${toFr(it.dateEstim)}` : ''}</div>
+        <div class="elinks">
+          <a href="${esc(cmEstimUrl(it))}" target="_blank" rel="noopener noreferrer">Cardmarket offres ↗</a>
+          <a href="${esc(ebEstimUrl(it))}" target="_blank" rel="noopener noreferrer">eBay vendus ↗</a>
+        </div>
+      </div>
+      <div class="einput"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Prix €" aria-label="Prix constaté pour ${esc(it.nom)}"><button data-estok>OK</button></div>
+    </div>`).join('') : '<div class="empty">Aucun article en stock avec un lien Cardmarket ou eBay dans cette vue.</div>';
+}
+$('btnEstim').onclick = () => { renderEstim(); $('dlgEstim').showModal(); };
+$('btnEstimClose').onclick = () => $('dlgEstim').close();
+$('dlgEstim').addEventListener('close', refresh);   // met la liste à jour, même fermé avec Échap
+$('estOnlyOld').onchange = renderEstim;
+function saveEstim(row) {
+  const inp = row.querySelector('input'), v = inp.value.trim().replace(',', '.');
+  if (v === '' || !(Number(v) >= 0)) { inp.focus(); return; }
+  const it = items.find(x => x.id === row.dataset.id); if (!it) return;
+  it.espere = Math.round(Number(v) * 100) / 100; it.dateEstim = today();
+  save(); renderEstim(); toast(`${it.nom} : ${eur(it.espere)}`);
+}
+$('estList').addEventListener('click', e => { const b = e.target.closest('[data-estok]'); if (b) saveEstim(b.closest('.est')); });
+$('estList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) saveEstim(e.target.closest('.est')); });
 
 /* =====================================================================
    15. Application installable (PWA) : active seulement si la page est servie en HTTPS
