@@ -487,7 +487,6 @@
       <span style="margin-right:auto"></span>
       <button class="ibtn" id="btnLayout" aria-label="Affichage en grille ou en liste"><svg class="i"><use href="#i-list"/></svg></button>
       <button class="ibtn" id="btnSelMode" aria-pressed="false" aria-label="Sélectionner plusieurs articles"><svg class="i"><use href="#i-check"/></svg></button>
-      <button class="primary addbtn" id="btnAdd"><svg class="i"><use href="#i-plus"/></svg>Ajouter</button>
     </div>
     <nav class="crumbs" id="crumbs" aria-label="Collection affichée" hidden></nav>
     <div class="searchrow">
@@ -506,7 +505,6 @@
     <button class="primary" id="btnSelMove">Déplacer…</button>
     <button id="btnSelNone" aria-label="Quitter la sélection"><svg class="i" style="width:18px;height:18px"><use href="#i-x"/></svg></button>
   </div>
-  <button class="fab" id="btnAddFab" aria-label="Ajouter une carte"><svg class="i"><use href="#i-plus"/></svg></button>
 </section>
 
 <!-- ================= Espace vente ================= -->
@@ -1297,7 +1295,6 @@ function setSelecting(on) {
 }
 function renderSelBar() {
   $('selBar').hidden = !selecting;
-  $('btnAddFab').hidden = selecting;
   $('selCount').textContent = selected.size ? `${selected.size} sélectionné${selected.size > 1 ? 's' : ''}` : 'Touche les articles';
   $('btnSelMove').disabled = !selected.size || collections.length < 2;
 }
@@ -1581,7 +1578,7 @@ function openForm(it = null, preset = null) {
   if (!it) setTimeout(() => (src.nom ? f.elements.achat : f.elements.nom).focus(), 50);
 }
 // Un seul point d'entrée « Ajouter » : choix entre scanner, photo et saisie manuelle
-$('btnAdd').onclick = $('btnAddFab').onclick = $('btnScan').onclick = () => $('dlgAddChoice').showModal();
+$('btnScan').onclick = () => $('dlgAddChoice').showModal();
 $('btnAddChoiceClose').onclick = () => $('dlgAddChoice').close();
 $('btnAddManual').onclick = () => { $('dlgAddChoice').close(); formFromScan = false; openForm(); };
 $('btnCancel').onclick = () => $('dlg').close();
@@ -3806,7 +3803,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v23';
+const APP_VERSION = 'v24';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -4140,7 +4137,7 @@ if ((location.protocol === 'https:' || location.hostname === 'localhost') && 'se
 })();
 // La liste des noms Pokémon n'est chargée qu'au premier scan / recherche (ensureSpecies dans le scanner et la photo)
 // L'outil de lecture (plusieurs Mo) n'est préparé que si l'on s'apprête à scanner
-['btnScan', 'btnAdd', 'btnAddFab', 'btnAddScan', 'btnPhoto'].forEach(id => ['pointerenter', 'focus', 'touchstart'].forEach(ev =>
+['btnScan', 'btnAddScan', 'btnPhoto'].forEach(id => ['pointerenter', 'focus', 'touchstart'].forEach(ev =>
   $(id).addEventListener(ev, () => { loadWorkers().catch(() => {}); loadCv().catch(() => {}); }, { once: true, passive: true })));
 </script>
 </body>
