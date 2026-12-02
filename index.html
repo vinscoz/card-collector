@@ -81,10 +81,10 @@
   .nav button { border:0; background:none; border-radius:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
     height:var(--nav-h); padding:0; font-size:11px; font-weight:600; color:var(--muted); }
   .nav button[aria-current="page"] { color:var(--accent); }
-  .nav .navscan { justify-content:flex-end; padding-bottom:11px; }
-  .nav .navscan .disc { width:54px; height:54px; border-radius:18px; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center;
-    margin-top:-26px; box-shadow:0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent); }
-  .nav .navscan .disc svg.i { width:26px; height:26px; }
+  .nav .navscan { justify-content:flex-end; padding-bottom:9px; color:var(--accent); font-weight:700; font-size:12px; }
+  .nav .navscan .disc { width:66px; height:66px; border-radius:50%; border:4px solid var(--bg); background:var(--accent); color:var(--accent-ink); display:grid; place-items:center;
+    margin-top:-38px; box-shadow:0 8px 22px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .nav .navscan .disc svg.i { width:32px; height:32px; stroke-width:2.4; }
   .shell { padding:0 0 calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px); }
   .view { max-width:1180px; margin:0 auto; padding:0 16px; }
 
@@ -96,10 +96,11 @@
     .nav button { flex-direction:row; justify-content:flex-start; gap:12px; height:auto; padding:11px 12px; border-radius:10px; font-size:15px; }
     .nav button:hover { background:var(--surface-2); }
     .nav button[aria-current="page"] { background:var(--accent-soft); }
-    .nav .navscan { order:-1; margin-bottom:14px; padding-bottom:11px; background:var(--accent); color:var(--accent-ink); justify-content:center; }
+    .nav .navscan { order:-1; margin-bottom:18px; padding:16px 12px; border-radius:14px; font-size:17px; font-weight:700; background:var(--accent); color:var(--accent-ink); justify-content:center;
+      box-shadow:0 8px 20px color-mix(in srgb, var(--accent) 40%, transparent); }
     .nav .navscan:hover { background:var(--accent); filter:brightness(1.06); }
-    .nav .navscan .disc { width:auto; height:auto; margin:0; background:none; box-shadow:none; color:inherit; }
-    .nav .navscan .disc svg.i { width:22px; height:22px; }
+    .nav .navscan .disc { width:auto; height:auto; margin:0; border:0; border-radius:0; background:none; box-shadow:none; color:inherit; }
+    .nav .navscan .disc svg.i { width:26px; height:26px; }
     .shell { margin-left:var(--side-w); padding-bottom:40px; }
     .view { padding:0 32px; }
   }
@@ -3803,7 +3804,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v24';
+const APP_VERSION = 'v25';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
