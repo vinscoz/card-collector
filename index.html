@@ -1592,6 +1592,7 @@ $('form').onsubmit = e => {
   // Statut qui n'est plus de type « vendu » : on efface les infos de vente pour rester cohérent
   if (stType(data.statut) !== 'vendu') { data.vendu = ''; data.dateVente = ''; data.fraisVente = ''; data.plateforme = ''; }
   else if (!data.dateVente) data.dateVente = today();
+  rememberExt(data);
   const wasScan = formFromScan;
   const old = editId && items.find(i => i.id === editId);
   if (old) {
@@ -3949,14 +3950,28 @@ $('vtList').addEventListener('click', e => { const b = e.target.closest('[data-v
 
 // Liste de toutes les extensions (TCGdex, noms FR et EN) : proposée dans la fiche, mise à jour toute seule tous les 3 jours,
 // gardée en local pour marcher hors ligne. Choisir une extension renseigne aussi son nombre de cartes (lien eBay « 013/192 »).
-const EXT_KEY = 'cc_sets_v2';
+const EXT_KEY = 'cc_sets_v3';
 var setTotals = new Map();   // var : lue par ebayCardTerm, définie plus haut
 let setFr = new Map();       // nom (FR ou EN, normalisé) -> nom FR
 // Une entrée par extension, en français ; le nom anglais sert à la recherche (affiché en petit) et est converti en nom FR
-function fillSets(list) {
+// Extensions japonaises : la base n'a que leur nom japonais ; on y ajoute le code (ex. SV1S) pour pouvoir les chercher.
+// Extensions tapées à la main avec leur nombre de cartes : retenues (prefs.extPerso) et proposées en premier.
+let setsCache = [];
+function fillSets(list = setsCache) {
+  setsCache = list;
+  const perso = Object.entries(prefs.extPerso || {}).map(([n, tot]) => ({ fr: n, tot, perso: true }));
+  const all = [...perso, ...list.filter(x => !perso.some(p => norm(p.fr) === norm(x.fr || x.en || '')))];
   setTotals = new Map(); setFr = new Map();
-  for (const x of list) for (const n of [x.fr, x.en]) if (n) { setTotals.set(norm(n), x.tot); setFr.set(norm(n), x.fr || x.en); }
-  $('extList').innerHTML = list.map(x => `<option value="${esc(x.fr || x.en)}">${esc([x.en && x.en !== x.fr ? x.en : '', x.tot ? x.tot + ' cartes' : ''].filter(Boolean).join(' · '))}</option>`).join('');
+  for (const x of all) for (const n of [x.fr, x.en]) if (n) { setTotals.set(norm(n), x.tot); setFr.set(norm(n), x.fr || x.en); }
+  $('extList').innerHTML = all.map(x => `<option value="${esc(x.fr || x.en)}">${esc([x.perso ? 'ajoutée par toi' : '', x.jp ? 'japonaise' : '', x.en && x.en !== x.fr ? x.en : '', x.tot ? x.tot + ' cartes' : ''].filter(Boolean).join(' · '))}</option>`).join('');
+}
+// À l'enregistrement d'une carte : une extension inconnue de la liste, avec son nombre de cartes, est retenue
+function rememberExt(it) {
+  const n = String(it.ext || '').trim(), t = String(it.total || '').trim();
+  if (!n || !/^\d+$/.test(t) || !/carte/i.test(it.cat || '')) return;
+  const perso = prefs.extPerso || {};
+  if (perso[n] === t || (setTotals.has(norm(n)) && !(n in perso))) return;   // déjà retenue, ou connue de la base : on ne la remplace pas
+  prefs.extPerso = { ...(prefs.extPerso || {}), [n]: t }; fillSets();
 }
 async function ensureSets() {
   const c = store.get(EXT_KEY, null);
@@ -3964,11 +3979,12 @@ async function ensureSets() {
   if (c && Date.now() - c.t < 3 * 864e5) return;
   try {
     const get = async l => { const r = await fetchT(`https://api.tcgdex.net/v2/${l}/sets`, {}, 15000); if (!r.ok) throw 0; return r.json(); };
-    const [fr, en] = await Promise.allSettled([get('fr'), get('en')]);
+    const [fr, en, ja] = await Promise.allSettled([get('fr'), get('en'), get('ja')]);
     const byId = new Map();
     for (const x of en.value || []) if (x.name) byId.set(x.id, { id: x.id, en: x.name, fr: '', tot: x.cardCount?.official || '' });
     for (const x of fr.value || []) if (x.name) { const o = byId.get(x.id) || { id: x.id, en: '' }; byId.set(x.id, { ...o, fr: x.name, tot: x.cardCount?.official || o.tot || '' }); }
-    const list = [...byId.values()].reverse();   // les plus récentes en premier
+    const jp = (ja.value || []).filter(x => x.name).map(x => ({ id: 'ja:' + x.id, fr: `${x.name} (${x.id})`, en: '', tot: x.cardCount?.official || '', jp: true })).reverse();
+    const list = [...[...byId.values()].reverse(), ...jp];   // les plus récentes en premier, japonaises à la fin
     if (list.length) { store.set(EXT_KEY, { t: Date.now(), list }); fillSets(list); }
   } catch (e) {}
 }
