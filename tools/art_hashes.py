@@ -6,10 +6,11 @@ Le calcul doit rester identique à artHash() dans index.html.
 Incrémental : les cartes déjà présentes dans le fichier ne sont pas re-téléchargées.
 Usage : python tools/art_hashes.py [--selftest N]
 """
-import base64, io, json, random, sys, time, urllib.request
+import base64, io, json, random, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
+import requests
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 OUT = 'vendor/hashes.json'
@@ -22,10 +23,11 @@ X0, Y0, X1, Y1 = 0.10, 0.12, 0.90, 0.50
 def get(url, tries=4):
     for i in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
-                return r.read()
+            r = requests.get(url, headers=UA, timeout=30)
+            r.raise_for_status()
+            return r.content
         except Exception as e:
-            if getattr(e, 'code', 0) == 404 or i == tries - 1:
+            if getattr(getattr(e, 'response', None), 'status_code', 0) == 404 or i == tries - 1:
                 raise
             time.sleep(1 + 2 * i)
 

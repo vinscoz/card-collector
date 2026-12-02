@@ -1,6 +1,6 @@
 /* Service worker : appli utilisable hors ligne.
    Changer VERSION à chaque mise à jour des fichiers pour renouveler le cache. */
-const VERSION = 'v43';
+const VERSION = 'v44';
 const CACHE = 'collection-pokemon-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'vendor/fonts/barlow-latin-500-normal.woff2', 'vendor/fonts/barlow-latin-600-normal.woff2',
@@ -8,7 +8,7 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png',
 // Gros fichiers : mis en cache sans bloquer l'installation s'ils échouent (rechargés à l'usage)
 const HEAVY = ['vendor/xlsx.full.min.js', 'vendor/tesseract/tesseract.min.js', 'vendor/tesseract/worker.min.js',
   'vendor/tesseract/tesseract-core-simd-lstm.wasm.js', 'vendor/tesseract/tesseract-core-lstm.wasm.js',
-  'vendor/tesseract/lang/eng.traineddata.gz', 'vendor/opencv.js'];
+  'vendor/tesseract/lang/eng.traineddata.gz', 'vendor/opencv.js', 'vendor/hashes.json'];
 const url = p => new URL(p, self.registration.scope).href;
 
 self.addEventListener('install', e => {
@@ -31,7 +31,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     const hit = await c.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' ? await c.match(url('index.html')) : null);
-    if (u.pathname.includes('/vendor/')) {        // librairies : cache d'abord
+    if (u.pathname.includes('/vendor/') && !u.pathname.endsWith('/hashes.json')) {        // librairies : cache d'abord (empreintes : mises à jour en arrière-plan)
       if (hit) return hit;
       const r = await fetch(req); if (r.ok) c.put(req, r.clone()); return r;
     }
