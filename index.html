@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ma collection Pokémon</title>
+<title>CardVault – ma collection de cartes</title>
 <meta name="theme-color" content="#f3f4f7" id="metaTheme">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Collection">
+<meta name="apple-mobile-web-app-title" content="CardVault">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -101,8 +101,8 @@
     .nav .navscan:hover { background:var(--accent); filter:brightness(1.06); }
     .nav .navscan .disc { width:auto; height:auto; margin:0; border:0; border-radius:0; background:none; box-shadow:none; color:inherit; }
     .nav .navscan .disc svg.i { width:30px; height:30px; stroke-width:2.4; }
-    .shell { margin-left:var(--side-w); padding-bottom:120px; }
-    .view { max-width:none; margin:0; padding:0 32px; }
+    .shell { margin-left:var(--side-w); padding-bottom:120px; padding-right:var(--add-w, 214px); }
+    .view { padding:0 32px; }
   }
 
   /* ---------- En-tête de vue ---------- */
@@ -120,6 +120,10 @@
   .badge { position:absolute; top:-5px; right:-5px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--accent); color:var(--accent-ink); font-size:11px; line-height:18px; font-weight:700; }
   .addbtn { display:none; }
   @media (min-width:900px) { .addbtn { display:inline-flex; align-items:center; gap:6px; } }
+  /* ---------- Marque (nom + logo) ---------- */
+  .brand { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .brand-logo { width:34px; height:34px; flex:none; border-radius:9px; box-shadow:0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .brand-name { font:800 24px/1 var(--head); letter-spacing:.3px; background:linear-gradient(90deg, var(--accent), #a06ee0); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .searchrow { display:flex; gap:8px; margin-top:10px; }
   .search { flex:1; position:relative; }
   .search svg.i { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--muted); width:19px; height:19px; pointer-events:none; }
@@ -343,7 +347,7 @@
   .catbars { display:flex; flex-direction:column; gap:10px; }
   .catbar { display:grid; grid-template-columns:90px 1fr auto; gap:10px; align-items:center; font-size:14px; }
   .catbar .trk { height:10px; border-radius:5px; background:var(--surface-2); overflow:hidden; }
-  .catbar .trk i { display:block; height:100%; background:linear-gradient(90deg, var(--hero-a), var(--hero-b)); border-radius:5px; }
+  .catbar .trk i { display:block; height:100%; background:linear-gradient(90deg, var(--accent), #a06ee0); border-radius:5px; }
   .catbar b { font-family:var(--head); }
 
   /* ---------- Plus ---------- */
@@ -484,6 +488,7 @@
 <!-- ================= Collection ================= -->
 <section class="view" data-view="col" id="viewCol">
   <div class="vhead">
+    <div class="brand"><svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">  <defs>    <linearGradient id="lgBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5163d6"/><stop offset="1" stop-color="#7c5ccf"/></linearGradient>    <linearGradient id="lgHolo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#ff9ad5"/><stop offset="1" stop-color="#7fe3ff"/></linearGradient>  </defs>  <rect width="64" height="64" rx="14" fill="url(#lgBg)"/>  <rect x="14" y="13" width="26" height="36" rx="4" fill="#fff" opacity=".35" transform="rotate(-12 27 31)"/>  <rect x="22" y="14" width="28" height="38" rx="4.5" fill="#fff" transform="rotate(8 36 33)"/>  <rect x="25.5" y="18" width="21" height="15" rx="2.5" fill="url(#lgHolo)" transform="rotate(8 36 33)"/>  <path d="M36 37.5l1.6 3.9 3.9 1.6-3.9 1.6-1.6 3.9-1.6-3.9-3.9-1.6 3.9-1.6z" fill="#5163d6" transform="rotate(8 36 33)"/></svg><span class="brand-name">CardVault</span></div>
     <div class="vtop">
       <div class="vleft">
       <details class="menu" id="menuCol">
@@ -3809,7 +3814,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v29';
+const APP_VERSION = 'v31';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -3943,7 +3948,6 @@ async function cmBatch(manual) {
     : `Liens Cardmarket : ${ok} carte${ok > 1 ? 's' : ''} complétée${ok > 1 ? 's' : ''}${miss ? ` · ${miss} absente${miss > 1 ? 's' : ''} de la base` : ''}${fail ? ` · ${fail} en échec` : ''}.`, fail && !ok ? 'err' : '', null, 7000);
 }
 $('btnCmBatch').addEventListener('click', () => cmBatch(true));
-setTimeout(() => cmBatch(false), 6000);
 let cmLast = '';   // dernier lien traité (évite de relancer la recherche pour le même lien)
 function cmStat(msg, kind) {
   const el = $('cmStat'); el.hidden = !msg; el.textContent = msg || ''; el.className = 'full cmstat' + (kind ? ' ' + kind : '');

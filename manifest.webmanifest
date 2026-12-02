@@ -1,6 +1,6 @@
 {
-  "name": "Ma collection Pokémon",
-  "short_name": "Collection",
+  "name": "CardVault",
+  "short_name": "CardVault",
   "description": "Suivi de ma collection de cartes Pokémon",
   "lang": "fr",
   "start_url": "./",
