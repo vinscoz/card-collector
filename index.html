@@ -803,7 +803,7 @@
   </select>
   <h3>Scanner</h3>
   <div class="bar">
-    <label class="hint" for="setLang" style="margin:0">Langue par défaut des cartes scannées</label>
+    <label class="hint" for="setLang" style="margin:0">Langue si elle n’est pas détectée (nom identique en FR et EN, ex. Pikachu)</label>
     <select id="setLang"></select>
   </div>
   <div class="bar" style="margin-top:8px">
@@ -2235,7 +2235,7 @@ const fetchT = (url, opts = {}, ms = 8000) => {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
   return fetch(url, { ...opts, signal: ac.signal }).finally(() => clearTimeout(t));
 };
-const PKM_KEY = 'pkm_names_v1';
+const PKM_KEY = 'pkm_names_v2';   // v2 : avec le numéro de Pokédex (id)
 let namesLoaded = false, pkmList = [], namesLoading = null;
 function mergeNames(list) { list.forEach(({ fr, en }) => { if (fr && en) FR_EN[norm(fr)] = en; }); }
 // Une seule requête (GraphQL PokéAPI) ; si elle échoue, chargement par lots de 50 (API classique).
@@ -2248,7 +2248,7 @@ async function fetchSpeciesGraphQL() {
       const rows = (await r.json())?.data?.s || [];
       const by = {};
       rows.forEach(x => { (by[x.pokemon_species_id] ||= {})[x.language_id === 5 ? 'fr' : 'en'] = x.name; });
-      const list = Object.values(by).filter(x => x.en).map(x => ({ fr: x.fr || x.en, en: x.en }));
+      const list = Object.entries(by).filter(([, x]) => x.en).map(([id, x]) => ({ id: Number(id), fr: x.fr || x.en, en: x.en }));
       if (list.length > 1000) return list;
     } catch (e) { /* on essaie la suite */ }
   }
@@ -2262,7 +2262,7 @@ async function fetchSpeciesRest(onProgress) {
     res.forEach(sp => {
       if (!sp || !sp.names) return;
       const fr = sp.names.find(n => n.language.name === 'fr'), en = sp.names.find(n => n.language.name === 'en');
-      if (en) list.push({ fr: fr ? fr.name : en.name, en: en.name });
+      if (en) list.push({ id: sp.id, fr: fr ? fr.name : en.name, en: en.name });
     });
     onProgress && onProgress(Math.min(start + 49, N), N);
   }
@@ -2312,6 +2312,29 @@ function nameFromText(text) {
     if (best) return FR_EN[best];
   }
   return '';
+}
+// Langue d'une carte d'après son nom lu : FR si c'est un nom français (Dracaufeu), EN si c'est un nom anglais
+// (Charizard) ; '' si le nom est le même dans les deux langues (Pikachu) ou illisible : la langue des réglages décide.
+let langLue = '';
+function langFromText(text) {
+  const toks = norm(text).split(' ').filter(Boolean), cands = [];
+  for (let i = 0; i < toks.length; i++) { if (i + 1 < toks.length) cands.push(toks[i] + ' ' + toks[i + 1]); if (toks[i].length >= 3) cands.push(toks[i]); }
+  const fr = pkmList.find(x => norm(x.fr) !== norm(x.en) && cands.includes(norm(x.fr)));
+  const en = pkmList.find(x => norm(x.fr) !== norm(x.en) && cands.includes(norm(x.en)));
+  if (fr && !en) return 'FR';
+  if (en && !fr) return 'EN';
+  if (fr || en) return '';
+  // Nom mal lu d'une lettre (Blizzaro) : le plus proche des noms qui diffèrent entre les deux langues
+  let best = '', bd = 2;
+  for (const t of toks) {
+    if (t.length < 5) continue;
+    for (const x of pkmList) {
+      if (norm(x.fr) === norm(x.en)) continue;
+      const df = levenshtein(t, norm(x.fr)), de = levenshtein(t, norm(x.en));
+      if (df < bd && df < de) { bd = df; best = 'FR'; } else if (de < bd && de < df) { bd = de; best = 'EN'; }
+    }
+  }
+  return best;
 }
 // « Charizard ex » -> « Dracaufeu ex »
 function frNameOf(cardName) {
@@ -2378,10 +2401,10 @@ async function apiQuery(q, size = 20) {
 // API de secours : TCGdex (gratuite, sans clé), utilisée si pokemontcg.io ne répond pas.
 // Ses cartes sont converties au format pokemontcg.io pour le reste de l'appli.
 const TCGDEX = 'https://api.tcgdex.net/v2/en';
-async function tcgdexJson(path) {
-  const key = 'tcgdex|' + path;
+async function tcgdexJson(path, lang = 'en') {
+  const key = 'tcgdex|' + lang + '|' + path;
   if (apiCache.has(key)) return apiCache.get(key);
-  const r = await fetchT(TCGDEX + path, {}, 10000);
+  const r = await fetchT(lang === 'en' ? TCGDEX + path : 'https://api.tcgdex.net/v2/' + lang + path, {}, 10000);
   if (!r.ok) throw new Error('base de secours indisponible (' + r.status + ')');
   const j = await r.json(); apiCache.set(key, j); return j;
 }
@@ -2409,6 +2432,61 @@ async function tcgdexSearch(nameEn, n, max = 12) {
   const brief = (Array.isArray(list) ? list : []).filter(c => c && (!n || sansZeros(c.localId) === sansZeros(n))).slice(0, max);
   const full = await Promise.all(brief.map(c => tcgdexJson('/cards/' + encodeURIComponent(c.id)).catch(() => c)));
   return full.map(fromTcgdex);
+}
+// Cartes japonaises : absentes de pokemontcg.io et de TCGdex « en ». TCGdex « ja » les a, avec le numéro de
+// Pokédex (dexId) et l'identifiant produit Cardmarket de la version japonaise. L'extension est retrouvée par
+// son nombre officiel de cartes (le « 165 » de 025/165), puis la carte par son numéro dans l'extension.
+const isJpCard = c => /^tcgdex:ja:/.test(String(c?.id || ''));
+const JP_SUFFIX = /(ex|EX|GX|V|VMAX|VSTAR|V-UNION|BREAK|LV\.X|δ)$/;
+function fromTcgdexJa(c) {
+  const o = fromTcgdex(c), dex = (c.dexId || [])[0];
+  const en = dex ? pkmList.find(x => x.id === dex)?.en : '';
+  const suf = String(c.name || '').match(JP_SUFFIX);
+  o.id = 'tcgdex:ja:' + c.id;
+  o.nameJp = c.name;
+  if (en) o.name = en + (suf ? ' ' + suf[1] : '');
+  o.set.name = c.set?.name ? `${c.set.name} (${c.set.id})` : (c.set?.id || '');
+  o.set.code = c.set?.id || '';
+  return o;
+}
+const sansZerosJp = v => String(v || '').replace(/^0+(?=.)/, '');
+async function jpSets() { const l = await tcgdexJson('/sets', 'ja'); return Array.isArray(l) ? l : []; }
+// Carte d'une extension japonaise par son code (SV2a, S12a…) et son numéro
+function jpCardVide(s, n, nameEn) {
+  const num = String(Number(n) || n);
+  return { id: `tcgdex:ja:${s.id}-${num}`, name: nameEn || 'Carte japonaise', nameJp: '', number: num, vide: true,
+    set: { id: s.id, name: `${s.name} (${s.id})`, printedTotal: s.cardCount?.official ?? '', code: s.id },
+    images: { small: '' }, cardmarket: null, rarity: '', variants: null };
+}
+async function jpCardInSet(setId, n, nameEn = '') {
+  const s = await tcgdexJson('/sets/' + encodeURIComponent(setId), 'ja').catch(() => null);
+  // Anciennes extensions (ADV, BW…) : connues de TCGdex sans la liste de leurs cartes. On propose quand même
+  // « carte n° de cette extension », à compléter (nom) dans la fiche.
+  if (s && !(s.cards || []).length) return jpCardVide(s, n, nameEn);
+  const b = (s?.cards || []).find(x => sansZerosJp(x.localId) === sansZerosJp(n));
+  if (!b) return null;
+  const full = await tcgdexJson('/cards/' + encodeURIComponent(b.id), 'ja').catch(() => null);
+  return full ? fromTcgdexJa(full) : null;
+}
+async function chercherJp(n, total, nameEn, ext = '') {
+  if (!n) return [];
+  await Promise.race([ensureSpecies().catch(() => {}), sleep(4000)]);
+  const sets = await jpSets();
+  const e = norm(ext);
+  let cands = sets.filter(x => e && (norm(x.id) === e || norm(x.name).includes(e) || e.includes(norm(x.id))));
+  if (!cands.length && total) cands = sets.filter(x => String(x.cardCount?.official) === String(Number(total)));
+  // Total mal lu d'un chiffre (101 lu 107…) : extensions dont le total ne diffère que d'un chiffre
+  if (!cands.length && total) cands = sets.filter(x => x.cardCount?.official && String(x.cardCount.official).length === String(Number(total)).length && ecartNum(x.cardCount.official, total) <= 1);
+  // Extensions les plus récentes d'abord (la liste TCGdex va des plus anciennes aux plus récentes)
+  cands = cands.slice().reverse().slice(0, 8);
+  const list = (await Promise.all(cands.map(x => jpCardInSet(x.id, n, nameEn).catch(() => null)))).filter(Boolean);
+  list.sort((a, b) => !!a.vide - !!b.vide);   // cartes connues d'abord, extensions sans liste ensuite
+  if (nameEn) {
+    const first = nameEn.toLowerCase().split(' ')[0], byName = list.filter(c => c.name.toLowerCase().includes(first));
+    if (byName.some(c => !c.vide)) return byName.filter(c => !c.vide);
+    if (byName.length) return byName;
+  }
+  return list;
 }
 let fallbackNoted = false;
 async function withFallback(primary, nameEn, n) {
@@ -2538,6 +2616,9 @@ function cmLinksHtml(c) {
     + (exact ? `<a href="${esc(cmSearchUrl(c))}" target="_blank" rel="noopener">Toutes les versions ↗</a>` : '');
 }
 function cmSearchUrl(c) {
+  if (isJpCard(c)) return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(c.vide
+    // Ancienne extension sans liste : recherche par code + numéro (« ADV2020 »), comme dans l'adresse de la fiche Cardmarket
+    ? c.set.code + String(c.number).padStart(3, '0') : c.name.split(' ')[0]);
   const nom = frNameOf(c.name) || c.name;
   return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(nom);
 }
@@ -2672,6 +2753,34 @@ async function readNumber(src, guide) {
   // douteux : numéro lu sans certitude, utilisable seulement si le nom est lu aussi (voir lireCarte)
   return { n: null, raw, douteux };
 }
+// Cartes japonaises : numéro minuscule sur une ligne « SM6a ● 020/053 C » (à gauche ou à droite selon l'époque).
+// Lu par bandes fines (2,5 % de la hauteur) agrandies 6 fois : testé sur une vraie carte (SM6a 020/053),
+// lisible dès que la carte fait environ 600 px de haut dans l'image ; en dessous, rapprocher la carte.
+function cropFin(src, fx0, fx1, fy0, fy1, scale, bin) {
+  const { w, h } = dims(src), sw = w * (fx1 - fx0), sh = h * (fy1 - fy0);
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(sw * scale)); c.height = Math.max(1, Math.round(sh * scale));
+  const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, w * fx0, h * fy0, sw, sh, 0, 0, c.width, c.height);
+  return prep(c, bin);
+}
+async function readNumberJp(src) {
+  await loadWorkers();
+  // Seuls les totaux d'extensions japonaises existantes sont gardés (« 7/777 » lu dans un reflet est écarté)
+  const totaux = new Set((await jpSets().catch(() => [])).map(x => String(x.cardCount?.official || '')).filter(Boolean));
+  const plausible = n => !totaux.size || totaux.has(String(Number(n.total)));
+  const sc = Math.min(6, Math.max(2, 1800 / Math.max(1, dims(src).w * 0.42)));
+  // 10 lectures au plus (≈ 0,5 s) : au-delà, le scanner en direct se fige et ne suit plus les bords de la carte
+  const essais = [[0.944, 0], [0.938, 0], [0.944, 1], [0.95, 0], [0.932, 0], [0.938, 1], [0.926, 0], [0.956, 0], [0.962, 1], [0.968, 1]];
+  for (const [y, droite] of essais)
+    for (const [x0, x1] of [droite ? [0.54, 0.96] : [0.04, 0.46]])
+      for (const bin of [false]) {
+        const { data } = await ocrNum(cropFin(src, x0, x1, y, y + 0.025, sc, bin), 'ligne');
+        const n = parseNumero(data.text);
+        if (n && plausible(n)) return { n, raw: data.text.replace(/\s+/g, ' ').trim().slice(0, 40) };
+      }
+  return null;
+}
 async function readName(src, guide) {
   await loadWorkers();
   if (guide === 'carte') {
@@ -2754,6 +2863,10 @@ function detectCard(src) {
         if (approx.rows !== 4) continue;
         const d = approx.data32S, q = [0, 1, 2, 3].map(j => ({ x: d[j * 2], y: d[j * 2 + 1] }));
         if (!ratioOK(quadRatio(q)) || aireH / cv.contourArea(approx) < 0.9) continue;
+        // Quadrilatère collé aux bords de l'image (2 coins ou plus à moins de 3 %) : c'est le fond (dégradé de lumière,
+        // tissu), pas la carte. Sinon il l'emporte sur la carte, plus petite, et la lecture se fait sur le fond.
+        const mx = W * 0.03, my = H * 0.03;
+        if (q.filter(p => p.x < mx || p.x > W - mx || p.y < my || p.y > H - my).length >= 2) continue;
         const cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4, cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4;
         best = q.map(p => { const dx = p.x - cx, dy = p.y - cy, l = Math.hypot(dx, dy) || 1; return { x: p.x - dx / l * retrait, y: p.y - dy / l * retrait }; });
         bestAire = aireH;
@@ -2860,13 +2973,104 @@ function rotate180(c) {
 }
 // Lit numéro et nom sur une carte redressée ; si rien n'est lu, réessaie une fois la carte tournée de 180°.
 // Renvoie { n, raw, nomLu, carte (canvas dans le sens lu), retournee }
+let jpHint = false;   // dernière carte lue : nom illisible et numéro lu « à la japonaise »
 async function lireCarte(carte) {
   // Un numéro douteux est gardé quand le nom est lu : la recherche le recoupe avec le nom et le total de l'extension
   const lire = async c => { const [rn, nomLu] = await Promise.all([readNumber(c, 'carte'), readName(c, 'carte')]); return { n: rn.n || (nameFromText(nomLu) ? rn.douteux : null) || null, raw: rn.raw, nomLu, carte: c }; };
+  jpHint = false;
   const a = await lire(carte);
-  if (a.n || nameFromText(a.nomLu)) return { ...a, retournee: false };
-  const b = await lire(rotate180(carte));
-  return (b.n || nameFromText(b.nomLu)) ? { ...b, retournee: true } : { ...a, retournee: false };
+  if (nameFromText(a.nomLu)) return { ...a, retournee: false };
+  // Aucun nom en alphabet latin : sans doute une carte japonaise, numéro lu par bandes fines (dans les deux sens)
+  const jp = async c => { const r = await readNumberJp(c); return r && { n: r.n, raw: 'JP ' + r.raw, nomLu: '', carte: c }; };
+  const aj = await jp(carte);
+  if (aj) { jpHint = true; return { ...aj, retournee: false }; }
+  if (a.n) return { ...a, retournee: false };
+  const r180 = rotate180(carte), b = await lire(r180);
+  if (nameFromText(b.nomLu)) return { ...b, retournee: true };
+  const bj = await jp(r180);
+  if (bj) { jpHint = true; return { ...bj, retournee: true }; }
+  return b.n ? { ...b, retournee: true } : { ...a, retournee: false };
+}
+
+/* Reconnaissance par l'illustration : empreinte de 128 bits (dHash horizontal + vertical) de la zone de
+   l'illustration, comparée à celles de toutes les cartes TCGdex (vendor/hashes.json, calculées par
+   tools/art_hashes.py : le calcul doit rester identique). Marche hors ligne et sans texte lisible
+   (cartes japonaises). Les mêmes dessins existent souvent en japonais et en anglais/français : la langue
+   est décidée par le nom lu (alphabet latin : FR/EN, sinon JP). */
+const ART = { x0: 0.10, y0: 0.12, x1: 0.90, y1: 0.50 };
+const ART_SUR = 12, ART_MAX = 22, ART_ECART = 4;   // seuils en bits sur 128 (voir l'auto-test du workflow)
+const artC = document.createElement('canvas'); artC.width = artC.height = 288;
+function artHash(c) {
+  const w = c.width, h = c.height, x = artC.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  const sx = Math.round(w * ART.x0), sy = Math.round(h * ART.y0);
+  x.drawImage(c, sx, sy, Math.round(w * ART.x1) - sx, Math.round(h * ART.y1) - sy, 0, 0, 288, 288);
+  const d = x.getImageData(0, 0, 288, 288).data, a = new Float64Array(72 * 72);
+  for (let y = 0, i = 0; y < 288; y++) for (let xx = 0; xx < 288; xx++, i += 4)
+    a[(y >> 2) * 72 + (xx >> 2)] += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  const grid = (rows, cols) => {   // moyennes par blocs (72 / rows lignes, 72 / cols colonnes)
+    const g = new Float64Array(rows * cols), rh = 72 / rows, cw = 72 / cols;
+    for (let y = 0; y < 72; y++) for (let xx = 0; xx < 72; xx++) g[Math.floor(y / rh) * cols + Math.floor(xx / cw)] += a[y * 72 + xx];
+    return g;
+  };
+  const gh = grid(8, 9), gv = grid(9, 8), out = new Uint8Array(16);
+  let b = 0;
+  const bit = v => { if (v) out[b >> 3] |= 0x80 >> (b & 7); b++; };
+  for (let r = 0; r < 8; r++) for (let k = 0; k < 8; k++) bit(gh[r * 9 + k + 1] > gh[r * 9 + k]);
+  for (let r = 0; r < 8; r++) for (let k = 0; k < 8; k++) bit(gv[(r + 1) * 8 + k] > gv[r * 8 + k]);
+  return out;
+}
+const POP8 = Uint8Array.from({ length: 256 }, (_, i) => { let n = 0; for (let v = i; v; v >>= 1) n += v & 1; return n; });
+let artDb = null, artDbP = null;
+function loadArtDb() {
+  if (artDbP) return artDbP;
+  artDbP = fetch('vendor/hashes.json').then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.langs) return null;
+    artDb = Object.entries(j.langs).map(([lang, v]) => ({ lang, ids: v.ids, h: Uint8Array.from(atob(v.h), ch => ch.charCodeAt(0)) }));
+    return artDb;
+  }).catch(() => { artDbP = null; return null; });
+  return artDbP;
+}
+// Cartes les plus proches : [{ lang, id, d }], triées, distance ≤ max
+function artProches(hash, max = ART_MAX, lim = 12) {
+  const res = [];
+  for (const g of artDb || []) {
+    const h = g.h;
+    for (let i = 0, o = 0; i < g.ids.length; i++, o += 16) {
+      let d = 0;
+      for (let k = 0; k < 16 && d <= max; k++) d += POP8[h[o + k] ^ hash[k]];
+      if (d <= max) res.push({ lang: g.lang, id: g.ids[i], d });
+    }
+  }
+  return res.sort((a, b) => a.d - b.d).slice(0, lim);
+}
+// Carte redressée → { carte (dans le bon sens), cands (même dessin, à ART_ECART près du meilleur), d, sur }
+// ou null si aucune illustration connue n'est assez proche
+function reconnaitreIllustration(carte) {
+  if (!artDb || !carte) return null;
+  let best = null;
+  for (const c of [carte, rotate180(carte)]) {
+    const m = artProches(artHash(c));
+    if (m.length && (!best || m[0].d < best.m[0].d)) best = { c, m };
+  }
+  if (!best) return null;
+  const d = best.m[0].d, cands = best.m.filter(x => x.d <= d + ART_ECART);
+  return { carte: best.c, cands, d, sur: d <= ART_SUR, cle: cands.map(x => x.lang + ':' + x.id).sort().join('|') };
+}
+// Fiches des cartes reconnues. nomLu en alphabet latin : versions FR/EN ; sinon versions japonaises d'abord.
+async function cartesIllustration(ill, nomLu) {
+  const latin = !!nameFromText(nomLu);
+  const pref = latin ? ['en', 'fr'] : ['ja'];
+  let cands = ill.cands.filter(x => pref.includes(x.lang)), note = '';
+  if (!cands.length) {
+    cands = ill.cands;
+    if (!latin) note = ' (absente de la base japonaise : version anglaise du même dessin)';
+  }
+  if (cands.some(x => x.lang === 'ja')) await Promise.race([ensureSpecies().catch(() => {}), sleep(4000)]);
+  const cards = (await Promise.all(cands.slice(0, 8).map(x => tcgdexJson('/cards/' + encodeURIComponent(x.id), x.lang)
+    .then(c => x.lang === 'ja' ? fromTcgdexJa(c) : fromTcgdex(c)).catch(() => null)))).filter(Boolean);
+  langLue = latin ? langFromText(nomLu) : 'JP';
+  return { cards, titre: 'Illustration reconnue' + (cards[0] ? ' : ' + cards[0].name : '') + note };
 }
 
 /* =====================================================================
@@ -2934,6 +3138,23 @@ function montrer(el) {
 // Cherche les cartes correspondant à une lecture ; renvoie { cards, titre } (lève une erreur si la recherche échoue)
 async function trouverCartes(n, total, nameEn, ext = '') {
   const titre = [n ? `n°${n}${total ? '/' + total : ''}` : '', nameEn, ext].filter(Boolean).join(', ');
+  if (jpHint && !nameEn) {   // détection automatique (nom illisible) : la langue des réglages ne compte pas ici
+    // Carte japonaise : base japonaise d'abord ; rien trouvé (ou numéro sans total) : base anglaise, signalée
+    const jp = await chercherJp(n, total, nameEn, ext).catch(() => []);
+    if (jp.length) return { cards: jp.slice(0, 8), titre: titre + ' (cartes japonaises)' };
+    const r = await trouverCartesBase(n, total, nameEn, ext);
+    return { ...r, titre: r.titre + (n && !total ? ' (carte japonaise : saisis le numéro complet, ex. 025/165)' : ' (absente de la base japonaise, résultats en anglais)') };
+  }
+  const r = await trouverCartesBase(n, total, nameEn, ext);
+  // Rien dans les bases anglaises : peut-être une carte japonaise
+  if (n && total && !r.cards.some(c => String(c.set?.printedTotal) === String(total))) {
+    const jp = await chercherJp(n, total, nameEn, ext).catch(() => []);
+    if (jp.length) return { cards: jp.slice(0, 8), titre: titre + ' (cartes japonaises)' };
+  }
+  return r;
+}
+async function trouverCartesBase(n, total, nameEn, ext = '') {
+  const titre = [n ? `n°${n}${total ? '/' + total : ''}` : '', nameEn, ext].filter(Boolean).join(', ');
   {
     let list = [], note = '';
     if (n && nameEn) {
@@ -2986,6 +3207,8 @@ async function manualSearch() {
     // La liste des noms ne doit jamais bloquer la recherche : 4 s au plus, sinon on cherche avec le texte saisi
     await Promise.race([ensureSpecies().catch(() => {}), sleep(4000)]);
     const en = nameTxt ? (nameFromText(nameTxt) || nameTxt) : '';
+    if (nameTxt) jpHint = false;
+    langLue = nameTxt ? langFromText(nameTxt) : '';
     await lancerRecherche(nRead ? nRead.num : '', nRead ? nRead.total : '', en, ext);
   } catch (err) { setStatus('Erreur : ' + (err && err.message || err)); }
   finally { manualBusy = false; btn.disabled = false; btn.textContent = label; }
@@ -2998,7 +3221,9 @@ $('btnPhotoSearch').onclick = () => { activeUI = 'photo'; manualSearch(); };
 
 // Valeurs pré-remplies d'une carte trouvée (pour la fiche comme pour le panier)
 function presetOf(c) {
-  const lang = prefs.scanLang || 'FR';
+  // Langue détectée : base japonaise : JP ; nom lu en français ou en anglais : FR / EN ; sinon la langue des réglages
+  const auto = isJpCard(c) ? 'JP' : langLue;
+  const lang = auto && lists.langues.includes(auto) ? auto : (prefs.scanLang || 'FR');
   // Rareté et finitions données par la base : une valeur inconnue est ajoutée à la liste, jamais bloquante.
   // Une seule finition possible : pré-remplie ; plusieurs : à choisir dans la fiche ; aucune : champ vide.
   const finsApi = cardFinitions(c), fins = finsApi.map(v => canon('finitions', v));
@@ -3014,7 +3239,7 @@ function presetOf(c) {
     espere: prix[finition] ?? prix[''] ?? '',
     urlCm: cmRefSearchUrl(c),
     // Mots-clés dans la langue de la carte : français pour une carte FR, anglais sinon
-    mots: lang === 'FR' ? `${frNameOf(c.name) || c.name} ${c.number}` : `${c.name} ${c.set?.name || ''} ${c.number}`,
+    mots: lang === 'FR' ? `${frNameOf(c.name) || c.name} ${c.number}` : `${c.name} ${c.set?.name || ''} ${c.number}${c.nameJp ? ' ' + c.nameJp : ''}`,
     img: c.images?.small || '', cardId: c.id, ext: c.set?.name || '', total: String(c.set?.printedTotal || ''), numero: String(c.number ?? ''),
   };
 }
@@ -3455,13 +3680,13 @@ async function startLive() {
   let lastSig = null, still = 0;
   // Mode automatique : dernier contour vu, nombre d'images stables d'affilée, dernier échec de lecture { quad, t },
   // moment où la carte a été perdue, et mode affiché (pour ne changer le texte d'aide qu'au changement de mode)
-  let prevQuad = null, stables = 0, echec = null, perdue = 0, modeAffiche = null;
+  let prevQuad = null, stables = 0, echec = null, perdue = 0, modeAffiche = null, artPrec = '', artBloque = '';
   setHud('Préparation de la lecture…', '');
   // OpenCV se charge en parallèle : en attendant (ou s'il est bloqué), on reste sur l'ancien mode avec cadre fixe
   loadCv().catch(() => cvIndispo('Détection automatique indisponible : place la carte dans le cadre.'));
   try { await loadWorkers(); }
   catch (err) { setHud('Lecture indisponible'); setStatus('Erreur : ' + err.message); setStep('stepRead', 'bad', 'Lecture : indisponible'); liveRunning = false; return; }
-  ensureSpecies();
+  ensureSpecies(); loadArtDb();
   const v = $('scanVideo');
   while (liveRunning) {
     if (!v.videoWidth || document.hidden) { await sleep(150); continue; }
@@ -3539,12 +3764,16 @@ async function startLive() {
     still = 0; forceRead = false;
     setHud('Lecture en cours…');
     setStep('stepRead', 'wait', 'Numéro et nom : lecture…');
-    let n = null, raw = '', nomLu = '', retournee = false, lueSurCarte = false;
+    let n = null, raw = '', nomLu = '', retournee = false, lueSurCarte = false, ill = null;
     try {
       // Carte détectée : on lit la carte redressée ; sinon (« Lire maintenant » sans carte, ou ancien mode) le cadre fixe
       const carte = det ? warpCard(f, det.quad) : null;
       sigDerniere = carte ? cardSig(carte) : null; sigFDerniere = sig;
-      if (carte) {
+      // Illustration reconnue : seul le nom est lu (pour la langue), pas le numéro
+      ill = reconnaitreIllustration(carte);
+      if (ill && ill.cle === artBloque) ill = null;   // fiches introuvables (hors ligne…) : lecture du texte
+      if (ill) { scan.stable = true; scan.apercu = ill.carte; nomLu = await readName(ill.carte, 'carte'); }
+      else if (carte) {
         scan.stable = true; scan.apercu = carte;
         const r = await lireCarte(carte);
         n = r.n; raw = r.raw; nomLu = r.nomLu; retournee = r.retournee; lueSurCarte = true; scan.apercu = r.carte;
@@ -3558,6 +3787,21 @@ async function startLive() {
     prevQuad = null; stables = 0;
     echec = null;
     const nameEn = nameFromText(nomLu);
+    let resIll = null, info;
+    if (ill) {
+      // Reconnue de près : tout de suite ; sinon il faut deux fois les mêmes cartes d'affilée
+      const ok = ill.sur || artPrec === ill.cle;
+      artPrec = ok ? '' : ill.cle;
+      setDebug(`Illustration : ${ill.cands.map(x => x.lang + ':' + x.id + ' (' + x.d + ')').join(', ')} | Zone nom : « ${nomLu || 'rien'} »`);
+      if (!ok) { setHud('Illustration reconnue, vérification…'); setStep('stepRead', 'wait', 'Illustration : vérification'); continue; }
+      try { resIll = await cartesIllustration(ill, nomLu); } catch (e) { resIll = null; }
+      if (!liveRunning) return;
+      if (!resIll || !resIll.cards.length) { artBloque = ill.cle; resIll = null; ill = null; }
+      else info = resIll.cards[0].name;
+    }
+    if (!ill) {
+    artPrec = '';
+    langLue = langFromText(nomLu);
     setDebug(`Zone numéro : « ${raw || 'rien'} » | Zone nom : « ${nomLu || 'rien'} »${nameEn ? ' → ' + nameEn : ''}` + debugCarte(lueSurCarte ? det : null, retournee, 'cadre fixe'));
     setLecture(n, nomLu, nameEn, raw); remplirChamps(n, nameEn);
     if (!n && !nameEn) {
@@ -3567,7 +3811,7 @@ async function startLive() {
       setStep('stepRead', 'wait', 'Numéro et nom : illisibles, nouvel essai…');
       continue;
     }
-    const info = [n ? `n°${n.num}/${n.total}` : '', nameEn].filter(Boolean).join(', ');
+    info = [n ? `n°${n.num}/${n.total}` : '', nameEn].filter(Boolean).join(', ');
     const ids = [n && 'n:' + n.num + '/' + n.total, nameEn && 'm:' + nameEn].filter(Boolean);
     history.push(ids);
     const recent = history.slice(-4).flat();
@@ -3577,10 +3821,11 @@ async function startLive() {
     setStep('stepRead', 'ok', 'Lu : ' + info);
     $('scanManual').value = n ? `${n.num}/${n.total}` : '';
     $('scanName').value = nameEn || '';
+    } else setStep('stepRead', 'ok', 'Illustration reconnue : ' + info);
     if (scanContinu()) {
       setHud('Recherche de ' + info + '…');
-      let res = null, erreur = '';
-      try { res = await trouverCartes(n ? n.num : '', n ? n.total : '', nameEn, $('scanExt').value.trim()); }
+      let res = resIll, erreur = '';
+      if (!res) try { res = await trouverCartes(n ? n.num : '', n ? n.total : '', nameEn, $('scanExt').value.trim()); }
       catch (err) { erreur = err.message; }
       if (!liveRunning) return;
       history.length = 0;
@@ -3605,7 +3850,7 @@ async function startLive() {
     feedback();
     pauseLive();
     setHud('Recherche de ' + info + '…', '');
-    await lancerRecherche(n ? n.num : '', n ? n.total : '', nameEn, $('scanExt').value.trim());
+    if (resIll) afficherCartes(resIll.cards, resIll.titre); else await lancerRecherche(n ? n.num : '', n ? n.total : '', nameEn, $('scanExt').value.trim());
     setHud(scanCands.length ? 'Choisis la carte sous la caméra' : 'Aucune carte trouvée : corrige ci-dessous', info);
     return;
   }
@@ -3682,6 +3927,18 @@ $('btnScanRun').onclick = async () => {
     } catch (e) { if (!cvPret()) cvIndispo('Détection automatique indisponible : la photo entière est lue.'); det = carte = null; }
     await ensureSpecies();
     let n = null, raw = '', nomLu = '', retournee = false;
+    // Illustration reconnue : la carte est trouvée sans lire le numéro
+    await loadArtDb();
+    const ill = reconnaitreIllustration(carte);
+    if (ill) {
+      nomLu = await readName(ill.carte, 'carte');
+      const r = await cartesIllustration(ill, nomLu).catch(() => null);
+      if (r && r.cards.length) {
+        setDebug(`Illustration : ${ill.cands.map(x => x.lang + ':' + x.id + ' (' + x.d + ')').join(', ')} | Zone nom : « ${nomLu || 'rien'} »`);
+        afficherCartes(r.cards, r.titre);
+        return;
+      }
+    }
     if (carte) ({ n, raw, nomLu, retournee } = await lireCarte(carte));
     // Aucune carte détectée, ou rien de lisible sur la zone détectée : bandes haut/bas de la photo entière
     if (!n && !nameFromText(nomLu)) {
@@ -3689,6 +3946,7 @@ $('btnScanRun').onclick = async () => {
       if (rn.n || nameFromText(rm) || !carte) { n = rn.n; raw = rn.raw; nomLu = rm; }
     }
     const nameEn = nameFromText(nomLu);
+    langLue = langFromText(nomLu);
     setDebug(`Zone numéro : « ${raw || 'rien'} » | Zone nom : « ${nomLu || 'rien'} »${nameEn ? ' → ' + nameEn : ''}` + debugCarte(det, retournee, 'photo entière'));
     $('photoManual').value = n ? `${n.num}/${n.total}` : '';
     $('photoName').value = nameEn || '';
@@ -3813,7 +4071,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v32';
+const APP_VERSION = 'v44';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -3875,15 +4133,26 @@ function parseCmUrl(raw) {
   const seg = u.pathname.split('/').filter(Boolean), i = seg.findIndex(x => /^singles$/i.test(x));
   if (i < 0 || !seg[i + 2]) return { bad: true };
   const slug = decodeURIComponent(seg[i + 2]);
-  const m = slug.match(/^(.*?)(?:-V\d+)?-([A-Z][A-Z0-9]{1,5}?)(\d{1,3}[a-z]?)$/);
+  const m = slug.match(/^(.*?)(?:-V\d+)?-([A-Za-z][A-Za-z0-9]{0,5}?)(\d{1,3}[a-z]?)$/);
   return { setName: decodeURIComponent(seg[i + 1]).replace(/-/g, ' '), name: (m ? m[1] : slug.replace(/-V\d+$/, '')).replace(/-/g, ' '),
     code: m ? m[2] : '', num: m ? String(Number(m[3]) || m[3]) : '' };
 }
 async function cardFromCm(p) {
   const q = v => v.replace(/"/g, ''), sameSet = c => norm(c.set?.name) === norm(p.setName);
   const pick = res => res.find(c => sameSet(c) && (!p.num || String(c.number) === p.num)) || res.find(c => p.num && String(c.number) === p.num && !p.setName) || null;
-  // TCGdex d'abord (rapide, sans clé), puis pokemontcg.io ; une erreur réseau est signalée
+  // Code d'extension japonais (SV2a, S8b…) ou carte notée JP : base japonaise
   let err = null;
+  if (p.code && p.num) {
+    try {
+      const js = (await jpSets()).find(x => x.id.toLowerCase() === p.code.toLowerCase());
+      if (js) {
+        await Promise.race([ensureSpecies().catch(() => {}), sleep(4000)]);
+        const c = js ? await jpCardInSet(js.id, p.num, p.name) : null;
+        if (c) return c;
+      }
+    } catch (e) { err = e; }
+  }
+  // TCGdex d'abord (rapide, sans clé), puis pokemontcg.io
   try { const c = pick(await tcgdexSearch(p.name, p.num, 30)); if (c) return c; } catch (e) { err = e; }
   try {
     let res = p.code && p.num ? await apiQuery(`set.ptcgoCode:${p.code} number:${p.num}`, 5) : [];
@@ -3978,6 +4247,11 @@ async function autoFillCm(force) {
     if (lbl) done.push(lbl);
   };
   cmFields(p, c, put);
+  // Code d'extension japonais (minuscules : advH, SV2a, s12a…) ou carte de la base japonaise : langue JP
+  if ((isJpCard(c) || /[a-z]/.test(p.code || '')) && lists.langues.includes('JP')) {
+    if (live) { if (f.elements.lang.value !== 'JP') { f.elements.lang.value = 'JP'; done.push('langue JP'); } }
+    else if (it.lang !== 'JP') { it.lang = 'JP'; done.push('langue JP'); }
+  }
   if (live) syncTotal(true);
   if (it && done.length) { save(); refresh(); }
   if (!c) { if (!$('cmStat').classList.contains('err')) cmStat(`Carte absente de la base${done.length ? ` : ${done.join(', ')} repris du lien` : ''}. Complète le reste à la main.`, 'err'); return; }
