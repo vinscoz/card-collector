@@ -654,6 +654,10 @@
     <label>Quantité <input name="qte" type="number" inputmode="numeric" step="1" min="1" value="1"></label>
     <label>Extension <input name="ext" list="extList" placeholder="Tape pour chercher…" autocomplete="off"><datalist id="extList"></datalist></label>
     <label>Langue <select name="lang"></select></label>
+    <div class="pair" id="pairNum">
+      <label>Numéro <input name="numero" placeholder="ex. 013" autocomplete="off"></label>
+      <label>Nombre de cartes de l'extension <input name="total" inputmode="numeric" placeholder="ex. 192" autocomplete="off"></label>
+    </div>
     <label id="lblEtat">État <select name="etat"></select></label>
     <label id="lblSous" hidden>Sous-type <select name="sousType"></select></label>
     <label>Statut <select name="statut"></select></label>
@@ -677,7 +681,7 @@
         <label class="full">Mots-clés de recherche <input name="mots" placeholder="ex. Dracaufeu 76" autocomplete="off"></label>
       </div>
     </details>
-    <input type="hidden" name="img"><input type="hidden" name="cardId"><input type="hidden" name="total">
+    <input type="hidden" name="img"><input type="hidden" name="cardId">
     <div class="actions">
       <button type="button" id="btnCancel">Annuler</button>
       <button class="primary" type="submit" id="btnSave">Enregistrer</button>
@@ -1054,6 +1058,8 @@ const safeUrl = u => { const t = String(u ?? '').trim(); return /^https:\/\/[^\s
 const safeImg = u => { const t = String(u ?? '').trim(); return safeUrl(t) || (/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+\/=]+$/i.test(t) ? t : ''); };
 const sanitizeItem = it => ({ ...it, urlCm: safeUrl(it.urlCm), urlEb: safeUrl(it.urlEb), img: safeImg(it.img) });
 
+// Numéro de la carte : champ dédié, sinon « … n° 13 » à la fin du nom, sinon fin de l'identifiant de carte
+const numOf = it => String(it.numero || (String(it.nom || '').match(/n°\s*(\S+)\s*$/) || [])[1] || (String(it.cardId || '').match(/-([^-]+)$/) || [])[1] || '').trim();
 const termOf = it => (it.mots || it.nom || '').trim();
 const cmSearch = it => 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(termOf(it));
 // Carte : « Nom 013/192 fr » (numéro complété de zéros sur la longueur du total) ; autre article : mots-clés ou nom
@@ -1061,7 +1067,7 @@ function ebayCardTerm(it) {
   if (!/carte/i.test(it.cat || '')) return '';
   const m = String(it.nom || '').match(/^(.*?)\s*·\s*(.*?)\s*n°\s*(\S+)\s*$/);
   const nom = (m ? m[1] : it.nom || '').trim();
-  let n = m ? m[3] : ((String(it.cardId || '').match(/-([^-]+)$/) || [])[1] || '');
+  let n = numOf(it);
   const tot = it.total || (setTotals && setTotals.get(norm(it.ext))) || '';
   if (n && !n.includes('/') && tot) n = /^\d+$/.test(n) ? n.padStart(String(tot).length, '0') + '/' + tot : n + '/' + tot;
   return [nom, n, String(it.lang || '').toLowerCase()].filter(Boolean).join(' ');
@@ -1519,7 +1525,7 @@ $('form').elements.finition.addEventListener('change', e => {
 // Un champ masqué garde sa valeur (rien n'est effacé sur un article existant).
 function syncCatFields(cur) {
   const f = $('form'), cat = f.elements.cat.value, cards = !cat || isCards(cat);
-  $('lblEtat').hidden = $('pairRar').hidden = !cards; $('lblSous').hidden = cards;
+  $('lblEtat').hidden = $('pairRar').hidden = $('pairNum').hidden = !cards; $('lblSous').hidden = cards;
   fillSelect(f.elements.sousType, cards ? [] : sousList(cat), cur);
 }
 $('form').elements.cat.addEventListener('change', () => syncCatFields(''));
@@ -1545,7 +1551,8 @@ function openForm(it = null, preset = null) {
   $('finHint').textContent = fins.length > 1
     ? `Cette carte existe en : ${fins.join(', ')}. Choisis la finition de ton exemplaire.` + (formPrix && Object.keys(formPrix).some(k => k) ? ' Le prix espéré suit la finition choisie.' : '')
     : '';
-  for (const k of ['nom', 'achat', 'espere', 'date', 'vendu', 'dateVente', 'fraisVente', 'ext', 'urlCm', 'urlEb', 'mots', 'img', 'cardId', 'total']) f.elements[k].value = src[k] ?? '';
+  for (const k of ['nom', 'achat', 'espere', 'date', 'vendu', 'dateVente', 'fraisVente', 'ext', 'urlCm', 'urlEb', 'mots', 'img', 'cardId', 'total', 'numero']) f.elements[k].value = src[k] ?? '';
+  if (!f.elements.numero.value) f.elements.numero.value = numOf(src);
   f.elements.qte.value = qty(src);
   if (!it && !src.date) f.elements.date.value = today();
   const dup = !it && src.cardId ? items.filter(x => x.cardId === src.cardId).length : 0;
@@ -1574,7 +1581,7 @@ $('form').onsubmit = e => {
     achat: n(f.elements.achat.value), espere: n(f.elements.espere.value), vendu: n(f.elements.vendu.value), date: f.elements.date.value,
     dateVente: f.elements.dateVente.value, fraisVente: n(f.elements.fraisVente.value),
     urlCm: safeUrl(f.elements.urlCm.value), urlEb: safeUrl(f.elements.urlEb.value), mots: f.elements.mots.value.trim(),
-    img: safeImg(f.elements.img.value), cardId: f.elements.cardId.value, total: f.elements.total.value,
+    img: safeImg(f.elements.img.value), cardId: f.elements.cardId.value, total: f.elements.total.value.trim(), numero: f.elements.numero.value.trim(),
     colId: colById(f.elements.colId.value) ? f.elements.colId.value : targetCol(),
   };
   // Un prix de vente saisi sur un article « en stock » le passe en vendu
@@ -2031,7 +2038,7 @@ function ptRow(it) {
   const id = (String(it.urlCm || '').match(/idProduct=(\d+)/) || [])[1] || '';
   const m = String(it.nom || '').match(/^(.*?)\s*·\s*(.*?)\s*n°\s*(\S+)\s*$/);
   const name = (m ? m[1] : it.nom || '').trim(), ext = (it.ext || (m ? m[2] : '')).trim();
-  const numero = m ? m[3] : ((String(it.cardId || '').match(/-([^-]+)$/) || [])[1] || '');
+  const numero = numOf(it);
   const lang = PT_LANG[String(it.lang || '').toUpperCase()], cond = PT_COND[String(it.etat || '').toLowerCase()];
   const miss = [];
   if (!id) { if (!name) miss.push('nom'); if (!ext) miss.push('extension'); if (!numero) miss.push('numéro'); }
@@ -2993,7 +3000,7 @@ function presetOf(c) {
     urlCm: cmRefSearchUrl(c),
     // Mots-clés dans la langue de la carte : français pour une carte FR, anglais sinon
     mots: lang === 'FR' ? `${frNameOf(c.name) || c.name} ${c.number}` : `${c.name} ${c.set?.name || ''} ${c.number}`,
-    img: c.images?.small || '', cardId: c.id, ext: c.set?.name || '', total: String(c.set?.printedTotal || ''),
+    img: c.images?.small || '', cardId: c.id, ext: c.set?.name || '', total: String(c.set?.printedTotal || ''), numero: String(c.number ?? ''),
   };
 }
 // Choix d'une carte : « Choisir » la met au panier et relance la lecture ; « Fiche complète » ouvre la fiche pré-remplie
@@ -3151,7 +3158,7 @@ function panierValider() {
       sousType: '', colId: colById(l.colId) ? l.colId : dest, nom: panierNom(l), qte: qty(l),
       lang: l.lang || '', etat: l.etat || '', rarete: l.rarete || '', finition: l.finition || '', ext: l.ext || '',
       achat: prix(l.achat), espere, vendu: '', date: today(), dateVente: '', fraisVente: '',
-      urlCm: l.urlCm, urlEb: '', mots: panierMots(l), img: l.img, cardId: l.cardId, total: l.total || '',
+      urlCm: l.urlCm, urlEb: '', mots: panierMots(l), img: l.img, cardId: l.cardId, total: l.total || '', numero: l.numero || '',
       hist: espere !== '' ? [{ d: today(), p: espere }] : [],
     }));
   }
@@ -3823,7 +3830,7 @@ $('soldList').addEventListener('click', e => { const t = e.target.closest('[data
 // Une carte incomplète peut être complétée directement depuis la liste d'export
 $('ptErr').addEventListener('click', e => { const b = e.target.closest('[data-fix]'); if (!b) return; const it = items.find(x => x.id === b.dataset.fix); if (it) { formFromScan = false; openForm(it); markMissing(it); } });
 // Fiche ouverte depuis « Compléter » : les infos exigées par Cardmarket qui manquent sont en rouge
-const MISS_FIELD = { nom: 'nom', extension: 'ext', 'numéro': 'nom', 'quantité': 'qte', langue: 'lang', 'état': 'etat', prix: 'espere' };
+const MISS_FIELD = { nom: 'nom', extension: 'ext', 'numéro': 'numero', 'quantité': 'qte', langue: 'lang', 'état': 'etat', prix: 'espere' };
 function clearMissing() { $('form').querySelectorAll('label.miss').forEach(l => l.classList.remove('miss')); $('missWarn').hidden = true; }
 function markMissing(it) {
   clearMissing();
@@ -3831,13 +3838,54 @@ function markMissing(it) {
   const els = r.miss.map(m => $('form').elements[MISS_FIELD[m]]).filter(Boolean);
   els.forEach(el => el.closest('label').classList.add('miss'));
   $('missWarn').innerHTML = `<b>Pour la vente Cardmarket, il manque : ${esc(r.miss.join(', '))}.</b>` +
-    (r.miss.includes('numéro') ? '<br>Numéro : termine le nom par « · extension n° numéro » (ex. « Pikachu · 151 n° 25 »), ou colle le lien Cardmarket de la carte dans « Vente, liens et mots-clés ».' : '');
+    (r.miss.includes('numéro') ? '<br>Astuce : colle le lien Cardmarket de la carte (dans « Vente, liens et mots-clés ») : extension, numéro et le reste se remplissent tout seuls.' : '');
   $('missWarn').hidden = false;
   if (els[0]) setTimeout(() => els[0].focus(), 80);
+  if (parseCmUrl(it.urlCm || '')) autoFillCm().then(() => { const r2 = ptRow({ ...it, ...formNow() }); if (r2.row) $('missWarn').hidden = true; });
 }
+const formNow = () => { const f = $('form'); return Object.fromEntries(['nom', 'ext', 'numero', 'total', 'lang', 'etat', 'espere', 'qte', 'urlCm', 'cardId'].map(k => [k, f.elements[k].value])); };
 $('form').addEventListener('input', e => { const l = e.target.closest('label.miss'); if (l && e.target.value !== '') l.classList.remove('miss'); });
 $('form').addEventListener('change', e => { const l = e.target.closest('label.miss'); if (l && e.target.value !== '') l.classList.remove('miss'); });
 $('dlg').addEventListener('close', clearMissing);
+
+// Lien Cardmarket collé dans la fiche : l'adresse donne l'extension et la carte (…/Singles/Paldea-Evolved/Mamoswine-V1-PAL013),
+// la base de cartes complète ensuite les champs vides (jamais ceux déjà remplis).
+function parseCmUrl(raw) {
+  let u; try { u = new URL(raw); } catch { return null; }
+  if (!/(^|\.)cardmarket\.com$/i.test(u.hostname)) return null;
+  const seg = u.pathname.split('/').filter(Boolean), i = seg.findIndex(x => /^singles$/i.test(x));
+  if (i < 0 || !seg[i + 2]) return { bad: true };
+  const slug = decodeURIComponent(seg[i + 2]);
+  const m = slug.match(/^(.*?)(?:-V\d+)?-([A-Z][A-Z0-9]{1,5}?)(\d{1,3}[a-z]?)$/);
+  return { setName: decodeURIComponent(seg[i + 1]).replace(/-/g, ' '), name: (m ? m[1] : slug.replace(/-V\d+$/, '')).replace(/-/g, ' '),
+    code: m ? m[2] : '', num: m ? String(Number(m[3]) || m[3]) : '' };
+}
+async function cardFromCm(p) {
+  const q = s => s.replace(/"/g, '');
+  let res = [];
+  if (p.code && p.num) try { res = await apiQuery(`set.ptcgoCode:${p.code} number:${p.num}`, 5); } catch (e) {}
+  if (!res.length) try { res = await apiQuery(`set.name:"${q(p.setName)}" name:"${q(p.name)}"`, 20); } catch (e) {}
+  return res.find(c => p.num && String(c.number) === p.num) || res[0] || null;
+}
+async function autoFillCm() {
+  const f = $('form'), p = parseCmUrl(f.elements.urlCm.value.trim());
+  if (!p) return;
+  if (p.bad) return toast("Ce lien ne contient pas le nom de la carte : ouvre la fiche de la carte sur Cardmarket et copie son adresse.", 'err', null, 7000);
+  const c = await cardFromCm(p);
+  if (!c) return toast('Carte introuvable dans la base : complète les champs à la main.', 'err');
+  if (!$('dlg').open) return;
+  const pr = presetOf(c), done = [];
+  const put = (k, v, lbl) => { const el = f.elements[k]; if (el && v && !String(el.value).trim()) { el.value = v; done.push(lbl); el.closest('label')?.classList.remove('miss'); } };
+  put('nom', pr.nom, 'nom');
+  put('ext', setFr.get(norm(c.set?.name)) || c.set?.name, 'extension');
+  put('numero', String(c.number ?? ''), 'numéro');
+  put('total', String(c.set?.printedTotal || ''), 'total');
+  if (!f.elements.rarete.value && pr.rarete) { fillSelect(f.elements.rarete, lists.raretes, pr.rarete); done.push('rareté'); }
+  if (!f.elements.img.value && pr.img) { f.elements.img.value = pr.img; done.push('image'); }
+  if (!f.elements.cardId.value) f.elements.cardId.value = c.id;
+  toast(done.length ? `Complété depuis Cardmarket : ${done.join(', ')}.` : 'Rien à compléter : les champs étaient déjà remplis.');
+}
+$('form').elements.urlCm.addEventListener('change', autoFillCm);
 
 // Annonce Vinted : textes prêts à copier (pas d'API Vinted, l'annonce se crée dans l'appli)
 const VT_LANG = { FR: 'française', EN: 'anglaise', JP: 'japonaise', DE: 'allemande', IT: 'italienne', ES: 'espagnole', KO: 'coréenne', CN: 'chinoise' };
@@ -3846,7 +3894,7 @@ const VT_ETAT = { 'mint': ['Mint', 'Neuf sans étiquette'], 'near mint': ['Near 
 function vintedAd(it) {
   const m = String(it.nom || '').match(/^(.*?)\s*·\s*(.*?)\s*n°\s*(\S+)\s*$/);
   const nom = (m ? m[1] : it.nom || '').trim(), ext = (it.ext || (m ? m[2] : '')).trim();
-  const numero = m ? m[3] : ((String(it.cardId || '').match(/-([^-]+)$/) || [])[1] || '');
+  const numero = numOf(it);
   const lg = VT_LANG[String(it.lang || '').toUpperCase()] || '', et = VT_ETAT[String(it.etat || '').toLowerCase()];
   const card = /carte/i.test(it.cat || ''), fin = it.finition && it.finition !== 'normal' ? it.finition : '';
   const q = qty(it), sous = it.sousType && !nom.toLowerCase().includes(String(it.sousType).toLowerCase()) ? it.sousType : '';
