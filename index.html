@@ -3021,14 +3021,15 @@ function artHash(c) {
   return out;
 }
 const POP8 = Uint8Array.from({ length: 256 }, (_, i) => { let n = 0; for (let v = i; v; v >>= 1) n += v & 1; return n; });
-let artDb = null, artDbP = null;
+let artDb = null, artDbP = null, artDiag = 'base pas encore chargée';
 function loadArtDb() {
   if (artDbP) return artDbP;
   artDbP = fetch('vendor/hashes.json').then(r => r.ok ? r.json() : null).then(j => {
     if (!j || !j.langs) return null;
     artDb = Object.entries(j.langs).map(([lang, v]) => ({ lang, ids: v.ids, h: Uint8Array.from(atob(v.h), ch => ch.charCodeAt(0)) }));
+    artDiag = 'base chargée (' + artDb.reduce((t, g) => t + g.ids.length, 0) + ' cartes)';
     return artDb;
-  }).catch(() => { artDbP = null; return null; });
+  }).catch(e => { artDbP = null; artDiag = 'base illisible : ' + (e && e.message || e); return null; });
   return artDbP;
 }
 // Cartes les plus proches : [{ lang, id, d }], triées, distance ≤ max
@@ -3047,12 +3048,15 @@ function artProches(hash, max = ART_MAX, lim = 12) {
 // Carte redressée → { carte (dans le bon sens), cands (même dessin, à ART_ECART près du meilleur), d, sur }
 // ou null si aucune illustration connue n'est assez proche
 function reconnaitreIllustration(carte) {
-  if (!artDb || !carte) return null;
-  let best = null;
+  if (!artDb) { loadArtDb(); return null; }   // pas encore chargée (ou échec) : nouvel essai, lecture du texte en attendant
+  if (!carte) return null;
+  let best = null, plusProche = 999;
   for (const c of [carte, rotate180(carte)]) {
-    const m = artProches(artHash(c));
-    if (m.length && (!best || m[0].d < best.m[0].d)) best = { c, m };
+    const m = artProches(artHash(c), 128, 1);
+    if (m.length) plusProche = Math.min(plusProche, m[0].d);
+    if (m.length && m[0].d <= ART_MAX && (!best || m[0].d < best.m[0].d)) best = { c, m: artProches(artHash(c)) };
   }
+  artDiag = `aucune assez proche (meilleure à ${plusProche} bits, seuil ${ART_MAX})`;
   if (!best) return null;
   const d = best.m[0].d, cands = best.m.filter(x => x.d <= d + ART_ECART);
   return { carte: best.c, cands, d, sur: d <= ART_SUR, cle: cands.map(x => x.lang + ':' + x.id).sort().join('|') };
@@ -3802,7 +3806,7 @@ async function startLive() {
     if (!ill) {
     artPrec = '';
     langLue = langFromText(nomLu);
-    setDebug(`Zone numéro : « ${raw || 'rien'} » | Zone nom : « ${nomLu || 'rien'} »${nameEn ? ' → ' + nameEn : ''}` + debugCarte(lueSurCarte ? det : null, retournee, 'cadre fixe'));
+    setDebug(`Zone numéro : « ${raw || 'rien'} » | Zone nom : « ${nomLu || 'rien'} »${nameEn ? ' → ' + nameEn : ''}` + debugCarte(lueSurCarte ? det : null, retournee, 'cadre fixe') + ` | Illustration : ${artDiag} | ${APP_VERSION}`);
     setLecture(n, nomLu, nameEn, raw); remplirChamps(n, nameEn);
     if (!n && !nameEn) {
       if (quad) echec = { quad, t: performance.now() };
@@ -4071,7 +4075,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v44';
+const APP_VERSION = 'v45';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
