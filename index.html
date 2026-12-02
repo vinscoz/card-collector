@@ -2842,6 +2842,10 @@ function detectCard(src) {
         if (approx.rows !== 4) continue;
         const d = approx.data32S, q = [0, 1, 2, 3].map(j => ({ x: d[j * 2], y: d[j * 2 + 1] }));
         if (!ratioOK(quadRatio(q)) || aireH / cv.contourArea(approx) < 0.9) continue;
+        // Quadrilatère collé aux bords de l'image (2 coins ou plus à moins de 3 %) : c'est le fond (dégradé de lumière,
+        // tissu), pas la carte. Sinon il l'emporte sur la carte, plus petite, et la lecture se fait sur le fond.
+        const mx = W * 0.03, my = H * 0.03;
+        if (q.filter(p => p.x < mx || p.x > W - mx || p.y < my || p.y > H - my).length >= 2) continue;
         const cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4, cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4;
         best = q.map(p => { const dx = p.x - cx, dy = p.y - cy, l = Math.hypot(dx, dy) || 1; return { x: p.x - dx / l * retrait, y: p.y - dy / l * retrait }; });
         bestAire = aireH;
