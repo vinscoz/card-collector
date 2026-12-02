@@ -2578,7 +2578,6 @@ const normSet = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 async function findIdProduct(c) {
   if (Number(c.cardmarket?.idProduct) > 0) return c.cardmarket.idProduct;
   if (String(c.id).startsWith('tcgdex:')) return 0;
-  if (prefs.scanLang === 'JP') return 0;   // carte japonaise trouvée dans la base anglaise : la fiche anglaise serait fausse
   const n = String(c.number || '');
   if (!n || !c.name) return 0;
   const same = (await tcgdexSearch(c.name, n, 8)).filter(x => x.number === n && x.cardmarket?.idProduct);
@@ -2761,7 +2760,6 @@ async function readNumberJp(src) {
 }
 async function readName(src, guide) {
   await loadWorkers();
-  if (prefs.scanLang === 'JP') return '';   // nom en japonais : illisible pour l'OCR (alphabet latin seulement)
   if (guide === 'carte') {
     // Carte redressée : deux cadrages du bandeau du nom, le second seulement si le premier ne donne aucun nom connu
     let premier = '';
@@ -2955,7 +2953,7 @@ function rotate180(c) {
 let jpHint = false;   // dernière carte lue : nom illisible et numéro lu « à la japonaise »
 async function lireCarte(carte) {
   // Un numéro douteux est gardé quand le nom est lu : la recherche le recoupe avec le nom et le total de l'extension
-  const lire = async c => { const [rn, nomLu] = await Promise.all([readNumber(c, 'carte'), readName(c, 'carte')]); return { n: rn.n || (nameFromText(nomLu) || prefs.scanLang === 'JP' ? rn.douteux : null) || null, raw: rn.raw, nomLu, carte: c }; };
+  const lire = async c => { const [rn, nomLu] = await Promise.all([readNumber(c, 'carte'), readName(c, 'carte')]); return { n: rn.n || (nameFromText(nomLu) ? rn.douteux : null) || null, raw: rn.raw, nomLu, carte: c }; };
   jpHint = false;
   const a = await lire(carte);
   if (nameFromText(a.nomLu)) return { ...a, retournee: false };
@@ -3036,7 +3034,7 @@ function montrer(el) {
 // Cherche les cartes correspondant à une lecture ; renvoie { cards, titre } (lève une erreur si la recherche échoue)
 async function trouverCartes(n, total, nameEn, ext = '') {
   const titre = [n ? `n°${n}${total ? '/' + total : ''}` : '', nameEn, ext].filter(Boolean).join(', ');
-  if (prefs.scanLang === 'JP' || (jpHint && !nameEn)) {
+  if (jpHint && !nameEn) {   // détection automatique (nom illisible) : la langue des réglages ne compte pas ici
     // Carte japonaise : base japonaise d'abord ; rien trouvé (ou numéro sans total) : base anglaise, signalée
     const jp = await chercherJp(n, total, nameEn, ext).catch(() => []);
     if (jp.length) return { cards: jp.slice(0, 8), titre: titre + ' (cartes japonaises)' };
@@ -4007,7 +4005,7 @@ async function cardFromCm(p) {
   if (p.code && p.num) {
     try {
       const js = (await jpSets()).find(x => x.id.toLowerCase() === p.code.toLowerCase());
-      if (js || prefs.scanLang === 'JP') {
+      if (js) {
         await Promise.race([ensureSpecies().catch(() => {}), sleep(4000)]);
         const c = js ? await jpCardInSet(js.id, p.num, p.name) : null;
         if (c) return c;
