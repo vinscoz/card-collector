@@ -3790,7 +3790,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v20';
+const APP_VERSION = 'v21';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -3889,15 +3889,20 @@ function cmFields(p, c, put) {
 // Cartes déjà enregistrées avec un lien Cardmarket : complète leurs champs vides, une carte à la fois.
 // Passage auto au démarrage (une seule tentative par carte, mémorisée hors des données) + bouton dans Plus.
 const CM_DONE_KEY = 'cc_cm_done';
-const cmNeeds = it => it.cat === 'Cartes' && parseCmUrl(it.urlCm || '') && !parseCmUrl(it.urlCm).bad && ['ext', 'numero', 'total', 'img'].some(k => !String(it[k] ?? '').trim());
+const cmNeeds = it => { const p = parseCmUrl(it.urlCm || ''); return !!p && !p.bad && ['ext', 'numero', 'total', 'img', 'rarete'].some(k => !String(it[k] ?? '').trim()); };
 let cmBatchRun = false;
 async function cmBatch(manual) {
   if (cmBatchRun) return manual && toast('Mise à jour déjà en cours…');
   let tried; try { tried = new Set(JSON.parse(localStorage.getItem(CM_DONE_KEY) || '[]')); } catch { tried = new Set(); }
   const todo = items.filter(it => cmNeeds(it) && (manual || !tried.has(it.id + '|' + it.urlCm)));
-  if (!todo.length) return manual && toast('Aucune carte à compléter : celles qui ont un lien Cardmarket sont déjà complètes.');
+  if (!todo.length) {
+    if (!manual) return;
+    const withLink = items.filter(it => /cardmarket\.com/i.test(it.urlCm || '')).length, badLink = items.filter(it => /cardmarket\.com/i.test(it.urlCm || '') && parseCmUrl(it.urlCm)?.bad).length;
+    return toast(!withLink ? 'Aucune carte n’a de lien Cardmarket enregistré.'
+      : `Rien à compléter : ${withLink} carte${withLink > 1 ? 's ont' : ' a'} un lien Cardmarket${badLink ? `, dont ${badLink} sans nom de carte (lien de recherche ou de liste, pas la fiche de la carte)` : ', toutes déjà complètes'}.`, '', null, 9000);
+  }
   cmBatchRun = true;
-  if (manual) toast(`Mise à jour de ${todo.length} carte${todo.length > 1 ? 's' : ''} depuis leur lien Cardmarket…`, '', null, 4000);
+  toast(`Mise à jour de ${todo.length} carte${todo.length > 1 ? 's' : ''} depuis leur lien Cardmarket…`, '', null, 4000);
   let ok = 0, miss = 0, fail = 0;
   for (const it of todo) {
     if ($('dlg').open && editId === it.id) continue;   // fiche en cours d'édition : on n'y touche pas
@@ -3915,8 +3920,8 @@ async function cmBatch(manual) {
   try { localStorage.setItem(CM_DONE_KEY, JSON.stringify([...tried].slice(-5000))); } catch {}
   cmBatchRun = false;
   refresh();
-  if (manual || ok) toast(fail && !ok ? 'Base de cartes injoignable. Réessaie plus tard (Plus › Compléter depuis les liens).'
-    : `${ok} carte${ok > 1 ? 's' : ''} complétée${ok > 1 ? 's' : ''} depuis Cardmarket${miss ? ` · ${miss} absente${miss > 1 ? 's' : ''} de la base` : ''}${fail ? ` · ${fail} en échec` : ''}.`, fail && !ok ? 'err' : '', null, 7000);
+  toast(fail && !ok ? 'Base de cartes injoignable. Réessaie plus tard (Plus › Compléter depuis les liens).'
+    : `Liens Cardmarket : ${ok} carte${ok > 1 ? 's' : ''} complétée${ok > 1 ? 's' : ''}${miss ? ` · ${miss} absente${miss > 1 ? 's' : ''} de la base` : ''}${fail ? ` · ${fail} en échec` : ''}.`, fail && !ok ? 'err' : '', null, 7000);
 }
 $('btnCmBatch').addEventListener('click', () => cmBatch(true));
 setTimeout(() => cmBatch(false), 6000);
