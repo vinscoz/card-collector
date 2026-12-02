@@ -1,0 +1,35 @@
+# Empreintes des illustrations (reconnaissance des cartes par l'image) : vendor/hashes.json.
+# Incrémental : chaque passage n'ajoute que les nouvelles cartes de TCGdex.
+name: Empreintes des illustrations
+on:
+  workflow_dispatch:
+    inputs:
+      selftest:
+        description: "Nombre de cartes pour l'auto-test (0 = aucun)"
+        default: '0'
+  schedule:
+    - cron: '0 4 * * 1'   # chaque lundi
+  push:
+    paths: ['tools/art_hashes.py', '.github/workflows/hashes.yml']
+permissions:
+  contents: write
+concurrency: { group: hashes-${{ github.ref }}, cancel-in-progress: false }
+jobs:
+  hashes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow numpy
+      - name: Calcul
+        run: python tools/art_hashes.py --selftest "${{ github.event.inputs.selftest || (github.event_name == 'push' && '300') || '0' }}"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add vendor/hashes.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Empreintes des illustrations mises à jour"
+          git pull --rebase -q && git push

@@ -1,0 +1,154 @@
+"""Empreintes des illustrations des cartes (reconnaissance par l'image dans l'appli).
+
+Pour chaque carte TCGdex (en, fr, ja) qui a une image, calcule une empreinte de 128 bits de son
+illustration (dHash horizontal + vertical, 8x8) et l'écrit dans vendor/hashes.json.
+Le calcul doit rester identique à artHash() dans index.html.
+Incrémental : les cartes déjà présentes dans le fichier ne sont pas re-téléchargées.
+Usage : python tools/art_hashes.py [--selftest N]
+"""
+import base64, io, json, random, sys, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+
+OUT = 'vendor/hashes.json'
+API = 'https://api.tcgdex.net/v2/'
+UA = {'User-Agent': 'card-collector-hashes/1.0'}
+# Zone de l'illustration, en fraction de la carte (identique à ART dans index.html)
+X0, Y0, X1, Y1 = 0.10, 0.12, 0.90, 0.50
+
+
+def get(url, tries=4):
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+                return r.read()
+        except Exception as e:
+            if getattr(e, 'code', 0) == 404 or i == tries - 1:
+                raise
+            time.sleep(1 + 2 * i)
+
+
+def art_hash(img):
+    """128 bits : 64 de dHash horizontal (grille 8 lignes x 9 colonnes) puis 64 de vertical (9 x 8)."""
+    img = img.convert('RGB')
+    w, h = img.size
+    g = img.crop((round(w * X0), round(h * Y0), round(w * X1), round(h * Y1))).convert('L')
+    a = np.asarray(g.resize((288, 288), Image.BILINEAR), dtype=np.float64).reshape(72, 4, 72, 4).mean((1, 3))
+    gh = a.reshape(8, 9, 9, 8).mean((1, 3))     # 8 lignes de 9 px, 9 colonnes de 8 px
+    gv = a.reshape(9, 8, 8, 9).mean((1, 3))     # 9 lignes de 8 px, 8 colonnes de 9 px
+    bits = np.concatenate([(gh[:, 1:] > gh[:, :-1]).ravel(), (gv[1:, :] > gv[:-1, :]).ravel()])
+    return np.packbits(bits).tobytes()
+
+
+def hamming(a, b):
+    return int(np.unpackbits(np.bitwise_xor(np.frombuffer(a, np.uint8), np.frombuffer(b, np.uint8))).sum())
+
+
+def load():
+    try:
+        with open(OUT) as f:
+            j = json.load(f)
+        return {l: dict(zip(v['ids'], [base64.b64decode(v['h'])[i * 16:i * 16 + 16] for i in range(len(v['ids']))]))
+                for l, v in j.get('langs', {}).items()}
+    except FileNotFoundError:
+        return {}
+
+
+def save(db):
+    langs = {}
+    for l, d in db.items():
+        ids = sorted(d)
+        langs[l] = {'ids': ids, 'h': base64.b64encode(b''.join(d[i] for i in ids)).decode()}
+    with open(OUT, 'w') as f:
+        json.dump({'v': 1, 'date': time.strftime('%Y-%m-%d'), 'langs': langs}, f, separators=(',', ':'))
+
+
+def build():
+    db = load()
+    for lang in ('en', 'fr', 'ja'):
+        cards = json.loads(get(API + lang + '/cards'))
+        d = db.setdefault(lang, {})
+        skip = set(db.get('en', {})) if lang == 'fr' else set()   # même id = même carte, illustration identique
+        todo = [c for c in cards if c.get('image') and c['id'] not in d and c['id'] not in skip]
+        print(f'{lang}: {len(cards)} cartes, {len(d)} déjà faites, {len(todo)} à faire', flush=True)
+
+        def one(c):
+            try:
+                return c['id'], art_hash(Image.open(io.BytesIO(get(c['image'] + '/low.webp'))))
+            except Exception as e:
+                return c['id'], None
+
+        ok = ko = 0
+        with ThreadPoolExecutor(24) as ex:
+            for k, (cid, hsh) in enumerate(ex.map(one, todo)):
+                if hsh:
+                    d[cid] = hsh; ok += 1
+                else:
+                    ko += 1
+                if k % 2000 == 1999:
+                    print(f'  {lang} {k + 1}/{len(todo)}', flush=True)
+                    save(db)
+        print(f'{lang}: +{ok}, {ko} échecs', flush=True)
+        save(db)
+    return db
+
+
+def degrade(img, rnd):
+    """Simule une photo : cadrage imparfait, lumière, flou, reflet, JPEG."""
+    w, h = img.size
+    dx, dy = w * 0.02, h * 0.02
+    j = lambda v: rnd.uniform(-v, v)
+    quad = [j(dx), j(dy), j(dx), h + j(dy), w + j(dx), h + j(dy), w + j(dx), j(dy)]
+    img = img.transform((w, h), Image.QUAD, quad, Image.BILINEAR)
+    img = ImageEnhance.Brightness(img).enhance(rnd.uniform(0.7, 1.3))
+    img = ImageEnhance.Contrast(img).enhance(rnd.uniform(0.7, 1.2))
+    img = img.filter(ImageFilter.GaussianBlur(rnd.uniform(0, 1.5)))
+    if rnd.random() < 0.5:   # reflet
+        ov = Image.new('L', (w, h), 0)
+        cx, cy, r = rnd.uniform(0, w), rnd.uniform(0, h * 0.5), rnd.uniform(w * 0.1, w * 0.3)
+        ImageDraw.Draw(ov).ellipse((cx - r, cy - r, cx + r, cy + r), fill=int(rnd.uniform(60, 140)))
+        img = Image.composite(Image.new('RGB', (w, h), 'white'), img, ov.filter(ImageFilter.GaussianBlur(r / 3)))
+    b = io.BytesIO(); img.save(b, 'JPEG', quality=60)
+    return Image.open(io.BytesIO(b.getvalue()))
+
+
+def selftest(db, n):
+    """Distance photo simulée -> sa carte, et distance à la carte la plus proche d'une autre illustration."""
+    rnd = random.Random(1)
+    allids = [(l, i) for l in db for i in db[l]]
+    H = np.unpackbits(np.frombuffer(b''.join(db[l][i] for l, i in allids), np.uint8).reshape(-1, 16), axis=1)
+    sample = rnd.sample(allids, min(n, len(allids)))
+    names = {}
+    for lang in db:
+        for c in json.loads(get(API + lang + '/cards')):
+            names[(lang, c['id'])] = c.get('name', '')
+    vrai, autre, rang = [], [], []
+    for l, cid in sample:
+        try:
+            img = Image.open(io.BytesIO(get(json.loads(get(API + l + '/cards/' + cid))['image'] + '/high.webp')))
+        except Exception:
+            continue
+        hb = np.unpackbits(np.frombuffer(art_hash(degrade(img.convert('RGB'), rnd)), np.uint8))
+        d = (H != hb).sum(1)
+        me = allids.index((l, cid))
+        own = d[me]
+        nm = names.get((l, cid), '')
+        others = [d[k] for k, x in enumerate(allids) if names.get(x, '') != nm]
+        vrai.append(int(own)); autre.append(int(min(others)))
+        rang.append(int((d < own).sum()))
+    pc = lambda a, q: int(np.percentile(a, q)) if a else -1
+    print(f'selftest {len(vrai)} cartes')
+    print('  distance a la bonne carte : p50', pc(vrai, 50), 'p90', pc(vrai, 90), 'p98', pc(vrai, 98), 'max', max(vrai))
+    print('  plus proche autre Pokemon : min', min(autre), 'p2', pc(autre, 2), 'p10', pc(autre, 10), 'p50', pc(autre, 50))
+    print('  bonne carte au 1er rang (ou ex aequo) :', sum(1 for r in rang if r == 0), '/', len(rang))
+    for t in (10, 14, 18, 22, 26):
+        print(f'  seuil {t}: trouvees {sum(v <= t for v in vrai)}, faux positifs {sum(a <= t for a in autre)}')
+
+
+if __name__ == '__main__':
+    db = build()
+    n = int(sys.argv[sys.argv.index('--selftest') + 1]) if '--selftest' in sys.argv else 0
+    if n > 0:
+        selftest(db, n)
