@@ -577,6 +577,7 @@
   <h3>Outils</h3>
   <div class="group">
     <button id="btnPhoto"><svg class="i"><use href="#i-photo"/></svg>Analyser une photo<span class="go">›</span></button>
+    <button id="btnCmBatch"><svg class="i"><use href="#i-dl"/></svg>Compléter depuis les liens Cardmarket<span class="go">›</span></button>
     <button id="btnColsOpen"><svg class="i"><use href="#i-folder"/></svg>Gérer les collections<span class="go">›</span></button>
     <button id="btnSettings"><svg class="i"><use href="#i-gear"/></svg>Réglages<span class="go">›</span></button>
   </div>
@@ -3789,7 +3790,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v19';
+const APP_VERSION = 'v20';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -3869,6 +3870,56 @@ async function cardFromCm(p) {
   if (err) throw err;
   return null;
 }
+// Champs déduits d'un lien Cardmarket (c = carte trouvée dans la base, sinon seulement l'adresse)
+function cmFields(p, c, put) {
+  if (!c) {
+    // Carte absente de la base (extensions japonaises, anciennes ou promos) ou réseau en panne : on garde ce que dit l'adresse
+    put('nom', p.name, 'nom'); put('ext', setFr.get(norm(p.setName)) || p.setName, 'extension'); put('numero', p.num, 'numéro');
+    return;
+  }
+  const pr = presetOf(c);
+  put('nom', pr.nom, 'nom');
+  put('ext', setFr.get(norm(c.set?.name)) || c.set?.name, 'extension');
+  put('numero', String(c.number ?? ''), 'numéro');
+  put('total', String(c.set?.printedTotal || setTotals.get(norm(c.set?.name)) || ''), 'total');
+  put('rarete', pr.rarete, 'rareté');
+  put('img', pr.img, 'image');
+  put('cardId', c.id, '');
+}
+// Cartes déjà enregistrées avec un lien Cardmarket : complète leurs champs vides, une carte à la fois.
+// Passage auto au démarrage (une seule tentative par carte, mémorisée hors des données) + bouton dans Plus.
+const CM_DONE_KEY = 'cc_cm_done';
+const cmNeeds = it => it.cat === 'Cartes' && parseCmUrl(it.urlCm || '') && !parseCmUrl(it.urlCm).bad && ['ext', 'numero', 'total', 'img'].some(k => !String(it[k] ?? '').trim());
+let cmBatchRun = false;
+async function cmBatch(manual) {
+  if (cmBatchRun) return manual && toast('Mise à jour déjà en cours…');
+  let tried; try { tried = new Set(JSON.parse(localStorage.getItem(CM_DONE_KEY) || '[]')); } catch { tried = new Set(); }
+  const todo = items.filter(it => cmNeeds(it) && (manual || !tried.has(it.id + '|' + it.urlCm)));
+  if (!todo.length) return manual && toast('Aucune carte à compléter : celles qui ont un lien Cardmarket sont déjà complètes.');
+  cmBatchRun = true;
+  if (manual) toast(`Mise à jour de ${todo.length} carte${todo.length > 1 ? 's' : ''} depuis leur lien Cardmarket…`, '', null, 4000);
+  let ok = 0, miss = 0, fail = 0;
+  for (const it of todo) {
+    if ($('dlg').open && editId === it.id) continue;   // fiche en cours d'édition : on n'y touche pas
+    const p = parseCmUrl(it.urlCm);
+    let c = null;
+    try { c = await cardFromCm(p); } catch { fail++; if (fail >= 3 && !ok) break; continue; }
+    const done = [];
+    cmFields(p, c, (k, v, lbl) => { if (v && !String(it[k] ?? '').trim()) { it[k] = v; if (lbl) done.push(lbl); } });
+    if (!it.total && it.ext) { const t = setTotals.get(norm(it.ext)); if (t) { it.total = String(t); done.push('total'); } }
+    if (c) ok += done.length ? 1 : 0; else miss++;
+    tried.add(it.id + '|' + it.urlCm);
+    if (done.length) save();
+    await new Promise(r => setTimeout(r, 400));
+  }
+  try { localStorage.setItem(CM_DONE_KEY, JSON.stringify([...tried].slice(-5000))); } catch {}
+  cmBatchRun = false;
+  refresh();
+  if (manual || ok) toast(fail && !ok ? 'Base de cartes injoignable. Réessaie plus tard (Plus › Compléter depuis les liens).'
+    : `${ok} carte${ok > 1 ? 's' : ''} complétée${ok > 1 ? 's' : ''} depuis Cardmarket${miss ? ` · ${miss} absente${miss > 1 ? 's' : ''} de la base` : ''}${fail ? ` · ${fail} en échec` : ''}.`, fail && !ok ? 'err' : '', null, 7000);
+}
+$('btnCmBatch').addEventListener('click', () => cmBatch(true));
+setTimeout(() => cmBatch(false), 6000);
 let cmLast = '';   // dernier lien traité (évite de relancer la recherche pour le même lien)
 function cmStat(msg, kind) {
   const el = $('cmStat'); el.hidden = !msg; el.textContent = msg || ''; el.className = 'full cmstat' + (kind ? ' ' + kind : '');
@@ -3899,19 +3950,7 @@ async function autoFillCm(force) {
     else it[k] = v;
     if (lbl) done.push(lbl);
   };
-  if (!c) {
-    // Carte absente de la base (extensions japonaises, anciennes ou promos) ou réseau en panne : on garde ce que dit l'adresse
-    put('nom', p.name, 'nom'); put('ext', setFr.get(norm(p.setName)) || p.setName, 'extension'); put('numero', p.num, 'numéro');
-  } else {
-    const pr = presetOf(c);
-    put('nom', pr.nom, 'nom');
-    put('ext', setFr.get(norm(c.set?.name)) || c.set?.name, 'extension');
-    put('numero', String(c.number ?? ''), 'numéro');
-    put('total', String(c.set?.printedTotal || ''), 'total');
-    put('rarete', pr.rarete, 'rareté');
-    put('img', pr.img, 'image');
-    put('cardId', c.id, '');
-  }
+  cmFields(p, c, put);
   if (live) syncTotal(true);
   if (it && done.length) { save(); refresh(); }
   if (!c) { if (!$('cmStat').classList.contains('err')) cmStat(`Carte absente de la base${done.length ? ` : ${done.join(', ')} repris du lien` : ''}. Complète le reste à la main.`, 'err'); return; }
