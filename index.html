@@ -121,7 +121,7 @@
   .addbtn { display:none; }
   @media (min-width:900px) { .addbtn { display:inline-flex; align-items:center; gap:6px; } }
   /* ---------- Marque (nom + logo) ---------- */
-  .brand { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .brand { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:10px; }
   .brand-logo { width:34px; height:34px; flex:none; border-radius:9px; box-shadow:0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); }
   .brand-name { font:800 24px/1 var(--head); letter-spacing:.3px; background:linear-gradient(90deg, var(--accent), #a06ee0); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .searchrow { display:flex; gap:8px; margin-top:10px; }
@@ -3814,7 +3814,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v31';
+const APP_VERSION = 'v32';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
