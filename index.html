@@ -1059,6 +1059,8 @@ const gain = it => isSold(it) ? (num(it.vendu) - num(it.achat)) * qty(it)   // f
 // N'accepte que les liens https:// (évite javascript:, data:, http:…)
 const safeUrl = u => { const t = String(u ?? '').trim(); return /^https:\/\/[^\s"'<>]+$/i.test(t) ? t : ''; };
 const safeImg = u => { const t = String(u ?? '').trim(); return safeUrl(t) || (/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+\/=]+$/i.test(t) ? t : ''); };
+// CSV : une cellule commençant par = + - @ (hors nombre) serait exécutée comme formule par Excel/LibreOffice : on la préfixe d'une apostrophe.
+const csvSafe = v => { const t = String(v ?? ''); return /^[=+\-@\t\r]/.test(t) && !/^[+-]?\d+([.,]\d+)?$/.test(t) ? "'" + t : t; };
 const sanitizeItem = it => ({ ...it, urlCm: safeUrl(it.urlCm), urlEb: safeUrl(it.urlEb), img: safeImg(it.img) });
 
 // Numéro de la carte : champ dédié, sinon « … n° 13 » à la fin du nom, sinon fin de l'identifiant de carte
@@ -2017,7 +2019,7 @@ async function exportXlsx(list = items) {
 }
 function exportCsv(list = items) {
   const { head, body } = rowsForExport(list);
-  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const cell = v => `"${csvSafe(v).replace(/"/g, '""')}"`;
   const lines = [head, ...body.map(r => r.map((v, c) => (c === 7 || c === 10) ? toFr(v) : v))].map(r => r.map(cell).join(';'));
   download('collection_pokemon.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
   toast(`Export CSV : ${list.length} articles.`);
@@ -2089,7 +2091,7 @@ function openPt() {
 function exportPowerTools() {
   const rows = ptFiltered().filter(it => !ptSkip.has(it.id)).map(ptRow).filter(r => r.row).map(r => r.row);
   if (!rows.length) { toast('Aucune carte complète sélectionnée.', 'err'); return; }
-  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const cell = v => `"${csvSafe(v).replace(/"/g, '""')}"`;
   download(`cardmarket_powertools_${today()}.csv`, [PT_HEAD, ...rows].map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
   toast(`Export PowerTools : ${rows.length} carte${rows.length > 1 ? 's' : ''}.`);
 }
