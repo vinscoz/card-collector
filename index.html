@@ -350,7 +350,7 @@
   .group button .go { margin-left:auto; color:var(--muted); }
   .list-row { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); }
   .list-row.statut { grid-template-columns:1fr 1.4fr auto auto; }
-  .list-row.plat { grid-template-columns:1.4fr 90px 90px auto; }
+  .list-row.plat { grid-template-columns:1fr auto; }
   .list-row.col { grid-template-columns:1fr auto; }
   .list-row input { font-size:14px; padding:7px 10px; width:100%; }
   .list-row select, .list-row button { font-size:14px; padding:7px 10px; }
@@ -675,13 +675,12 @@
       <div class="item-form-sub">
         <label>Prix de vente (€ / u) <input name="vendu" type="number" inputmode="decimal" step="0.01" min="0"></label>
         <label>Date de vente <input name="dateVente" type="date"></label>
-        <label class="full">Frais de vente totaux (€) <input name="fraisVente" type="number" inputmode="decimal" step="0.01" min="0"></label>
         <label class="full">Lien Cardmarket <input name="urlCm" type="url" placeholder="https://www.cardmarket.com/fr/Pokemon/Products/Singles/..."></label>
         <label class="full">Lien eBay <input name="urlEb" type="url" placeholder="https://www.ebay.fr/..."></label>
         <label class="full">Mots-clés de recherche <input name="mots" placeholder="ex. Dracaufeu 76" autocomplete="off"></label>
       </div>
     </details>
-    <input type="hidden" name="img"><input type="hidden" name="cardId">
+    <input type="hidden" name="img"><input type="hidden" name="cardId"><input type="hidden" name="fraisVente">
     <div class="actions">
       <button type="button" id="btnCancel">Annuler</button>
       <button class="primary" type="submit" id="btnSave">Enregistrer</button>
@@ -696,9 +695,6 @@
     <label>Prix de vente (€ / unité) <input name="prix" type="number" inputmode="decimal" step="0.01" min="0" required></label>
     <label>Date de vente <input name="date" type="date"></label>
     <label>Plateforme <select name="plat"></select></label>
-    <label>Frais de port à ta charge (€) <input name="port" type="number" inputmode="decimal" step="0.01" min="0"></label>
-    <label class="full">Frais de vente totaux (€) — calculés, modifiables <input name="frais" type="number" inputmode="decimal" step="0.01" min="0"></label>
-    <p class="hint full" id="sellCalc" style="grid-column:1/-1;margin:0"></p>
     <div class="actions">
       <button type="button" id="btnSellCancel">Annuler</button>
       <button class="primary" type="submit">Marquer vendu</button>
@@ -806,7 +802,7 @@
   <h3>Sauvegarde</h3>
   <p class="hint" id="backupInfo"></p>
   <h3>Plateformes de vente</h3>
-  <p class="hint">Commission en % du prix de vente et frais fixes par vente. Vérifie les tarifs actuels de chaque plateforme.</p>
+  <p class="hint">Proposées quand tu marques un article vendu.</p>
   <div id="platBody"></div>
   <h3>Listes</h3>
   <p class="hint">Valeurs proposées dans les menus. Renommer une valeur la change sur tous les articles.</p>
@@ -1051,7 +1047,7 @@ const firstOfType = type => { const s = lists.statuts.find(x => x.type === type)
 const qty = it => Math.max(1, Math.round(num(it.qte)) || 1);
 const hasEspere = it => it.espere !== '' && it.espere != null;
 // Prix unitaires × quantité ; les frais de vente sont un montant total pour la ligne
-const gain = it => isSold(it) ? (num(it.vendu) - num(it.achat)) * qty(it) - num(it.fraisVente)
+const gain = it => isSold(it) ? (num(it.vendu) - num(it.achat)) * qty(it)   // frais de vente non comptés (déduits à part par l'utilisateur)
                   : (hasEspere(it) ? (num(it.espere) - num(it.achat)) * qty(it) : 0);
 // N'accepte que les liens https:// (évite javascript:, data:, http:…)
 const safeUrl = u => { const t = String(u ?? '').trim(); return /^https:\/\/[^\s"'<>]+$/i.test(t) ? t : ''; };
@@ -1157,7 +1153,7 @@ function computeTotals(list = items) {
     const q = qty(it), achat = num(it.achat) * q;
     t.invTotal += achat;
     if (isStock(it)) { t.nStock += q; t.invStock += achat; t.valeur += num(it.espere) * q; }
-    else if (isSold(it)) { t.encaisse += num(it.vendu) * q; t.fraisVente += num(it.fraisVente); t.benef += gain(it); }
+    else if (isSold(it)) { t.encaisse += num(it.vendu) * q; t.benef += gain(it); }
     else t.frais += achat;
   }
   t.benef -= t.frais;
@@ -1183,7 +1179,7 @@ function renderTotals() {
   const sg = v => (v > 0 ? '+' : '') + eur(v);
   $('totals').innerHTML = [
     ['En stock', t.nStock, ''], ['Investi en stock', eur(t.invStock), ''], ['Valeur espérée', eur(t.valeur), ''],
-    ['Plus-value espérée', sg(t.pv), cls(t.pv)], ['Encaissé (net de frais)', eur(t.encaisseNet), ''], ['Bénéfice net', sg(t.benef), cls(t.benef)],
+    ['Plus-value espérée', sg(t.pv), cls(t.pv)], ['Encaissé', eur(t.encaisseNet), ''], ['Bénéfice', sg(t.benef), cls(t.benef)],
   ].map(([l, v, c]) => `<div class="tot"><small>${l}</small><b class="${c}">${v}</b></div>`).join('');
   const tab = activeTab();
   $('hero').innerHTML = `<small>Valeur espérée${tab ? ' · ' + esc(tab) : ''}</small><div class="big">${eur(t.valeur)}</div>
@@ -1635,7 +1631,7 @@ function openItem(id) {
   const kv = [
     ['Collection', colPath(it.colId)], ['Statut', statut(it)], ['Quantité', q > 1 ? q : ''],
     ['Prix d\'achat', it.achat !== '' && it.achat != null ? qx(it.achat) : ''], ['Prix espéré', !sold && hasEspere(it) ? qx(it.espere) : ''],
-    ['Prix de vente', sold && hasVendu(it) ? qx(it.vendu) : ''], ['Frais de vente', sold && num(it.fraisVente) ? '−' + eur(it.fraisVente) : ''],
+    ['Prix de vente', sold && hasVendu(it) ? qx(it.vendu) : ''],
     [sold ? 'Bénéfice' : 'Plus-value espérée', !frais && (sold || hasEspere(it)) ? `<span class="${g >= 0 ? 'pos' : 'neg'}">${g >= 0 ? '+' : ''}${eur(g)}</span>` : ''],
     ['Rareté', it.rarete], ['Finition', it.finition], ['Acheté le', it.date ? toFr(it.date) : ''],
     ['Vendu le', sold && it.dateVente ? toFr(it.dateVente) + (it.plateforme ? ' · ' + esc(it.plateforme) : '') : ''], ['Prix estimé le', it.dateEstim ? toFr(it.dateEstim) : ''],
@@ -1691,28 +1687,16 @@ function itemAction(act, it) {
     }
     sellId = it.id;
     $('sellTitle').textContent = `Vendre « ${it.nom} »` + (qty(it) > 1 ? ` (×${qty(it)})` : '');
-    const f = $('sellForm'); f.elements.prix.value = it.espere ?? ''; f.elements.date.value = today(); f.elements.port.value = '';
+    const f = $('sellForm'); f.elements.prix.value = it.espere ?? ''; f.elements.date.value = today();
     const pf = lists.plateformes;
-    f.elements.plat.innerHTML = '<option value="">— (aucuns frais)</option>' + pf.map((p, i) => `<option value="${i}">${esc(p.nom)}</option>`).join('');
+    f.elements.plat.innerHTML = '<option value="">—</option>' + pf.map((p, i) => `<option value="${i}">${esc(p.nom)}</option>`).join('');
     const lastIdx = pf.findIndex(p => p.nom === prefs.lastPlat);
     f.elements.plat.value = lastIdx >= 0 ? String(lastIdx) : '';
-    calcSellFees();
     $('dlgSell').showModal(); setTimeout(() => f.elements.prix.select(), 50);
   }
 }
 const round2 = v => Math.round(v * 100) / 100;
 // Frais = commission % × prix total + frais fixes + port
-function calcSellFees() {
-  const f = $('sellForm'), it = items.find(i => i.id === sellId); if (!it) return;
-  const p = lists.plateformes[Number(f.elements.plat.value)];
-  const prix = num(String(f.elements.prix.value).replace(',', '.')) * qty(it), port = num(String(f.elements.port.value).replace(',', '.'));
-  const com = p ? prix * num(p.pct) / 100 + num(p.fixe) : 0;
-  f.elements.frais.value = (com + port) ? round2(com + port) : '';
-  const net = prix - com - port, g = net - num(it.achat) * qty(it);
-  $('sellCalc').textContent = `Net reçu : ${eur(net)} · bénéfice : ${g >= 0 ? '+' : ''}${eur(g)}`;
-}
-['prix', 'port'].forEach(k => $('sellForm').elements[k].addEventListener('input', calcSellFees));
-$('sellForm').elements.plat.addEventListener('change', calcSellFees);
 $('btnSellCancel').onclick = () => $('dlgSell').close();
 $('sellForm').onsubmit = e => {
   e.preventDefault();
@@ -1720,12 +1704,11 @@ $('sellForm').onsubmit = e => {
   const f = e.target, p = Number(String(f.elements.prix.value).replace(',', '.'));
   if (f.elements.prix.value === '' || isNaN(p)) { f.elements.prix.focus(); return; }
   const pf = lists.plateformes[Number(f.elements.plat.value)];
-  const frais = f.elements.frais.value === '' ? '' : Number(String(f.elements.frais.value).replace(',', '.')) || 0;
   it.vendu = p; it.dateVente = f.elements.date.value; it.statut = firstOfType('vendu') || it.statut;
-  it.fraisVente = frais; it.plateforme = pf ? pf.nom : '';
+  it.plateforme = pf ? pf.nom : '';
   if (pf) prefs.lastPlat = pf.nom;
   $('dlgSell').close(); refresh();
-  toast(`Vendue ${eur(p * qty(it))} (${gain(it) >= 0 ? '+' : ''}${eur(gain(it))} net).`);
+  toast(`Vendue ${eur(p * qty(it))} (${gain(it) >= 0 ? '+' : ''}${eur(gain(it))}).`);
 };
 
 /* =====================================================================
@@ -1759,10 +1742,8 @@ function renderLists() {
   $('platBody').innerHTML = lists.plateformes.map((p, i) => `
     <div class="list-row plat">
       <input data-pf="nom" data-i="${i}" value="${esc(p.nom)}" aria-label="Nom de la plateforme">
-      <input data-pf="pct" data-i="${i}" type="number" step="0.1" min="0" value="${esc(p.pct)}" aria-label="Commission en % pour ${esc(p.nom)}" title="Commission (%)">
-      <input data-pf="fixe" data-i="${i}" type="number" step="0.01" min="0" value="${esc(p.fixe)}" aria-label="Frais fixes en € pour ${esc(p.nom)}" title="Frais fixes (€)">
       <button data-pf-del="${i}" class="danger">Supprimer</button>
-    </div>`).join('') + `<p class="hint">Colonnes : nom · commission (%) · frais fixes (€)</p>
+    </div>`).join('') + `
     <div class="add-row"><input id="add-plat" placeholder="Nouvelle plateforme…" aria-label="Nouvelle plateforme"><button id="btnAddPlat">Ajouter</button></div>`;
   const lb = prefs.lastBackup ? `Dernière sauvegarde : ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')}` : 'Aucune sauvegarde pour le moment';
   $('backupInfo').textContent = `${lb} · ${prefs.addsSince || 0} ajout(s) depuis. Stockage : ${useIdb ? 'IndexedDB' : 'localStorage (secours)'}. Un rappel s'affiche tous les 30 jours ou tous les 20 ajouts.`;
@@ -1979,8 +1960,8 @@ function rowsForExport(list = items) {
 function summaryRows(list = items) {
   const t = computeTotals(list);
   return [['Indicateur', 'Valeur'], ['Articles en stock (quantité)', t.nStock], ['Investi en stock (€)', t.invStock],
-    ['Valeur espérée du stock (€)', t.valeur], ['Investi total (€)', t.invTotal], ['Encaissé brut (€)', t.encaisse],
-    ['Frais de vente (€)', t.fraisVente], ['Bénéfice net (€)', t.benef]];
+    ['Valeur espérée du stock (€)', t.valeur], ['Investi total (€)', t.invTotal], ['Encaissé (€)', t.encaisse],
+    ['Bénéfice (€)', t.benef]];
 }
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
@@ -3812,7 +3793,7 @@ function renderSell() {
   sel.value = cur;
   const sold = sellItems().filter(it => isSold(it)), t = computeTotals(sellItems());
   const k = sellTab === 'sold' ? [
-    ['Ventes', sold.length], ['Encaissé net', eur(t.encaisseNet)], ['Bénéfice net', `<span class="${t.benef >= 0 ? 'pos' : 'neg'}">${t.benef > 0 ? '+' : ''}${eur(t.benef)}</span>`],
+    ['Ventes', sold.length], ['Encaissé', eur(t.encaisseNet)], ['Bénéfice', `<span class="${t.benef >= 0 ? 'pos' : 'neg'}">${t.benef > 0 ? '+' : ''}${eur(t.benef)}</span>`],
   ] : [];
   $('sellKpi').hidden = !k.length;
   $('sellKpi').innerHTML = k.map(([l, v]) => `<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join('');
