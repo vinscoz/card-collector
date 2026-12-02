@@ -652,7 +652,7 @@
     <label class="full">Collection <select name="colId"></select></label>
     <label>Catégorie <select name="cat"></select></label>
     <label>Quantité <input name="qte" type="number" inputmode="numeric" step="1" min="1" value="1"></label>
-    <label>Extension <input name="ext" placeholder="ex. Évolutions à Paldea" autocomplete="off"></label>
+    <label>Extension <input name="ext" list="extList" placeholder="Tape pour chercher…" autocomplete="off"><datalist id="extList"></datalist></label>
     <label>Langue <select name="lang"></select></label>
     <label id="lblEtat">État <select name="etat"></select></label>
     <label id="lblSous" hidden>Sous-type <select name="sousType"></select></label>
@@ -1062,7 +1062,8 @@ function ebayCardTerm(it) {
   const m = String(it.nom || '').match(/^(.*?)\s*·\s*(.*?)\s*n°\s*(\S+)\s*$/);
   const nom = (m ? m[1] : it.nom || '').trim();
   let n = m ? m[3] : ((String(it.cardId || '').match(/-([^-]+)$/) || [])[1] || '');
-  if (n && !n.includes('/') && it.total) n = /^\d+$/.test(n) ? n.padStart(String(it.total).length, '0') + '/' + it.total : n + '/' + it.total;
+  const tot = it.total || (setTotals && setTotals.get(norm(it.ext))) || '';
+  if (n && !n.includes('/') && tot) n = /^\d+$/.test(n) ? n.padStart(String(tot).length, '0') + '/' + tot : n + '/' + tot;
   return [nom, n, String(it.lang || '').toLowerCase()].filter(Boolean).join(' ');
 }
 const ebaySearch = it => { const c = ebayCardTerm(it); return 'https://www.ebay.fr/sch/i.html?_nkw=' + (c ? encodeURIComponent(c) : 'pokemon+' + encodeURIComponent(termOf(it))) + '&LH_Sold=1&LH_Complete=1'; };
@@ -3891,6 +3892,30 @@ function renderVinted() {
     : '<div class="empty">Aucun article non vendu dans cette collection.</div>';
 }
 $('vtList').addEventListener('click', e => { const b = e.target.closest('[data-vt]'); if (!b) return; const it = items.find(x => x.id === b.dataset.vt); if (it) openVinted(it); });
+
+// Liste de toutes les extensions (TCGdex, noms FR et EN) : proposée dans la fiche, mise à jour toute seule tous les 3 jours,
+// gardée en local pour marcher hors ligne. Choisir une extension renseigne aussi son nombre de cartes (lien eBay « 013/192 »).
+const EXT_KEY = 'cc_sets';
+var setTotals = new Map();   // var : lue par ebayCardTerm, définie plus haut
+function fillSets(list) {
+  setTotals = new Map(list.map(x => [norm(x.n), x.tot]));
+  const seen = new Set();
+  $('extList').innerHTML = list.filter(x => !seen.has(norm(x.n)) && seen.add(norm(x.n)))
+    .map(x => `<option value="${esc(x.n)}">${x.tot ? x.tot + ' cartes · ' : ''}${x.l}</option>`).join('');
+}
+async function ensureSets() {
+  const c = store.get(EXT_KEY, null);
+  if (c && Array.isArray(c.list)) fillSets(c.list);
+  if (c && Date.now() - c.t < 3 * 864e5) return;
+  try {
+    const get = async l => { const r = await fetchT(`https://api.tcgdex.net/v2/${l}/sets`, {}, 15000); if (!r.ok) throw 0; return (await r.json()).map(x => ({ n: x.name, tot: x.cardCount?.official || '', l: l.toUpperCase() })); };
+    const [fr, en] = await Promise.allSettled([get('fr'), get('en')]);
+    const list = [...(fr.value || []), ...(en.value || [])].filter(x => x.n).reverse();   // les plus récentes en premier
+    if (list.length) { store.set(EXT_KEY, { t: Date.now(), list }); fillSets(list); }
+  } catch (e) {}
+}
+$('form').elements.ext.addEventListener('change', e => { const t = setTotals.get(norm(e.target.value)); if (t) $('form').elements.total.value = t; });
+setTimeout(ensureSets, 2500);
 
 // Statistiques : valeur espérée par catégorie (collection affichée)
 function renderCatBars() {
