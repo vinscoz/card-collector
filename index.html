@@ -4101,6 +4101,11 @@ async function autoFillCm(force) {
     if (lbl) done.push(lbl);
   };
   cmFields(p, c, put);
+  // Code d'extension japonais (minuscules : advH, SV2a, s12a…) ou carte de la base japonaise : langue JP
+  if ((isJpCard(c) || /[a-z]/.test(p.code || '')) && lists.langues.includes('JP')) {
+    if (live) { if (f.elements.lang.value !== 'JP') { f.elements.lang.value = 'JP'; done.push('langue JP'); } }
+    else if (it.lang !== 'JP') { it.lang = 'JP'; done.push('langue JP'); }
+  }
   if (live) syncTotal(true);
   if (it && done.length) { save(); refresh(); }
   if (!c) { if (!$('cmStat').classList.contains('err')) cmStat(`Carte absente de la base${done.length ? ` : ${done.join(', ')} repris du lien` : ''}. Complète le reste à la main.`, 'err'); return; }
