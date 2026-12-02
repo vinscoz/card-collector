@@ -11,6 +11,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import requests
+import urllib3
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 OUT = 'vendor/hashes.json'
@@ -23,7 +26,14 @@ X0, Y0, X1, Y1 = 0.10, 0.12, 0.90, 0.50
 def get(url, tries=4):
     for i in range(tries):
         try:
-            r = requests.get(url, headers=UA, timeout=30)
+            try:
+                r = requests.get(url, headers=UA, timeout=30)
+            except requests.exceptions.SSLError as e:
+                # Certificat de l'API expiré (déc. 2026) : la liste publique des cartes est relue sans vérification,
+                # choix validé par l'utilisateur. Les images (assets.tcgdex.net) restent toujours vérifiées.
+                if not url.startswith(API) or 'expired' not in str(e):
+                    raise
+                r = requests.get(url, headers=UA, timeout=30, verify=False)
             r.raise_for_status()
             return r.content
         except Exception as e:
