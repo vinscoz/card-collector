@@ -26,7 +26,8 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install pillow numpy requests
       - name: Diagnostic TLS
-        run: curl -sSv -o /dev/null https://api.tcgdex.net/v2/en/sets 2>&1 | grep -iE 'expire|issuer|subject|SSL|HTTP/' || true
+        run: |
+          for u in https://api.tcgdex.net/v2/en/sets https://assets.tcgdex.net/en/swsh/swsh1/1/low.webp; do echo "$u"; curl -sSv -o /dev/null "$u" 2>&1 | grep -iE "expire date|verify result|HTTP/" || true; done
       - name: Calcul
         run: python tools/art_hashes.py --selftest "${{ github.event.inputs.selftest || (github.event_name == 'push' && '300') || '0' }}"
       - name: Commit
