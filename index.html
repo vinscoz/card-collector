@@ -4001,7 +4001,7 @@ async function cardFromCm(p) {
       const js = (await jpSets()).find(x => x.id.toLowerCase() === p.code.toLowerCase());
       if (js || prefs.scanLang === 'JP') {
         await Promise.race([ensureSpecies().catch(() => {}), sleep(4000)]);
-        const c = js ? await jpCardInSet(js.id, p.num) : null;
+        const c = js ? await jpCardInSet(js.id, p.num, p.name) : null;
         if (c) return c;
       }
     } catch (e) { err = e; }
