@@ -2742,13 +2742,16 @@ function cropFin(src, fx0, fx1, fy0, fy1, scale, bin) {
 }
 async function readNumberJp(src) {
   await loadWorkers();
+  // Seuls les totaux d'extensions japonaises existantes sont gardés (« 7/777 » lu dans un reflet est écarté)
+  const totaux = new Set((await jpSets().catch(() => [])).map(x => String(x.cardCount?.official || '')).filter(Boolean));
+  const plausible = n => !totaux.size || totaux.has(String(Number(n.total)));
   const sc = Math.min(6, Math.max(2, 1800 / Math.max(1, dims(src).w * 0.42)));
   for (const y of [0.944, 0.938, 0.932, 0.95, 0.926, 0.956, 0.962, 0.968])   // les dernières : anciennes cartes (ADV…)
     for (const [x0, x1] of [[0.04, 0.46], [0.54, 0.96]])
       for (const bin of [false, true]) {
         const { data } = await ocrNum(cropFin(src, x0, x1, y, y + 0.025, sc, bin), 'ligne');
         const n = parseNumero(data.text);
-        if (n) return { n, raw: data.text.replace(/\s+/g, ' ').trim().slice(0, 40) };
+        if (n && plausible(n)) return { n, raw: data.text.replace(/\s+/g, ' ').trim().slice(0, 40) };
       }
   return null;
 }
