@@ -3824,7 +3824,7 @@ function markMissing(it) {
     (r.miss.includes('numéro') ? '<br>Astuce : colle le lien Cardmarket de la carte (dans « Vente, liens et mots-clés ») : extension, numéro et le reste se remplissent tout seuls.' : '');
   $('missWarn').hidden = false;
   if (els[0]) setTimeout(() => els[0].focus(), 80);
-  if (parseCmUrl(it.urlCm || '')) autoFillCm().then(() => { const r2 = ptRow({ ...it, ...formNow() }); if (r2.row) $('missWarn').hidden = true; });
+  if (parseCmUrl(it.urlCm || '')) autoFillCm(true).then(() => { const r2 = ptRow({ ...it, ...formNow() }); if (r2.row) $('missWarn').hidden = true; });
 }
 const formNow = () => { const f = $('form'); return Object.fromEntries(['nom', 'ext', 'numero', 'total', 'lang', 'etat', 'espere', 'qte', 'urlCm', 'cardId'].map(k => [k, f.elements[k].value])); };
 $('form').addEventListener('input', e => { const l = e.target.closest('label.miss'); if (l && e.target.value !== '') l.classList.remove('miss'); });
@@ -3850,30 +3850,46 @@ async function cardFromCm(p) {
   if (!res.length) try { res = await apiQuery(`set.name:"${q(p.setName)}" name:"${q(p.name)}"`, 20); } catch (e) {}
   return res.find(c => p.num && String(c.number) === p.num) || res[0] || null;
 }
-async function autoFillCm() {
-  const f = $('form'), p = parseCmUrl(f.elements.urlCm.value.trim());
-  if (!p) return;
+let cmLast = '';   // dernier lien traité (évite de relancer la recherche pour le même lien)
+async function autoFillCm(force) {
+  const f = $('form'), url = f.elements.urlCm.value.trim(), p = parseCmUrl(url);
+  if (!p || !$('dlg').open || (!force && url === cmLast)) return;
+  cmLast = url;
   if (p.bad) return toast("Ce lien ne contient pas le nom de la carte : ouvre la fiche de la carte sur Cardmarket et copie son adresse.", 'err', null, 7000);
+  const id = editId;
+  toast('Recherche de la carte sur la base…', '', null, 2500);
   const c = await cardFromCm(p);
-  if (!$('dlg').open) return;
-  const done = [];
-  const put = (k, v, lbl) => { const el = f.elements[k]; if (el && v && !String(el.value).trim()) { el.value = v; done.push(lbl); el.closest('label')?.classList.remove('miss'); } };
+  // Fiche toujours ouverte : on remplit les champs ; déjà enregistrée et fermée : on complète l'article lui-même
+  const live = $('dlg').open && editId === id, it = !live && id ? items.find(x => x.id === id) : null;
+  if (!live && !it) return;
+  const get = k => live ? f.elements[k].value : (it[k] ?? ''), done = [];
+  const put = (k, v, lbl) => {
+    if (!v || String(get(k)).trim()) return;
+    if (live) { if (k === 'rarete') fillSelect(f.elements.rarete, lists.raretes, v); else f.elements[k].value = v; f.elements[k].closest('label')?.classList.remove('miss'); }
+    else it[k] = v;
+    if (lbl) done.push(lbl);
+  };
   if (!c) {
     // Carte absente de la base (extensions japonaises, anciennes ou promos) : on garde ce que dit l'adresse
     put('nom', p.name, 'nom'); put('ext', setFr.get(norm(p.setName)) || p.setName, 'extension');
-    return toast(`Carte absente de la base de cartes (souvent le cas des extensions japonaises)${done.length ? ` : ${done.join(' et ')} repris du lien` : ''}. Complète le reste à la main.`, 'err', null, 9000);
+  } else {
+    const pr = presetOf(c);
+    put('nom', pr.nom, 'nom');
+    put('ext', setFr.get(norm(c.set?.name)) || c.set?.name, 'extension');
+    put('numero', String(c.number ?? ''), 'numéro');
+    put('total', String(c.set?.printedTotal || ''), 'total');
+    put('rarete', pr.rarete, 'rareté');
+    put('img', pr.img, 'image');
+    put('cardId', c.id, '');
   }
-  const pr = presetOf(c);
-  put('nom', pr.nom, 'nom');
-  put('ext', setFr.get(norm(c.set?.name)) || c.set?.name, 'extension');
-  put('numero', String(c.number ?? ''), 'numéro');
-  put('total', String(c.set?.printedTotal || ''), 'total');
-  if (!f.elements.rarete.value && pr.rarete) { fillSelect(f.elements.rarete, lists.raretes, pr.rarete); done.push('rareté'); }
-  if (!f.elements.img.value && pr.img) { f.elements.img.value = pr.img; done.push('image'); }
-  if (!f.elements.cardId.value) f.elements.cardId.value = c.id;
+  if (it && done.length) { save(); refresh(); }
+  if (!c) return toast(`Carte absente de la base de cartes${done.length ? ` : ${done.join(' et ')} repris du lien` : ''}. Complète le reste à la main.`, 'err', null, 9000);
   toast(done.length ? `Complété depuis Cardmarket : ${done.join(', ')}.` : 'Rien à compléter : les champs étaient déjà remplis.');
 }
-$('form').elements.urlCm.addEventListener('change', autoFillCm);
+// Dès que le lien est collé (sans attendre de quitter le champ)
+$('form').elements.urlCm.addEventListener('input', debounce(() => autoFillCm(), 500));
+$('form').elements.urlCm.addEventListener('change', () => autoFillCm());
+$('dlg').addEventListener('close', () => { cmLast = ''; });
 
 // Annonce Vinted : textes prêts à copier (pas d'API Vinted, l'annonce se crée dans l'appli)
 const VT_LANG = { FR: 'française', EN: 'anglaise', JP: 'japonaise', DE: 'allemande', IT: 'italienne', ES: 'espagnole', KO: 'coréenne', CN: 'chinoise' };
