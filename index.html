@@ -112,7 +112,9 @@
   .vtop { display:flex; align-items:center; gap:8px; min-height:44px; }
   .vtop h1 { margin:0; font:800 28px/1.1 var(--head); letter-spacing:.2px; margin-right:auto; }
   .ibtn { width:42px; height:42px; padding:0; display:grid; place-items:center; border-radius:12px; flex:none; position:relative; }
-  .vtop .ibtn { width:50px; height:50px; border-radius:14px; }
+  .vleft { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; margin-right:auto; min-width:0; }
+  #viewCol .vtop { align-items:stretch; }
+  .vtop .ibtn { width:auto; min-width:50px; height:auto; min-height:50px; aspect-ratio:1; border-radius:14px; }
   .vtop .ibtn svg.i { width:24px; height:24px; }
   .ibtn[aria-pressed="true"] { background:var(--accent-soft); color:var(--accent); border-color:transparent; }
   .badge { position:absolute; top:-5px; right:-5px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--accent); color:var(--accent-ink); font-size:11px; line-height:18px; font-weight:700; }
@@ -483,15 +485,16 @@
 <section class="view" data-view="col" id="viewCol">
   <div class="vhead">
     <div class="vtop">
+      <div class="vleft">
       <details class="menu" id="menuCol">
         <summary class="colbtn" id="btnCol" aria-label="Choisir une collection">Toutes les collections</summary>
         <div class="menu-panel col-panel" id="colPanel"></div>
       </details>
-      <span style="margin-right:auto"></span>
+      <nav class="crumbs" id="crumbs" aria-label="Collection affichée" hidden></nav>
+      </div>
       <button class="ibtn" id="btnLayout" aria-label="Affichage en grille ou en liste"><svg class="i"><use href="#i-list"/></svg></button>
       <button class="ibtn" id="btnSelMode" aria-pressed="false" aria-label="Sélectionner plusieurs articles"><svg class="i"><use href="#i-check"/></svg></button>
     </div>
-    <nav class="crumbs" id="crumbs" aria-label="Collection affichée" hidden></nav>
     <div class="searchrow">
       <label class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" id="search" placeholder="Rechercher une carte, une extension…" aria-label="Rechercher"></label>
       <button class="ibtn" id="btnFilters" aria-label="Filtres et tri" style="width:44px;height:44px"><svg class="i"><use href="#i-filter"/></svg><span class="badge" id="fBadge" hidden></span></button>
@@ -3806,7 +3809,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v27';
+const APP_VERSION = 'v28';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
