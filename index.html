@@ -243,7 +243,7 @@
   details.adv > summary { cursor:pointer; color:var(--accent); font-weight:600; font-size:14px; padding:6px 0; }
   details.adv[open] > .item-form-sub { margin-top:8px; }
   .item-form-sub { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  #dlgAsk { width:min(440px, 92vw); }
+  #dlgAsk, #dlgAddChoice { width:min(440px, 92vw); }
   #dlgAsk p { white-space:pre-line; }
 
   /* Fiche détail d'un article */
@@ -470,7 +470,7 @@
   <div class="brand"><img src="icons/icon-192.png" alt="">Collection</div>
   <button data-view="col" aria-current="page"><svg class="i"><use href="#i-col"/></svg>Collection</button>
   <button data-view="sell"><svg class="i"><use href="#i-tag"/></svg>Vente</button>
-  <button class="navscan" id="btnScan" aria-label="Scanner une carte"><span class="disc"><svg class="i"><use href="#i-scan"/></svg></span><span class="lbl">Scanner</span></button>
+  <button class="navscan" id="btnScan" aria-label="Ajouter une carte"><span class="disc"><svg class="i"><use href="#i-plus"/></svg></span><span class="lbl">Ajouter</span></button>
   <button data-view="stats"><svg class="i"><use href="#i-chart"/></svg>Stats</button>
   <button data-view="more"><svg class="i"><use href="#i-more"/></svg>Plus</button>
 </nav>
@@ -506,7 +506,7 @@
     <button class="primary" id="btnSelMove">Déplacer…</button>
     <button id="btnSelNone" aria-label="Quitter la sélection"><svg class="i" style="width:18px;height:18px"><use href="#i-x"/></svg></button>
   </div>
-  <button class="fab" id="btnAddFab" aria-label="Ajouter un article à la main"><svg class="i"><use href="#i-plus"/></svg></button>
+  <button class="fab" id="btnAddFab" aria-label="Ajouter une carte"><svg class="i"><use href="#i-plus"/></svg></button>
 </section>
 
 <!-- ================= Espace vente ================= -->
@@ -576,7 +576,6 @@
   <div class="vhead"><div class="vtop"><h1>Plus</h1></div></div>
   <h3>Outils</h3>
   <div class="group">
-    <button id="btnPhoto"><svg class="i"><use href="#i-photo"/></svg>Analyser une photo<span class="go">›</span></button>
     <button id="btnCmBatch"><svg class="i"><use href="#i-dl"/></svg>Compléter depuis les liens Cardmarket<span class="go">›</span></button>
     <button id="btnColsOpen"><svg class="i"><use href="#i-folder"/></svg>Gérer les collections<span class="go">›</span></button>
     <button id="btnSettings"><svg class="i"><use href="#i-gear"/></svg>Réglages<span class="go">›</span></button>
@@ -825,6 +824,17 @@
 </dialog>
 
 <!-- Question / confirmation -->
+<!-- Choix du mode d'ajout -->
+<dialog id="dlgAddChoice" aria-label="Ajouter une carte">
+  <div class="dhead"><h2>Ajouter une carte</h2></div>
+  <div class="group">
+    <button id="btnAddScan"><svg class="i"><use href="#i-scan"/></svg>Scanner avec la caméra<span class="go">›</span></button>
+    <button id="btnPhoto"><svg class="i"><use href="#i-photo"/></svg>Analyser une photo ou une image<span class="go">›</span></button>
+    <button id="btnAddManual"><svg class="i"><use href="#i-plus"/></svg>Saisir à la main<span class="go">›</span></button>
+  </div>
+  <div class="actions" style="margin-top:12px"><button id="btnAddChoiceClose">Annuler</button></div>
+</dialog>
+
 <dialog id="dlgAsk">
   <form id="askForm">
     <div class="dhead"><h2 id="askTitle"></h2></div>
@@ -1307,7 +1317,7 @@ function renderList() {
   $('btnClearF').hidden = !filtered;
   $('count').textContent = base.length ? `${list.length} article${list.length > 1 ? 's' : ''}${list.length !== base.length ? ' sur ' + base.length : ''}` : '';
   if (!items.length) {
-    $('list').innerHTML = '<div class="empty" style="grid-column:1/-1">Ta collection est vide.<br>Scanne une carte avec le bouton du milieu, ajoute-la avec « + », ou importe ton fichier Excel depuis « Plus ».</div>';
+    $('list').innerHTML = '<div class="empty" style="grid-column:1/-1">Ta collection est vide.<br>Touche « Ajouter » pour scanner, analyser une photo ou saisir une carte, ou importe ton fichier Excel depuis « Plus ».</div>';
   } else if (!base.length && scopeItems().length) {
     $('list').innerHTML = `<div class="empty" style="grid-column:1/-1">Aucun article dans « ${esc(activeTab())} ».</div>`;
   } else if (!base.length) {
@@ -1570,7 +1580,10 @@ function openForm(it = null, preset = null) {
   $('dlg').showModal();
   if (!it) setTimeout(() => (src.nom ? f.elements.achat : f.elements.nom).focus(), 50);
 }
-$('btnAdd').onclick = $('btnAddFab').onclick = () => { formFromScan = false; openForm(); };
+// Un seul point d'entrée « Ajouter » : choix entre scanner, photo et saisie manuelle
+$('btnAdd').onclick = $('btnAddFab').onclick = $('btnScan').onclick = () => $('dlgAddChoice').showModal();
+$('btnAddChoiceClose').onclick = () => $('dlgAddChoice').close();
+$('btnAddManual').onclick = () => { $('dlgAddChoice').close(); formFromScan = false; openForm(); };
 $('btnCancel').onclick = () => $('dlg').close();
 $('dlg').addEventListener('close', () => { if (formFromScan) { formFromScan = false; reopenScanner(false); } });
 $('form').onsubmit = e => {
@@ -3610,7 +3623,8 @@ function reopenScanner(next) {
   if (next) resumeScan();
   else if (!camStream) setCamButtons('off');
 }
-$('btnScan').onclick = () => {
+$('btnAddScan').onclick = () => {
+  $('dlgAddChoice').close();
   // Scanner en direct partout, téléphone compris ; la photo reste le repli sans caméra utilisable (hors HTTPS…)
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return openPhoto(true);
   activeUI = 'scan'; $('scanContinu').checked = scanContinu();
@@ -3629,7 +3643,7 @@ function openPhoto(scanMode) {
   $('photoTitle').textContent = scanMode ? 'Scanner une carte' : 'Analyser une photo';
   $('dlgPhoto').showModal();
 }
-$('btnPhoto').onclick = () => openPhoto(false);
+$('btnPhoto').onclick = () => { $('dlgAddChoice').close(); openPhoto(false); };
 $('btnTakePhoto').onclick = () => $('scanCam').click();
 $('btnPickPhoto').onclick = () => $('scanFile').click();
 $('btnPhotoClose').onclick = () => $('dlgPhoto').close();
@@ -3792,7 +3806,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v21';
+const APP_VERSION = 'v23';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -4126,7 +4140,7 @@ if ((location.protocol === 'https:' || location.hostname === 'localhost') && 'se
 })();
 // La liste des noms Pokémon n'est chargée qu'au premier scan / recherche (ensureSpecies dans le scanner et la photo)
 // L'outil de lecture (plusieurs Mo) n'est préparé que si l'on s'apprête à scanner
-['btnScan', 'btnPhoto'].forEach(id => ['pointerenter', 'focus', 'touchstart'].forEach(ev =>
+['btnScan', 'btnAdd', 'btnAddFab', 'btnAddScan', 'btnPhoto'].forEach(id => ['pointerenter', 'focus', 'touchstart'].forEach(ev =>
   $(id).addEventListener(ev, () => { loadWorkers().catch(() => {}); loadCv().catch(() => {}); }, { once: true, passive: true })));
 </script>
 </body>
