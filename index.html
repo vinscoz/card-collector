@@ -754,7 +754,6 @@
       <input id="scanManual" placeholder="Numéro : 105/193" inputmode="numeric" style="flex:1 1 120px">
       <input id="scanName" placeholder="Nom : Forgelina, Tinkaton…" style="flex:2 1 180px">
       <input id="scanExt" placeholder="Extension (facultatif)" style="flex:2 1 160px">
-      <select id="scanLangQ" class="langq" aria-label="Langue des cartes" title="Langue des cartes (JP : recherche dans la base japonaise)" style="flex:0 0 auto"></select>
       <button class="primary" id="btnScanSearch" type="button">Chercher</button>
     </div>
   </div>
@@ -785,7 +784,6 @@
       <input id="photoManual" placeholder="Numéro : 105/193" inputmode="numeric" style="flex:1 1 120px">
       <input id="photoName" placeholder="Nom : Forgelina, Tinkaton…" style="flex:2 1 180px">
       <input id="photoExt" placeholder="Extension (facultatif)" style="flex:2 1 160px">
-      <select id="photoLangQ" class="langq" aria-label="Langue des cartes" title="Langue des cartes (JP : recherche dans la base japonaise)" style="flex:0 0 auto"></select>
       <button class="primary" id="btnPhotoSearch" type="button">Chercher</button>
     </div>
   </div>
@@ -1784,7 +1782,6 @@ function renderLists() {
   const sl = $('setLang');
   sl.innerHTML = lists.langues.map(l => `<option>${esc(l)}</option>`).join('');
   sl.value = lists.langues.includes(prefs.scanLang) ? prefs.scanLang : (lists.langues[0] || '');
-  if (typeof fillLangQ === 'function') fillLangQ();
   $('apiKey').value = apiKey();
   $('namesInfo').textContent = namesLoaded ? `Liste des Pokémon chargée : ${pkmList.length} noms en français et en anglais.` : (namesLoading ? 'Liste des Pokémon : chargement en cours…' : 'Liste des Pokémon : chargée automatiquement au premier scan.');
 }
@@ -1847,17 +1844,7 @@ $('platBody').addEventListener('click', async e => {
   renderLists(); save();
 });
 $('platBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'add-plat') $('btnAddPlat').click(); });
-$('setLang').onchange = e => { prefs.scanLang = e.target.value; save(); fillLangQ(); };
-// Langue des cartes, choisie aussi depuis le scanner et l'analyse photo (JP : base japonaise, numéro lu à droite)
-function fillLangQ() {
-  ['scanLangQ', 'photoLangQ'].forEach(id => {
-    const el = $(id); if (!el) return;
-    el.innerHTML = lists.langues.map(l => `<option>${esc(l)}</option>`).join('');
-    el.value = lists.langues.includes(prefs.scanLang) ? prefs.scanLang : (lists.langues[0] || '');
-  });
-}
-['scanLangQ', 'photoLangQ'].forEach(id => $(id).addEventListener('change', e => { prefs.scanLang = e.target.value; save(); fillLangQ(); }));
-setTimeout(fillLangQ, 0);
+$('setLang').onchange = e => { prefs.scanLang = e.target.value; save(); };
 $('btnSaveKey').onclick = () => { localStorage.setItem('pokemontcg_key', $('apiKey').value.trim()); apiCache.clear(); toast('Clé enregistrée.'); };
 $('btnReloadNames').onclick = async () => { localStorage.removeItem(PKM_KEY); namesLoaded = false; await ensureSpecies(true); renderLists(); };
 $('btnSettings').onclick = () => { renderLists(); $('dlgSettings').showModal(); };
@@ -2456,6 +2443,8 @@ async function chercherJp(n, total, nameEn, ext = '') {
   const e = norm(ext);
   let cands = sets.filter(x => e && (norm(x.id) === e || norm(x.name).includes(e) || e.includes(norm(x.id))));
   if (!cands.length && total) cands = sets.filter(x => String(x.cardCount?.official) === String(Number(total)));
+  // Total mal lu d'un chiffre (101 lu 107…) : extensions dont le total ne diffère que d'un chiffre
+  if (!cands.length && total) cands = sets.filter(x => x.cardCount?.official && String(x.cardCount.official).length === String(Number(total)).length && ecartNum(x.cardCount.official, total) <= 1);
   // Extensions les plus récentes d'abord (la liste TCGdex va des plus anciennes aux plus récentes)
   cands = cands.slice().reverse().slice(0, 8);
   const list = (await Promise.all(cands.map(x => jpCardInSet(x.id, n).catch(() => null)))).filter(Boolean);
@@ -2709,14 +2698,8 @@ async function readNumber(src, guide) {
   // Lecture « chiffres seulement » d'abord (comme l'ancienne version) : bien plus fiable quand le numéro est petit
   const gaucheBin = () => cropWarp(src, 0, 0.55, 0.92, 1.0, 900, true), droiteBin = () => cropWarp(src, 0.45, 1, 0.92, 1.0, 900, true);
   const gaucheGris = () => cropWarp(src, 0, 0.55, 0.92, 1.0, 900, false), droiteGris = () => cropWarp(src, 0.45, 1, 0.92, 1.0, 900, false);
-  // Cartes japonaises : numéro en bas à droite, parfois un peu plus haut (ligne du code d'extension et de la rareté)
-  const droiteHaut = () => cropWarp(src, 0.4, 1, 0.86, 0.98, 1100, false);
-  const crops = guide === 'carte' && prefs.scanLang === 'JP'
-    ? [[droiteBin, 'ligne'], [droiteGris, 'ligne'], [droite, 'bloc'], [droiteHaut, 'bloc'], [droite, 'epars'], [gaucheBin, 'ligne'], [gauche, 'bloc']]
-    : guide === 'carte'
+  const crops = guide === 'carte'
     ? [[gaucheBin, 'ligne'], [gaucheGris, 'ligne'], [droiteBin, 'ligne'], [droiteGris, 'ligne'], [gauche, 'bloc'], [droite, 'bloc'], [gaucheDroit, 'bloc'], [gauche, 'epars'], [droite, 'epars']]
-    : guide && prefs.scanLang === 'JP'
-    ? [[() => cropCard(src, 0.45, 1, 0.88, 1.0, 900, true), 'ligne'], [() => cropCard(src, 0, 1, 0.86, 1.0, 900, false), 'ligne']]
     : guide
     ? [[() => cropCard(src, 0, 0.55, 0.9, 1.0, 900, true), 'ligne'], [() => cropCard(src, 0, 1, 0.88, 1.0, 900, false), 'ligne']]
     : [[() => cropBand(src, 0.82, 1, true), 'ligne'], [() => cropBand(src, 0.6, 1, false), 'ligne']];
@@ -2734,6 +2717,29 @@ async function readNumber(src, guide) {
   }
   // douteux : numéro lu sans certitude, utilisable seulement si le nom est lu aussi (voir lireCarte)
   return { n: null, raw, douteux };
+}
+// Cartes japonaises : numéro minuscule sur une ligne « SM6a ● 020/053 C » (à gauche ou à droite selon l'époque).
+// Lu par bandes fines (2,5 % de la hauteur) agrandies 6 fois : testé sur une vraie carte (SM6a 020/053),
+// lisible dès que la carte fait environ 600 px de haut dans l'image ; en dessous, rapprocher la carte.
+function cropFin(src, fx0, fx1, fy0, fy1, scale, bin) {
+  const { w, h } = dims(src), sw = w * (fx1 - fx0), sh = h * (fy1 - fy0);
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(sw * scale)); c.height = Math.max(1, Math.round(sh * scale));
+  const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, w * fx0, h * fy0, sw, sh, 0, 0, c.width, c.height);
+  return prep(c, bin);
+}
+async function readNumberJp(src) {
+  await loadWorkers();
+  const sc = Math.min(6, Math.max(2, 1800 / Math.max(1, dims(src).w * 0.42)));
+  for (const y of [0.944, 0.938, 0.932, 0.95, 0.926])
+    for (const [x0, x1] of [[0.04, 0.46], [0.54, 0.96]])
+      for (const bin of [false, true]) {
+        const { data } = await ocrNum(cropFin(src, x0, x1, y, y + 0.025, sc, bin), 'ligne');
+        const n = parseNumero(data.text);
+        if (n) return { n, raw: data.text.replace(/\s+/g, ' ').trim().slice(0, 40) };
+      }
+  return null;
 }
 async function readName(src, guide) {
   await loadWorkers();
@@ -2924,13 +2930,23 @@ function rotate180(c) {
 }
 // Lit numéro et nom sur une carte redressée ; si rien n'est lu, réessaie une fois la carte tournée de 180°.
 // Renvoie { n, raw, nomLu, carte (canvas dans le sens lu), retournee }
+let jpHint = false;   // dernière carte lue : nom illisible et numéro lu « à la japonaise »
 async function lireCarte(carte) {
   // Un numéro douteux est gardé quand le nom est lu : la recherche le recoupe avec le nom et le total de l'extension
   const lire = async c => { const [rn, nomLu] = await Promise.all([readNumber(c, 'carte'), readName(c, 'carte')]); return { n: rn.n || (nameFromText(nomLu) || prefs.scanLang === 'JP' ? rn.douteux : null) || null, raw: rn.raw, nomLu, carte: c }; };
+  jpHint = false;
   const a = await lire(carte);
-  if (a.n || nameFromText(a.nomLu)) return { ...a, retournee: false };
-  const b = await lire(rotate180(carte));
-  return (b.n || nameFromText(b.nomLu)) ? { ...b, retournee: true } : { ...a, retournee: false };
+  if (nameFromText(a.nomLu) || (a.n && prefs.scanLang !== 'JP')) return { ...a, retournee: false };
+  // Aucun nom en alphabet latin : sans doute une carte japonaise, numéro lu par bandes fines (dans les deux sens)
+  const jp = async c => { const r = await readNumberJp(c); return r && { n: r.n, raw: 'JP ' + r.raw, nomLu: '', carte: c }; };
+  const aj = await jp(carte);
+  if (aj) { jpHint = true; return { ...aj, retournee: false }; }
+  if (a.n) return { ...a, retournee: false };
+  const r180 = rotate180(carte), b = await lire(r180);
+  if (nameFromText(b.nomLu)) return { ...b, retournee: true };
+  const bj = await jp(r180);
+  if (bj) { jpHint = true; return { ...bj, retournee: true }; }
+  return b.n ? { ...b, retournee: true } : { ...a, retournee: false };
 }
 
 /* =====================================================================
@@ -2998,14 +3014,20 @@ function montrer(el) {
 // Cherche les cartes correspondant à une lecture ; renvoie { cards, titre } (lève une erreur si la recherche échoue)
 async function trouverCartes(n, total, nameEn, ext = '') {
   const titre = [n ? `n°${n}${total ? '/' + total : ''}` : '', nameEn, ext].filter(Boolean).join(', ');
-  if (prefs.scanLang === 'JP') {
+  if (prefs.scanLang === 'JP' || (jpHint && !nameEn)) {
     // Carte japonaise : base japonaise d'abord ; rien trouvé (ou numéro sans total) : base anglaise, signalée
     const jp = await chercherJp(n, total, nameEn, ext).catch(() => []);
     if (jp.length) return { cards: jp.slice(0, 8), titre: titre + ' (cartes japonaises)' };
     const r = await trouverCartesBase(n, total, nameEn, ext);
     return { ...r, titre: r.titre + (n && !total ? ' (carte japonaise : saisis le numéro complet, ex. 025/165)' : ' (absente de la base japonaise, résultats en anglais)') };
   }
-  return trouverCartesBase(n, total, nameEn, ext);
+  const r = await trouverCartesBase(n, total, nameEn, ext);
+  // Rien dans les bases anglaises : peut-être une carte japonaise
+  if (!r.cards.length && n && total) {
+    const jp = await chercherJp(n, total, nameEn, ext).catch(() => []);
+    if (jp.length) return { cards: jp.slice(0, 8), titre: titre + ' (cartes japonaises)' };
+  }
+  return r;
 }
 async function trouverCartesBase(n, total, nameEn, ext = '') {
   const titre = [n ? `n°${n}${total ? '/' + total : ''}` : '', nameEn, ext].filter(Boolean).join(', ');
@@ -3061,6 +3083,7 @@ async function manualSearch() {
     // La liste des noms ne doit jamais bloquer la recherche : 4 s au plus, sinon on cherche avec le texte saisi
     await Promise.race([ensureSpecies().catch(() => {}), sleep(4000)]);
     const en = nameTxt ? (nameFromText(nameTxt) || nameTxt) : '';
+    if (nameTxt) jpHint = false;
     await lancerRecherche(nRead ? nRead.num : '', nRead ? nRead.total : '', en, ext);
   } catch (err) { setStatus('Erreur : ' + (err && err.message || err)); }
   finally { manualBusy = false; btn.disabled = false; btn.textContent = label; }
@@ -3073,7 +3096,7 @@ $('btnPhotoSearch').onclick = () => { activeUI = 'photo'; manualSearch(); };
 
 // Valeurs pré-remplies d'une carte trouvée (pour la fiche comme pour le panier)
 function presetOf(c) {
-  const lang = prefs.scanLang || 'FR';
+  const lang = isJpCard(c) && lists.langues.includes('JP') ? 'JP' : (prefs.scanLang || 'FR');   // carte de la base japonaise : JP d'office
   // Rareté et finitions données par la base : une valeur inconnue est ajoutée à la liste, jamais bloquante.
   // Une seule finition possible : pré-remplie ; plusieurs : à choisir dans la fiche ; aucune : champ vide.
   const finsApi = cardFinitions(c), fins = finsApi.map(v => canon('finitions', v));
