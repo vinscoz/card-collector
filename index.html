@@ -81,27 +81,28 @@
   .nav button { border:0; background:none; border-radius:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
     height:var(--nav-h); padding:0; font-size:11px; font-weight:600; color:var(--muted); }
   .nav button[aria-current="page"] { color:var(--accent); }
-  .nav .navscan { justify-content:flex-end; padding-bottom:11px; }
-  .nav .navscan .disc { width:54px; height:54px; border-radius:18px; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center;
-    margin-top:-26px; box-shadow:0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent); }
-  .nav .navscan .disc svg.i { width:26px; height:26px; }
+  .nav .navscan { justify-content:flex-end; padding-bottom:9px; color:var(--accent); font-weight:700; font-size:12px; }
+  .nav .navscan .disc { width:66px; height:66px; border-radius:50%; border:4px solid var(--bg); background:var(--accent); color:var(--accent-ink); display:grid; place-items:center;
+    margin-top:-38px; box-shadow:0 8px 22px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .nav .navscan .disc svg.i { width:32px; height:32px; stroke-width:2.4; }
   .shell { padding:0 0 calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px); }
   .view { max-width:1180px; margin:0 auto; padding:0 16px; }
 
   @media (min-width:900px) {
     .nav { top:0; right:auto; width:var(--side-w); height:auto; display:flex; flex-direction:column; align-items:stretch; gap:2px;
-      padding:22px 14px; border-top:0; border-right:1px solid var(--line); background:var(--surface); }
+      padding:22px 14px; border-top:0; border-right:1px solid var(--line); background:var(--surface); -webkit-backdrop-filter:none; backdrop-filter:none; }
     .nav .brand { order:-2; display:flex; align-items:center; gap:10px; padding:0 10px 22px; font:800 20px var(--head); color:var(--ink); }
     .nav .brand img { width:30px; height:30px; border-radius:8px; }
     .nav button { flex-direction:row; justify-content:flex-start; gap:12px; height:auto; padding:11px 12px; border-radius:10px; font-size:15px; }
     .nav button:hover { background:var(--surface-2); }
     .nav button[aria-current="page"] { background:var(--accent-soft); }
-    .nav .navscan { order:-1; margin-bottom:14px; padding-bottom:11px; background:var(--accent); color:var(--accent-ink); justify-content:center; }
+    .nav .navscan { position:fixed; z-index:45; right:32px; bottom:32px; padding:20px 34px; border-radius:20px; font-size:20px; font-weight:700; gap:12px;
+      background:var(--accent); color:var(--accent-ink); justify-content:center; box-shadow:0 12px 30px color-mix(in srgb, var(--accent) 45%, transparent); }
     .nav .navscan:hover { background:var(--accent); filter:brightness(1.06); }
-    .nav .navscan .disc { width:auto; height:auto; margin:0; background:none; box-shadow:none; color:inherit; }
-    .nav .navscan .disc svg.i { width:22px; height:22px; }
-    .shell { margin-left:var(--side-w); padding-bottom:40px; }
-    .view { padding:0 32px; }
+    .nav .navscan .disc { width:auto; height:auto; margin:0; border:0; border-radius:0; background:none; box-shadow:none; color:inherit; }
+    .nav .navscan .disc svg.i { width:30px; height:30px; stroke-width:2.4; }
+    .shell { margin-left:var(--side-w); padding-bottom:120px; }
+    .view { max-width:none; margin:0; padding:0 32px; }
   }
 
   /* ---------- En-tête de vue ---------- */
@@ -111,6 +112,10 @@
   .vtop { display:flex; align-items:center; gap:8px; min-height:44px; }
   .vtop h1 { margin:0; font:800 28px/1.1 var(--head); letter-spacing:.2px; margin-right:auto; }
   .ibtn { width:42px; height:42px; padding:0; display:grid; place-items:center; border-radius:12px; flex:none; position:relative; }
+  .vleft { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; margin-right:auto; min-width:0; }
+  #viewCol .vtop { align-items:stretch; }
+  .vtop .ibtn { width:auto; min-width:50px; height:auto; min-height:50px; aspect-ratio:1; border-radius:14px; }
+  .vtop .ibtn svg.i { width:24px; height:24px; }
   .ibtn[aria-pressed="true"] { background:var(--accent-soft); color:var(--accent); border-color:transparent; }
   .badge { position:absolute; top:-5px; right:-5px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--accent); color:var(--accent-ink); font-size:11px; line-height:18px; font-weight:700; }
   .addbtn { display:none; }
@@ -243,7 +248,7 @@
   details.adv > summary { cursor:pointer; color:var(--accent); font-weight:600; font-size:14px; padding:6px 0; }
   details.adv[open] > .item-form-sub { margin-top:8px; }
   .item-form-sub { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  #dlgAsk { width:min(440px, 92vw); }
+  #dlgAsk, #dlgAddChoice { width:min(440px, 92vw); }
   #dlgAsk p { white-space:pre-line; }
 
   /* Fiche détail d'un article */
@@ -470,7 +475,7 @@
   <div class="brand"><img src="icons/icon-192.png" alt="">Collection</div>
   <button data-view="col" aria-current="page"><svg class="i"><use href="#i-col"/></svg>Collection</button>
   <button data-view="sell"><svg class="i"><use href="#i-tag"/></svg>Vente</button>
-  <button class="navscan" id="btnScan" aria-label="Scanner une carte"><span class="disc"><svg class="i"><use href="#i-scan"/></svg></span><span class="lbl">Scanner</span></button>
+  <button class="navscan" id="btnScan" aria-label="Ajouter une carte"><span class="disc"><svg class="i"><use href="#i-plus"/></svg></span><span class="lbl">Ajouter</span></button>
   <button data-view="stats"><svg class="i"><use href="#i-chart"/></svg>Stats</button>
   <button data-view="more"><svg class="i"><use href="#i-more"/></svg>Plus</button>
 </nav>
@@ -480,16 +485,16 @@
 <section class="view" data-view="col" id="viewCol">
   <div class="vhead">
     <div class="vtop">
+      <div class="vleft">
       <details class="menu" id="menuCol">
         <summary class="colbtn" id="btnCol" aria-label="Choisir une collection">Toutes les collections</summary>
         <div class="menu-panel col-panel" id="colPanel"></div>
       </details>
-      <span style="margin-right:auto"></span>
+      <nav class="crumbs" id="crumbs" aria-label="Collection affichée" hidden></nav>
+      </div>
       <button class="ibtn" id="btnLayout" aria-label="Affichage en grille ou en liste"><svg class="i"><use href="#i-list"/></svg></button>
       <button class="ibtn" id="btnSelMode" aria-pressed="false" aria-label="Sélectionner plusieurs articles"><svg class="i"><use href="#i-check"/></svg></button>
-      <button class="primary addbtn" id="btnAdd"><svg class="i"><use href="#i-plus"/></svg>Ajouter</button>
     </div>
-    <nav class="crumbs" id="crumbs" aria-label="Collection affichée" hidden></nav>
     <div class="searchrow">
       <label class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" id="search" placeholder="Rechercher une carte, une extension…" aria-label="Rechercher"></label>
       <button class="ibtn" id="btnFilters" aria-label="Filtres et tri" style="width:44px;height:44px"><svg class="i"><use href="#i-filter"/></svg><span class="badge" id="fBadge" hidden></span></button>
@@ -506,7 +511,6 @@
     <button class="primary" id="btnSelMove">Déplacer…</button>
     <button id="btnSelNone" aria-label="Quitter la sélection"><svg class="i" style="width:18px;height:18px"><use href="#i-x"/></svg></button>
   </div>
-  <button class="fab" id="btnAddFab" aria-label="Ajouter un article à la main"><svg class="i"><use href="#i-plus"/></svg></button>
 </section>
 
 <!-- ================= Espace vente ================= -->
@@ -576,7 +580,6 @@
   <div class="vhead"><div class="vtop"><h1>Plus</h1></div></div>
   <h3>Outils</h3>
   <div class="group">
-    <button id="btnPhoto"><svg class="i"><use href="#i-photo"/></svg>Analyser une photo<span class="go">›</span></button>
     <button id="btnCmBatch"><svg class="i"><use href="#i-dl"/></svg>Compléter depuis les liens Cardmarket<span class="go">›</span></button>
     <button id="btnColsOpen"><svg class="i"><use href="#i-folder"/></svg>Gérer les collections<span class="go">›</span></button>
     <button id="btnSettings"><svg class="i"><use href="#i-gear"/></svg>Réglages<span class="go">›</span></button>
@@ -825,6 +828,17 @@
 </dialog>
 
 <!-- Question / confirmation -->
+<!-- Choix du mode d'ajout -->
+<dialog id="dlgAddChoice" aria-label="Ajouter une carte">
+  <div class="dhead"><h2>Ajouter une carte</h2></div>
+  <div class="group">
+    <button id="btnAddScan"><svg class="i"><use href="#i-scan"/></svg>Scanner avec la caméra<span class="go">›</span></button>
+    <button id="btnPhoto"><svg class="i"><use href="#i-photo"/></svg>Analyser une photo ou une image<span class="go">›</span></button>
+    <button id="btnAddManual"><svg class="i"><use href="#i-plus"/></svg>Saisir à la main<span class="go">›</span></button>
+  </div>
+  <div class="actions" style="margin-top:12px"><button id="btnAddChoiceClose">Annuler</button></div>
+</dialog>
+
 <dialog id="dlgAsk">
   <form id="askForm">
     <div class="dhead"><h2 id="askTitle"></h2></div>
@@ -1287,7 +1301,6 @@ function setSelecting(on) {
 }
 function renderSelBar() {
   $('selBar').hidden = !selecting;
-  $('btnAddFab').hidden = selecting;
   $('selCount').textContent = selected.size ? `${selected.size} sélectionné${selected.size > 1 ? 's' : ''}` : 'Touche les articles';
   $('btnSelMove').disabled = !selected.size || collections.length < 2;
 }
@@ -1307,7 +1320,7 @@ function renderList() {
   $('btnClearF').hidden = !filtered;
   $('count').textContent = base.length ? `${list.length} article${list.length > 1 ? 's' : ''}${list.length !== base.length ? ' sur ' + base.length : ''}` : '';
   if (!items.length) {
-    $('list').innerHTML = '<div class="empty" style="grid-column:1/-1">Ta collection est vide.<br>Scanne une carte avec le bouton du milieu, ajoute-la avec « + », ou importe ton fichier Excel depuis « Plus ».</div>';
+    $('list').innerHTML = '<div class="empty" style="grid-column:1/-1">Ta collection est vide.<br>Touche « Ajouter » pour scanner, analyser une photo ou saisir une carte, ou importe ton fichier Excel depuis « Plus ».</div>';
   } else if (!base.length && scopeItems().length) {
     $('list').innerHTML = `<div class="empty" style="grid-column:1/-1">Aucun article dans « ${esc(activeTab())} ».</div>`;
   } else if (!base.length) {
@@ -1570,7 +1583,10 @@ function openForm(it = null, preset = null) {
   $('dlg').showModal();
   if (!it) setTimeout(() => (src.nom ? f.elements.achat : f.elements.nom).focus(), 50);
 }
-$('btnAdd').onclick = $('btnAddFab').onclick = () => { formFromScan = false; openForm(); };
+// Un seul point d'entrée « Ajouter » : choix entre scanner, photo et saisie manuelle
+$('btnScan').onclick = () => $('dlgAddChoice').showModal();
+$('btnAddChoiceClose').onclick = () => $('dlgAddChoice').close();
+$('btnAddManual').onclick = () => { $('dlgAddChoice').close(); formFromScan = false; openForm(); };
 $('btnCancel').onclick = () => $('dlg').close();
 $('dlg').addEventListener('close', () => { if (formFromScan) { formFromScan = false; reopenScanner(false); } });
 $('form').onsubmit = e => {
@@ -3610,7 +3626,8 @@ function reopenScanner(next) {
   if (next) resumeScan();
   else if (!camStream) setCamButtons('off');
 }
-$('btnScan').onclick = () => {
+$('btnAddScan').onclick = () => {
+  $('dlgAddChoice').close();
   // Scanner en direct partout, téléphone compris ; la photo reste le repli sans caméra utilisable (hors HTTPS…)
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return openPhoto(true);
   activeUI = 'scan'; $('scanContinu').checked = scanContinu();
@@ -3629,7 +3646,7 @@ function openPhoto(scanMode) {
   $('photoTitle').textContent = scanMode ? 'Scanner une carte' : 'Analyser une photo';
   $('dlgPhoto').showModal();
 }
-$('btnPhoto').onclick = () => openPhoto(false);
+$('btnPhoto').onclick = () => { $('dlgAddChoice').close(); openPhoto(false); };
 $('btnTakePhoto').onclick = () => $('scanCam').click();
 $('btnPickPhoto').onclick = () => $('scanFile').click();
 $('btnPhotoClose').onclick = () => $('dlgPhoto').close();
@@ -3792,7 +3809,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v21';
+const APP_VERSION = 'v29';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -4126,7 +4143,7 @@ if ((location.protocol === 'https:' || location.hostname === 'localhost') && 'se
 })();
 // La liste des noms Pokémon n'est chargée qu'au premier scan / recherche (ensureSpecies dans le scanner et la photo)
 // L'outil de lecture (plusieurs Mo) n'est préparé que si l'on s'apprête à scanner
-['btnScan', 'btnPhoto'].forEach(id => ['pointerenter', 'focus', 'touchstart'].forEach(ev =>
+['btnScan', 'btnAddScan', 'btnPhoto'].forEach(id => ['pointerenter', 'focus', 'touchstart'].forEach(ev =>
   $(id).addEventListener(ev, () => { loadWorkers().catch(() => {}); loadCv().catch(() => {}); }, { once: true, passive: true })));
 </script>
 </body>
