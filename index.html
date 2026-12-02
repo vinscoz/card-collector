@@ -233,6 +233,9 @@
   form input, form select { color:var(--ink); width:100%; }
   .fsec { grid-column:1 / -1; margin:8px 0 -4px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
   .actions { grid-column:1 / -1; display:flex; justify-content:flex-end; gap:8px; margin-top:8px; position:sticky; bottom:-18px; padding:10px 0; background:var(--surface); }
+  .misswarn { grid-column:1 / -1; background:var(--ko-soft); color:var(--ko); border-radius:10px; padding:9px 12px; font-size:14px; }
+  label.miss { color:var(--ko); }
+  label.miss input, label.miss select { border:2px solid var(--ko); background:var(--ko-soft); }
   .warnbox { grid-column:1 / -1; background:var(--warn-soft); color:var(--warn); border-radius:10px; padding:9px 12px; font-size:14px; }
   .pair { grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .pair .hint { grid-column:1 / -1; margin:0; }
@@ -484,15 +487,15 @@
 <!-- ================= Espace vente ================= -->
 <section class="view" data-view="sell" id="viewSell" hidden>
   <div class="vhead"><div class="vtop"><h1>Vente</h1></div></div>
-  <div class="kpis" id="sellKpi"></div>
   <div class="seg" id="sellTabs" role="group" aria-label="Espace vente">
     <button data-st="pt" aria-pressed="true">À vendre</button>
     <button data-st="estim" aria-pressed="false">Estimer</button>
     <button data-st="sold" aria-pressed="false">Ventes</button>
   </div>
+  <div class="kpis" id="sellKpi" style="margin-bottom:12px"></div>
 
   <div id="sell-pt">
-    <p class="hint">Exporte tes cartes en lot pour Cardmarket (fichier CSV à importer dans TCG PowerTools). Cartes non vendues uniquement ; le prix de vente est le prix espéré.</p>
+    <p class="hint">Exporte tes cartes en lot vers Cardmarket (fichier CSV à importer dans TCG PowerTools). Seules les <b>cartes non vendues</b> sont concernées : le scellé et les autres catégories ne s'exportent pas. Le prix de vente utilisé est le prix espéré. Une carte doit avoir : nom + extension + numéro (ou un lien Cardmarket), langue, état et prix.</p>
     <div class="ptf">
       <label>Collection <select id="ptCol"></select></label>
       <label>Extension <select id="ptExt"></select></label>
@@ -597,6 +600,7 @@
   <div class="dhead"><h2 id="dlgTitle">Ajouter une carte</h2></div>
   <form id="form" class="item-form" novalidate>
     <div class="warnbox" id="dupWarn" hidden></div>
+    <div class="misswarn" id="missWarn" hidden></div>
     <label class="full">Nom / carte <input name="nom" required placeholder="ex. Dracaufeu niv 76" autocomplete="off"></label>
     <label class="full">Collection <select name="colId"></select></label>
     <label>Catégorie <select name="cat"></select></label>
@@ -3725,13 +3729,16 @@ $('btnColsOpen').onclick = () => { renderColsDlg(); $('dlgCols').showModal(); };
 function renderSell() {
   document.querySelectorAll('#sellTabs [data-st]').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === sellTab));
   for (const k of ['pt', 'estim', 'sold']) $('sell-' + k).hidden = k !== sellTab;
-  const base = ptBase(), t = computeTotals(items);
-  const pret = base.filter(it => ptRow(it).row);
-  const valeur = pret.reduce((a, it) => a + num(it.espere) * qty(it), 0);
-  $('sellKpi').innerHTML = [
-    ['Prêtes à vendre', `${pret.length} / ${base.length}`], ['Valeur à vendre', eur(valeur)],
-    ['Encaissé net', eur(t.encaisseNet)], ['Bénéfice net', `<span class="${t.benef >= 0 ? 'pos' : 'neg'}">${t.benef > 0 ? '+' : ''}${eur(t.benef)}</span>`],
-  ].map(([l, v]) => `<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join('');
+  const base = ptBase(), pret = base.filter(it => ptRow(it).row);
+  const sold = items.filter(it => isSold(it)), t = computeTotals(items);
+  const k = sellTab === 'pt' ? [
+    ['Cartes non vendues', base.length], ['Prêtes à exporter', `<span class="${pret.length ? 'pos' : ''}">${pret.length}</span>`],
+    ['À compléter', `<span class="${base.length - pret.length ? 'neg' : ''}">${base.length - pret.length}</span>`], ['Valeur prête', eur(pret.reduce((a, it) => a + num(it.espere) * qty(it), 0))],
+  ] : sellTab === 'sold' ? [
+    ['Ventes', sold.length], ['Encaissé net', eur(t.encaisseNet)], ['Bénéfice net', `<span class="${t.benef >= 0 ? 'pos' : 'neg'}">${t.benef > 0 ? '+' : ''}${eur(t.benef)}</span>`],
+  ] : [];
+  $('sellKpi').hidden = !k.length;
+  $('sellKpi').innerHTML = k.map(([l, v]) => `<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join('');
   if (sellTab === 'pt') openPt();
   else if (sellTab === 'estim') renderEstim();
   else renderSold();
@@ -3744,7 +3751,23 @@ function renderSold() {
 }
 $('soldList').addEventListener('click', e => { const t = e.target.closest('[data-open]'); if (t) openItem(t.dataset.open); });
 // Une carte incomplète peut être complétée directement depuis la liste d'export
-$('ptErr').addEventListener('click', e => { const b = e.target.closest('[data-fix]'); if (!b) return; const it = items.find(x => x.id === b.dataset.fix); if (it) { formFromScan = false; openForm(it); } });
+$('ptErr').addEventListener('click', e => { const b = e.target.closest('[data-fix]'); if (!b) return; const it = items.find(x => x.id === b.dataset.fix); if (it) { formFromScan = false; openForm(it); markMissing(it); } });
+// Fiche ouverte depuis « Compléter » : les infos exigées par Cardmarket qui manquent sont en rouge
+const MISS_FIELD = { nom: 'nom', extension: 'ext', 'numéro': 'nom', 'quantité': 'qte', langue: 'lang', 'état': 'etat', prix: 'espere' };
+function clearMissing() { $('form').querySelectorAll('label.miss').forEach(l => l.classList.remove('miss')); $('missWarn').hidden = true; }
+function markMissing(it) {
+  clearMissing();
+  const r = ptRow(it); if (!r.miss) return;
+  const els = r.miss.map(m => $('form').elements[MISS_FIELD[m]]).filter(Boolean);
+  els.forEach(el => el.closest('label').classList.add('miss'));
+  $('missWarn').innerHTML = `<b>Pour la vente Cardmarket, il manque : ${esc(r.miss.join(', '))}.</b>` +
+    (r.miss.includes('numéro') ? '<br>Numéro : termine le nom par « · extension n° numéro » (ex. « Pikachu · 151 n° 25 »), ou colle le lien Cardmarket de la carte dans « Vente, liens et mots-clés ».' : '');
+  $('missWarn').hidden = false;
+  if (els[0]) setTimeout(() => els[0].focus(), 80);
+}
+$('form').addEventListener('input', e => { const l = e.target.closest('label.miss'); if (l && e.target.value !== '') l.classList.remove('miss'); });
+$('form').addEventListener('change', e => { const l = e.target.closest('label.miss'); if (l && e.target.value !== '') l.classList.remove('miss'); });
+$('dlg').addEventListener('close', clearMissing);
 
 // Statistiques : valeur espérée par catégorie (collection affichée)
 function renderCatBars() {
