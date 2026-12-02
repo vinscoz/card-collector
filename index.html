@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ma collection Pokémon</title>
-<meta name="theme-color" content="#1f3864">
+<meta name="theme-color" content="#f3f4f7" id="metaTheme">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,224 +13,420 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
+<script>try{const t=JSON.parse(localStorage.getItem("cc_theme")||"\"\"");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
   @font-face { font-family:"Barlow"; font-weight:500; font-style:normal; font-display:swap; src:url("vendor/fonts/barlow-latin-500-normal.woff2") format("woff2"); }
   @font-face { font-family:"Barlow"; font-weight:600; font-style:normal; font-display:swap; src:url("vendor/fonts/barlow-latin-600-normal.woff2") format("woff2"); }
   @font-face { font-family:"Barlow"; font-weight:700; font-style:normal; font-display:swap; src:url("vendor/fonts/barlow-latin-700-normal.woff2") format("woff2"); }
   @font-face { font-family:"Barlow"; font-weight:800; font-style:normal; font-display:swap; src:url("vendor/fonts/barlow-latin-800-normal.woff2") format("woff2"); }
-  /* Mobile / iPhone */
-  html { -webkit-tap-highlight-color:transparent; }
-  button, summary, a, select { touch-action:manipulation; }
-  dialog { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
-  /* Sous 16 px, Safari iOS zoome la page à chaque saisie */
-  @media (pointer:coarse) { input, select, textarea { font-size:16px !important; } }
-  .camrow { position:sticky; top:-18px; z-index:3; background:#fff; padding:6px 0 10px; margin:0 -2px; }
-  .camfab { flex:1 1 200px; font-family:var(--head); font-size:20px; font-weight:700; padding:16px 18px; border-radius:14px; }
+
+  /* ---------- Thème : clair doux par défaut, sombre selon le système ou les Réglages ---------- */
   :root {
-    --navy:#1f3864; --navy-2:#2b4a80; --green:#16a34a; --green-d:#15803d;
-    --bg:#eef1f6; --card:#fff; --ink:#18202e; --muted:#5d6779; --line:#dde2ea;
-    --soft:#eef3ff; --ok:#15803d; --ko:#b91c1c; --warn:#a16207;
-    --radius:12px; --head:"Barlow", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    color-scheme:light;
+    --bg:#f3f4f7; --surface:#ffffff; --surface-2:#eef0f4; --line:#e2e5eb; --ink:#1a1e27; --muted:#6a7284;
+    --accent:#5163d6; --accent-ink:#ffffff; --accent-soft:#e9ecfb; --hero-a:#5163d6; --hero-b:#7c5ccf;
+    --ok:#1d8f50; --ok-soft:#e4f4ea; --ko:#c94444; --ko-soft:#fbeaea; --warn:#9a6200; --warn-soft:#fff3d4;
+    --shadow:0 1px 2px rgba(22,26,38,.05), 0 6px 18px rgba(22,26,38,.06);
+    --radius:14px; --nav-h:62px; --side-w:236px;
+    --head:"Barlow", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
     --body:system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   }
+  :root[data-theme="dark"] {
+    color-scheme:dark;
+    --bg:#111419; --surface:#191d24; --surface-2:#222731; --line:#2c323d; --ink:#e6e9ef; --muted:#9aa3b3;
+    --accent:#8e9dff; --accent-ink:#11152a; --accent-soft:#262c47; --hero-a:#3a4796; --hero-b:#5a4598;
+    --ok:#62cf90; --ok-soft:#18301f; --ko:#ef8585; --ko-soft:#3a1d20; --warn:#f0c46a; --warn-soft:#352b15;
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme:dark;
+      --bg:#111419; --surface:#191d24; --surface-2:#222731; --line:#2c323d; --ink:#e6e9ef; --muted:#9aa3b3;
+      --accent:#8e9dff; --accent-ink:#11152a; --accent-soft:#262c47; --hero-a:#3a4796; --hero-b:#5a4598;
+      --ok:#62cf90; --ok-soft:#18301f; --ko:#ef8585; --ko-soft:#3a1d20; --warn:#f0c46a; --warn-soft:#352b15;
+      --shadow:0 1px 2px rgba(0,0,0,.3);
+    }
+  }
+
+  /* ---------- Base ---------- */
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
-  html { -webkit-text-size-adjust:100%; }
-  body { margin:0; font-family:var(--body); background:var(--bg); color:var(--ink); font-size:16px; line-height:1.4; }
+  html { -webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:var(--body); background:var(--bg); color:var(--ink); font-size:16px; line-height:1.45; }
   button, input, select { font:inherit; color:inherit; }
-  input, select { padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; min-width:0; }
-  button { cursor:pointer; padding:10px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; }
+  button, summary, a, select, label { touch-action:manipulation; }
+  input, select { padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--surface); min-width:0; }
+  button { cursor:pointer; padding:10px 14px; border-radius:10px; border:1px solid var(--line); background:var(--surface); font-weight:600; }
   button:disabled { opacity:.5; cursor:default; }
-  :focus-visible { outline:3px solid #f59e0b; outline-offset:2px; }
-  .primary { background:var(--navy); color:#fff; border-color:var(--navy); }
+  a { color:var(--accent); }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  @media (pointer:coarse) { input, select, textarea { font-size:16px !important; } }   /* évite le zoom iOS */
+  svg.i { width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
   .danger { color:var(--ko); }
   .hint { color:var(--muted); font-size:14px; margin:6px 0; }
-  /* Estimation des prix */
-  .est { display:grid; grid-template-columns:1fr auto; gap:6px 10px; align-items:center; padding:10px 0; border-bottom:1px solid #e5e7eb; }
-  .est .ename { font-weight:650; }
-  .est .elinks { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:14px; }
-  .est .einput { display:flex; gap:6px; align-items:center; }
-  .est .einput input { width:90px; }
-  .est.done { background:#f0fdf4; }
   .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  /* Export PowerTools */
-  .ptf { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; margin:8px 0; }
-  .ptf label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:3px; }
-  .ptrow { display:flex; gap:8px; align-items:flex-start; padding:7px 0; border-bottom:1px solid #e5e7eb; font-size:14px; }
-  .ptrow.bad { color:var(--ko); }
-  .pterr { background:#fef2f2; border:1px solid #fecaca; color:var(--ko); border-radius:10px; padding:8px 10px; margin:8px 0; font-size:14px; }
+  .chk { display:flex; gap:8px; align-items:center; font-size:14px; color:var(--muted); }
+  .chk input { width:18px; height:18px; padding:0; accent-color:var(--accent); }
+  .empty { text-align:center; color:var(--muted); padding:40px 12px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px; }
+  h3 { margin:20px 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-family:var(--body); font-weight:700; }
+  .pos { color:var(--ok); } .neg { color:var(--ko); }
 
-  /* En-tête */
-  header { background:var(--navy); color:#fff; padding:14px 18px 18px; padding-top:calc(14px + env(safe-area-inset-top)); }
-  .hbar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; max-width:1100px; margin:0 auto; }
-  .hleft { justify-self:start; }
-  .hright { justify-self:end; display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
-  .htitle { margin:0; font-family:var(--head); font-weight:800; font-size:30px; letter-spacing:.2px; text-align:center; color:#fff; }
-  .ghost { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.45); }
-  .ghost:hover { background:rgba(255,255,255,.08); }
-  .hcenter { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; align-items:center; margin-top:14px; }
-  /* Collections : menu en arborescence */
-  .menu > summary.colbtn { font-size:16px; padding:12px 16px; border-radius:12px; max-width:min(92vw,420px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .menu-panel.col-panel { left:50%; transform:translateX(-50%); width:min(360px,92vw); max-height:60vh; overflow-y:auto; text-align:left; }
+  /* ---------- Navigation : barre du bas (mobile), barre latérale (ordinateur) ---------- */
+  .nav { position:fixed; z-index:40; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(5,1fr); align-items:end;
+    height:calc(var(--nav-h) + env(safe-area-inset-bottom)); padding:0 4px env(safe-area-inset-bottom);
+    background:color-mix(in srgb, var(--surface) 90%, transparent); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border-top:1px solid var(--line); }
+  .nav .brand { display:none; }
+  .nav button { border:0; background:none; border-radius:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    height:var(--nav-h); padding:0; font-size:11px; font-weight:600; color:var(--muted); }
+  .nav button[aria-current="page"] { color:var(--accent); }
+  .nav .navscan { justify-content:flex-end; padding-bottom:11px; }
+  .nav .navscan .disc { width:54px; height:54px; border-radius:18px; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center;
+    margin-top:-26px; box-shadow:0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .nav .navscan .disc svg.i { width:26px; height:26px; }
+  .shell { padding:0 0 calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px); }
+  .view { max-width:1180px; margin:0 auto; padding:0 16px; }
+
+  @media (min-width:900px) {
+    .nav { top:0; right:auto; width:var(--side-w); height:auto; display:flex; flex-direction:column; align-items:stretch; gap:2px;
+      padding:22px 14px; border-top:0; border-right:1px solid var(--line); background:var(--surface); }
+    .nav .brand { order:-2; display:flex; align-items:center; gap:10px; padding:0 10px 22px; font:800 20px var(--head); color:var(--ink); }
+    .nav .brand img { width:30px; height:30px; border-radius:8px; }
+    .nav button { flex-direction:row; justify-content:flex-start; gap:12px; height:auto; padding:11px 12px; border-radius:10px; font-size:15px; }
+    .nav button:hover { background:var(--surface-2); }
+    .nav button[aria-current="page"] { background:var(--accent-soft); }
+    .nav .navscan { order:-1; margin-bottom:14px; padding-bottom:11px; background:var(--accent); color:var(--accent-ink); justify-content:center; }
+    .nav .navscan:hover { background:var(--accent); filter:brightness(1.06); }
+    .nav .navscan .disc { width:auto; height:auto; margin:0; background:none; box-shadow:none; color:inherit; }
+    .nav .navscan .disc svg.i { width:22px; height:22px; }
+    .shell { margin-left:var(--side-w); padding-bottom:40px; }
+    .view { padding:0 32px; }
+  }
+
+  /* ---------- En-tête de vue ---------- */
+  .vhead { position:sticky; top:0; z-index:30; margin:0 -16px; padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+    background:color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); }
+  @media (min-width:900px) { .vhead { margin:0 -32px; padding:18px 32px 12px; } }
+  .vtop { display:flex; align-items:center; gap:8px; min-height:44px; }
+  .vtop h1 { margin:0; font:800 28px/1.1 var(--head); letter-spacing:.2px; margin-right:auto; }
+  .ibtn { width:42px; height:42px; padding:0; display:grid; place-items:center; border-radius:12px; flex:none; position:relative; }
+  .ibtn[aria-pressed="true"] { background:var(--accent-soft); color:var(--accent); border-color:transparent; }
+  .badge { position:absolute; top:-5px; right:-5px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--accent); color:var(--accent-ink); font-size:11px; line-height:18px; font-weight:700; }
+  .addbtn { display:none; }
+  @media (min-width:900px) { .addbtn { display:inline-flex; align-items:center; gap:6px; } }
+  .searchrow { display:flex; gap:8px; margin-top:10px; }
+  .search { flex:1; position:relative; }
+  .search svg.i { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--muted); width:19px; height:19px; pointer-events:none; }
+  .search input { width:100%; padding-left:40px; height:44px; border-radius:12px; background:var(--surface); }
+
+  /* Sélecteur de collection (arborescence) */
+  .menu { position:relative; min-width:0; }
+  .menu > summary { list-style:none; cursor:pointer; }
+  .menu > summary::-webkit-details-marker { display:none; }
+  .colbtn { display:inline-flex; align-items:center; gap:6px; max-width:min(64vw,420px); padding:7px 12px; border-radius:999px; background:var(--surface); border:1px solid var(--line);
+    font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .menu-panel { position:absolute; top:calc(100% + 6px); left:0; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:14px;
+    box-shadow:0 14px 40px rgba(10,15,30,.22); padding:6px; width:min(360px,92vw); max-height:60vh; overflow-y:auto; z-index:45; display:flex; flex-direction:column; }
+  .menu-panel button { border:none; text-align:left; background:none; padding:11px 12px; border-radius:8px; font-weight:500; }
+  .menu-panel button:hover { background:var(--surface-2); }
+  .menu-panel hr { border:none; border-top:1px solid var(--line); margin:6px 0; }
   .tree-row { display:flex; align-items:center; gap:2px; }
   .tree-row .tw { flex:none; width:34px; padding:9px 0; text-align:center; }
   .tree-row .tw.none { visibility:hidden; }
   .tree-row .tn { flex:1; display:flex; justify-content:space-between; align-items:center; gap:10px; min-width:0; }
   .tree-row .tn span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tree-row .tn small { color:var(--muted); flex:none; }
-  .tree-row .tn[aria-current="true"] { background:var(--soft); font-weight:700; color:var(--navy); }
-  .crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:0 0 10px; font-size:14px; color:var(--muted); }
-  .crumbs button { border:none; background:none; padding:4px 6px; color:var(--navy); font-weight:650; text-decoration:underline; }
-  .crumbs b { padding:4px 6px; color:var(--ink); }
-  .selbar { position:sticky; top:6px; z-index:5; display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--soft); border:1px solid #d3ddfb; border-radius:10px; padding:8px 12px; margin-bottom:10px; }
-  .selbar span { font-weight:650; color:var(--navy); margin-right:auto; }
-  .selbar button { padding:7px 12px; font-size:14px; }
-  .links .chk { padding:0 4px; }
-  .links .chk input { width:18px; height:18px; padding:0; }
-  .pill.col { background:#fff4d6; color:#7a5200; }
-  .list-row.col { grid-template-columns:1fr auto; }
-  .col-acts { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
-  .addbig { background:var(--green); color:#fff; border:none; font-family:var(--head); font-size:21px; font-weight:700; padding:14px 34px; border-radius:14px; box-shadow:0 3px 0 var(--green-d); }
-  .addbig:hover { background:var(--green-d); }
-  .menu { position:relative; }
-  .menu > summary { list-style:none; cursor:pointer; padding:10px 14px; border-radius:8px; }
-  .menu > summary::-webkit-details-marker { display:none; }
-  .menu-panel { position:absolute; top:calc(100% + 6px); left:0; background:#fff; color:var(--ink); border-radius:10px; box-shadow:0 10px 30px rgba(10,20,40,.25); padding:6px; min-width:270px; z-index:20; display:flex; flex-direction:column; }
-  .menu-panel button { border:none; text-align:left; background:none; padding:11px 12px; border-radius:6px; }
-  .menu-panel button:hover { background:var(--soft); }
-  .menu-panel hr { border:none; border-top:1px solid var(--line); margin:6px 0; }
+  .tree-row .tn[aria-current="true"] { background:var(--accent-soft); font-weight:700; color:var(--accent); }
+  .crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:2px; margin:4px 0 0; font-size:13px; color:var(--muted); }
+  .crumbs button { border:none; background:none; padding:3px 5px; color:var(--accent); font-weight:600; }
+  .crumbs b { padding:3px 5px; color:var(--ink); }
 
-  /* Contenu */
-  main { padding:16px; max-width:1100px; margin:0 auto; }
-  .totals { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
-  .tot { background:var(--card); border-radius:var(--radius); padding:12px 14px; border:1px solid var(--line); }
-  .tot small { color:var(--muted); display:block; margin-bottom:2px; font-size:13px; }
-  .tot b { font-family:var(--head); font-size:22px; font-weight:700; }
-  .tot b.pos { color:var(--ok); } .tot b.neg { color:var(--ko); }
-  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
-  .tabs button[aria-pressed="true"] { background:var(--navy); color:#fff; border-color:var(--navy); font-weight:650; }
-  .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
-  .toolbar input[type=search] { flex:1 1 220px; }
-  .count { color:var(--muted); font-size:14px; margin:4px 2px 10px; }
-  .item { background:var(--card); border-radius:var(--radius); padding:12px 14px; margin-bottom:10px; border:1px solid var(--line); display:grid; grid-template-columns:auto 1fr auto; gap:6px 14px; align-items:start; }
-  .item.sold { opacity:.62; }
-  .thumb { width:52px; border-radius:5px; display:block; }
-  .nothumb { width:0; }
-  .name { font-weight:650; font-size:17px; }
-  .meta { color:var(--muted); font-size:14px; margin-top:4px; }
-  .prices { text-align:right; white-space:nowrap; font-size:15px; }
-  .prices .sub { color:var(--muted); font-size:14px; }
-  .gain { font-weight:700; } .gain.pos { color:var(--ok); } .gain.neg { color:var(--ko); }
-  .links { grid-column:2 / -1; display:flex; flex-wrap:wrap; gap:8px; }
-  .links a { display:inline-block; padding:9px 14px; border-radius:8px; background:var(--soft); color:var(--navy); text-decoration:none; font-weight:650; border:1px solid #d3ddfb; }
-  .links button { padding:9px 12px; font-size:15px; }
-  .pill { display:inline-block; padding:2px 8px; border-radius:999px; background:var(--soft); color:var(--navy); font-size:13px; margin:0 4px 2px 0; }
-  .pill.st { background:#e6f6ec; color:var(--ok); }
-  .pill.rar { background:#f1e8ff; color:#5b21b6; }
-  .pill.fin { background:#e0f4f7; color:#0e5a66; }
-  .pair { grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .pair .hint { grid-column:1 / -1; margin:0; }
-  .empty { text-align:center; color:var(--muted); padding:40px 10px; }
-  .more { display:block; margin:6px auto 20px; }
+  /* ---------- Résumé (hero) ---------- */
+  .hero { display:block; width:100%; text-align:left; border:0; color:#fff; border-radius:20px; padding:18px 18px 16px; margin:6px 0 14px;
+    background:linear-gradient(135deg, var(--hero-a), var(--hero-b)); box-shadow:0 10px 28px color-mix(in srgb, var(--hero-a) 30%, transparent); }
+  .hero small { display:block; font-size:13px; font-weight:600; opacity:.8; }
+  .hero .big { font:800 36px/1.1 var(--head); letter-spacing:.3px; margin:2px 0 10px; }
+  .hero .row { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:14px; }
+  .hero .row span { opacity:.92; } .hero .row b { font-weight:700; }
+  .hero .up { background:rgba(255,255,255,.18); padding:1px 8px; border-radius:999px; }
 
-  /* Dialogues */
-  dialog { border:none; border-radius:16px; padding:18px; width:min(620px,95vw); max-height:94vh; overflow-y:auto; }
-  dialog::backdrop { background:rgba(10,20,40,.5); }
-  .dhead { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
-  .dhead h2 { margin:0; font-family:var(--head); font-size:22px; }
-  form.item-form { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  form label { display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--muted); }
+  /* Onglets catégories : pastilles défilantes */
+  .tabs { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:0 -16px 10px; padding:2px 16px; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tabs button { flex:none; border-radius:999px; padding:7px 14px; font-size:14px; background:var(--surface); }
+  .tabs button small { color:var(--muted); font-weight:500; margin-left:2px; }
+  .tabs button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .tabs button[aria-pressed="true"] small { color:inherit; opacity:.7; }
+  .count { color:var(--muted); font-size:13px; margin:0 2px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .count button { border:0; background:none; padding:4px 6px; color:var(--accent); font-size:13px; }
+
+  /* ---------- Liste des articles : grille (images) ou lignes ---------- */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(158px, 1fr)); gap:14px; }
+  @media (max-width:520px) { .grid { grid-template-columns:repeat(2, 1fr); gap:10px; } }
+  .tile { position:relative; display:flex; flex-direction:column; text-align:left; padding:0; overflow:hidden; font-weight:400;
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); transition:transform .12s; }
+  .tile:active { transform:scale(.98); }
+  .tile .art { position:relative; display:grid; place-items:center; aspect-ratio:63/88; background:var(--surface-2); overflow:hidden; }
+  .tile .art img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tile .ph { font:800 40px var(--head); color:var(--accent); opacity:.55; }
+  .art:has(.ph), .iart:has(.ph) { background:linear-gradient(160deg, var(--accent-soft), var(--surface-2)); }
+  .tile .body { display:block; padding:8px 10px 10px; min-width:0; }
+  .tile .nm { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-weight:650; font-size:14px; line-height:1.25; }
+  .tile .sub { display:block; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .tile .pr { display:flex; justify-content:space-between; align-items:baseline; gap:6px; margin-top:6px; }
+  .tile .pr b { font:700 17px var(--head); white-space:nowrap; }
+  .tile .pr small { font-size:12px; font-weight:650; white-space:nowrap; }
+  .tile .qb, .tile .sb { position:absolute; top:7px; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:700; background:rgba(15,18,28,.72); color:#fff; }
+  .tile .qb { right:7px; } .tile .sb { left:7px; background:var(--ok); }
+  .tile.sold .art img, .tile.sold .ph { opacity:.55; }
+  .tile .ck { position:absolute; top:7px; left:7px; width:26px; height:26px; border-radius:50%; border:2px solid #fff; background:rgba(15,18,28,.35); color:#fff; display:grid; place-items:center; font-size:15px; font-weight:800; }
+  .tile.sel { outline:3px solid var(--accent); outline-offset:-1px; }
+  .tile.sel .ck { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  /* Mode lignes */
+  .rows { display:flex; flex-direction:column; gap:8px; }
+  .rows .tile { flex-direction:row; align-items:center; gap:12px; padding:8px 12px 8px 8px; }
+  .rows .tile .art { width:48px; flex:none; border-radius:6px; }
+  .rows .tile .ph { font-size:18px; }
+  .rows .tile .qb { top:auto; bottom:2px; right:2px; padding:0 5px; font-size:10px; }
+  .rows .tile .sb, .rows .tile .ck { top:50%; left:auto; right:auto; }
+  .rows .tile .sb { display:none; }
+  .rows .tile .ck { position:static; flex:none; order:-1; border-color:var(--line); background:var(--surface-2); color:var(--accent-ink); }
+  .rows .tile .body { flex:1; display:grid; grid-template-columns:1fr auto; column-gap:12px; padding:0; }
+  .rows .tile .nm { -webkit-line-clamp:1; font-size:15px; }
+  .rows .tile .pr { grid-column:2; grid-row:1 / 3; flex-direction:column; align-items:flex-end; justify-content:center; gap:0; margin:0; }
+  .more { display:block; margin:16px auto; }
+
+  /* Barre de sélection multiple */
+  .selbar { position:fixed; z-index:35; left:50%; transform:translateX(-50%); bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+    width:min(560px, calc(100vw - 24px)); display:flex; align-items:center; gap:8px; padding:8px 8px 8px 16px; border-radius:16px;
+    background:var(--ink); color:var(--bg); box-shadow:0 12px 30px rgba(0,0,0,.25); }
+  .selbar span { font-weight:700; margin-right:auto; }
+  .selbar button { padding:8px 12px; font-size:14px; background:transparent; color:inherit; border-color:color-mix(in srgb, var(--bg) 35%, transparent); }
+  .selbar button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  @media (min-width:900px) { .selbar { bottom:24px; margin-left:calc(var(--side-w) / 2); } }
+
+  /* Bouton flottant « + » (mobile) */
+  .fab { position:fixed; z-index:34; right:16px; bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); width:56px; height:56px; padding:0; border-radius:18px;
+    display:grid; place-items:center; background:var(--surface); color:var(--accent); border:1px solid var(--line); box-shadow:0 8px 22px rgba(15,20,35,.18); }
+  .fab svg.i { width:26px; height:26px; stroke-width:2.2; }
+  @media (min-width:900px) { .fab { display:none; } }
+
+  /* ---------- Feuilles / dialogues ---------- */
+  dialog { border:1px solid var(--line); border-radius:20px; padding:18px; width:min(620px, 95vw); max-height:92vh; overflow-y:auto;
+    background:var(--surface); color:var(--ink); overscroll-behavior:contain; -webkit-overflow-scrolling:touch; box-shadow:0 24px 60px rgba(0,0,0,.3); }
+  dialog::backdrop { background:rgba(8,12,24,.5); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
+  @media (max-width:720px) {
+    dialog:not(#dlgScan):not(#dlgAsk) { width:100%; max-width:100%; margin:auto 0 0; border-radius:22px 22px 0 0; border-bottom:0; max-height:92dvh;
+      padding:10px 16px calc(18px + env(safe-area-inset-bottom)); }
+    dialog:not(#dlgScan):not(#dlgAsk)::before { content:""; display:block; width:40px; height:5px; border-radius:3px; background:var(--line); margin:0 auto 10px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation:up .22s cubic-bezier(.2,.8,.2,1); }
+    @keyframes up { from { transform:translateY(24px); opacity:0; } }
+  }
+  .dhead { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+  .dhead h2 { margin:0; font:800 22px var(--head); }
+  form.item-form { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  form label, .field { display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:600; color:var(--muted); }
   label.full { grid-column:1 / -1; }
   form input, form select { color:var(--ink); width:100%; }
-  .actions { grid-column:1 / -1; display:flex; justify-content:flex-end; gap:8px; margin-top:6px; }
-  .warnbox { grid-column:1 / -1; background:#fef9c3; color:var(--warn); border-radius:8px; padding:8px 10px; font-size:14px; }
-  h3 { margin:18px 0 8px; font-size:16px; color:var(--navy); font-family:var(--head); }
-  .list-row { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); }
-  .list-row.statut { grid-template-columns:1fr 1.4fr auto auto; }
-  .list-row.plat { grid-template-columns:1.4fr 90px 90px auto; }
-  .list-row input { font-size:14px; padding:7px 10px; width:100%; }
-  .toolbar .filt2 { display:flex; flex-wrap:wrap; gap:8px; align-items:center; width:100%; }
-  .toolbar .filt2 input[type=number] { width:110px; }
-  .chk { display:flex; gap:6px; align-items:center; font-size:14px; color:var(--muted); }
-  #chart svg { width:100%; height:auto; display:block; }
-  #dlgAsk { width:min(460px,95vw); }
+  .fsec { grid-column:1 / -1; margin:8px 0 -4px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .actions { grid-column:1 / -1; display:flex; justify-content:flex-end; gap:8px; margin-top:8px; position:sticky; bottom:-18px; padding:10px 0; background:var(--surface); }
+  .misswarn { grid-column:1 / -1; background:var(--ko-soft); color:var(--ko); border-radius:10px; padding:9px 12px; font-size:14px; }
+  label.miss { color:var(--ko); }
+  label.miss input, label.miss select { border:2px solid var(--ko); background:var(--ko-soft); }
+  .warnbox { grid-column:1 / -1; background:var(--warn-soft); color:var(--warn); border-radius:10px; padding:9px 12px; font-size:14px; }
+  .pair { grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .pair .hint { grid-column:1 / -1; margin:0; }
+  details.adv { grid-column:1 / -1; border-top:1px solid var(--line); padding-top:8px; }
+  details.adv > summary { cursor:pointer; color:var(--accent); font-weight:600; font-size:14px; padding:6px 0; }
+  details.adv[open] > .item-form-sub { margin-top:8px; }
+  .item-form-sub { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  #dlgAsk { width:min(440px, 92vw); }
   #dlgAsk p { white-space:pre-line; }
+
+  /* Fiche détail d'un article */
+  .ihead { display:grid; grid-template-columns:110px 1fr; gap:16px; align-items:start; }
+  .iart { aspect-ratio:63/88; border-radius:10px; overflow:hidden; background:var(--surface-2); display:grid; place-items:center; }
+  .iart img { width:100%; height:100%; object-fit:cover; }
+  .iart .ph { font:800 44px var(--head); color:var(--accent); opacity:.55; }
+  .ihead h2 { margin:0 0 2px; font:800 22px/1.15 var(--head); }
+  .ibig { font:800 30px var(--head); margin-top:8px; }
+  .ibig small { display:block; font:600 13px var(--body); color:var(--muted); }
+  .pills { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+  .pill { display:inline-block; padding:2px 9px; border-radius:999px; background:var(--surface-2); color:var(--ink); font-size:12px; font-weight:600; }
+  .pill.st { background:var(--ok-soft); color:var(--ok); }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:6px 16px; margin:16px 0 0; font-size:14px; }
+  .kv dt { color:var(--muted); } .kv dd { margin:0; text-align:right; font-weight:600; }
+  .ilinks { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px; }
+  .ilinks a { display:block; text-align:center; padding:11px; border-radius:10px; background:var(--accent-soft); color:var(--accent); text-decoration:none; font-weight:650; }
+  .iacts { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .iacts .primary { grid-column:1 / -1; }
+  .xbtn { margin-left:auto; }
+
+  /* Filtres */
+  .fgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .fgrid select, .fgrid input { width:100%; }
+  .fgrid .full { grid-column:1 / -1; }
+
+  /* ---------- Espace vente ---------- */
+  .seg { display:flex; gap:4px; padding:4px; background:var(--surface-2); border-radius:12px; margin:10px 0 14px; }
+  .seg button { flex:1; border:0; background:none; padding:9px 6px; border-radius:9px; font-size:14px; color:var(--muted); }
+  .seg button[aria-pressed="true"] { background:var(--surface); color:var(--ink); box-shadow:var(--shadow); }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin:6px 0 4px; }
+  @media (max-width:520px) { .kpis { grid-template-columns:1fr 1fr; gap:8px; } .kpi { padding:9px 12px !important; } .kpi b { font-size:19px !important; } }
+  .kpi { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; box-shadow:var(--shadow); }
+  .kpi small { display:block; color:var(--muted); font-size:12px; font-weight:600; margin-bottom:2px; }
+  .kpi b { font:700 22px var(--head); }
+  .sellcol { display:flex; flex-direction:column; gap:4px; margin-top:8px; font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .sellcol select { font-size:16px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--ink); height:46px; border-radius:12px; }
+  .ptsum { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .ptsum .s { border-radius:var(--radius); padding:12px 14px; }
+  .ptsum .s b { display:block; font:800 30px/1.1 var(--head); }
+  .ptsum .s span { font-size:14px; font-weight:600; }
+  .ptsum .s.ok { background:var(--ok-soft); color:var(--ok); } .ptsum .s.ko { background:var(--ko-soft); color:var(--ko); }
+  .ptsum .s.zero { background:var(--surface-2); color:var(--muted); }
+  .ptsum p { grid-column:1 / -1; margin:0; }
+  details.ptmore { margin:12px 0 0; }
+  details.ptmore > summary { cursor:pointer; color:var(--accent); font-weight:600; font-size:14px; padding:4px 0 8px; }
+  .ptrow .fixbtn { padding:6px 12px; font-size:13px; flex:none; }
+  .ptrow .miss { color:var(--ko); font-size:13px; }
+  .vt { display:flex; flex-direction:column; gap:12px; }
+  .vtf { display:flex; flex-direction:column; gap:5px; flex:1; min-width:0; }
+  .vth { display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:600; color:var(--muted); }
+  .vth button { padding:5px 12px; font-size:13px; }
+  .vth button.ok { background:var(--ok-soft); color:var(--ok); border-color:var(--ok); }
+  .vt textarea { font:inherit; font-size:15px; color:var(--ink); padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--surface); resize:vertical; }
+  .vtrow { display:flex; gap:10px; }
+  .vtgo { display:block; text-align:center; padding:13px; border-radius:12px; text-decoration:none; font-weight:700; }
+  .ptf { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; margin:0 0 10px; }
+  .ptf label { display:flex; flex-direction:column; font-size:12px; font-weight:600; color:var(--muted); gap:4px; }
+  .ptrow { display:flex; gap:12px; align-items:center; padding:10px 12px; background:var(--surface); border:1px solid var(--line); border-radius:12px; margin-bottom:6px; font-size:14px; cursor:pointer; }
+  .ptrow input { width:20px; height:20px; padding:0; accent-color:var(--accent); flex:none; }
+  .ptrow .pt-art { width:34px; aspect-ratio:63/88; border-radius:4px; background:var(--surface-2); overflow:hidden; flex:none; }
+  .ptrow .pt-art img { width:100%; height:100%; object-fit:cover; }
+  .ptrow .pt-txt { flex:1; min-width:0; }
+  .ptrow .pt-txt b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ptrow .pt-pr { font:700 16px var(--head); white-space:nowrap; }
+  .ptrow.bad { cursor:default; }
+  .pterr { background:var(--ko-soft); color:var(--ko); border-radius:12px; padding:10px 12px; margin:0 0 10px; font-size:14px; }
+  .pterr summary { cursor:pointer; font-weight:700; }
+  .pterr ul { margin:8px 0 0; padding:0; list-style:none; }
+  .pterr li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-top:1px solid color-mix(in srgb, var(--ko) 20%, transparent); }
+  .pterr li button { padding:5px 10px; font-size:13px; flex:none; }
+  .ptbar { position:sticky; z-index:20; bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px); display:flex; gap:8px; align-items:center; margin-top:12px;
+    padding:10px; border-radius:16px; background:var(--surface); border:1px solid var(--line); box-shadow:0 10px 30px rgba(10,15,30,.15); }
+  .ptbar .grow { flex:1; }
+  .ptbar #ptGo { padding:12px 16px; white-space:nowrap; }
+  .ptbar button:not(#ptGo) { padding:8px 10px; font-size:14px; }
+  @media (min-width:900px) { .ptbar { bottom:16px; } }
+  .est { display:grid; grid-template-columns:1fr auto; gap:8px 12px; align-items:center; padding:12px; background:var(--surface); border:1px solid var(--line); border-radius:12px; margin-bottom:6px; }
+  .est .ename { font-weight:650; }
+  .est .elinks { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:14px; font-weight:600; margin-top:4px; }
+  .est .elinks a { text-decoration:none; }
+  .est .einput { display:flex; gap:6px; align-items:center; }
+  .est .einput input { width:92px; }
+  .est.done { border-color:var(--ok); background:var(--ok-soft); }
+
+  /* ---------- Statistiques ---------- */
+  .totals { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin:6px 0 14px; }
+  .tot { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; box-shadow:var(--shadow); }
+  .tot small { color:var(--muted); display:block; margin-bottom:2px; font-size:12px; font-weight:600; }
+  .tot b { font:700 22px var(--head); }
+  #chart svg { width:100%; height:auto; max-height:340px; display:block; }
+  .catbars { display:flex; flex-direction:column; gap:10px; }
+  .catbar { display:grid; grid-template-columns:90px 1fr auto; gap:10px; align-items:center; font-size:14px; }
+  .catbar .trk { height:10px; border-radius:5px; background:var(--surface-2); overflow:hidden; }
+  .catbar .trk i { display:block; height:100%; background:linear-gradient(90deg, var(--hero-a), var(--hero-b)); border-radius:5px; }
+  .catbar b { font-family:var(--head); }
+
+  /* ---------- Plus ---------- */
+  .group { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); }
+  .group button { display:flex; align-items:center; gap:12px; width:100%; text-align:left; border:0; border-radius:0; background:none; padding:14px 16px; font-weight:500; }
+  .group button + button { border-top:1px solid var(--line); }
+  .group button:hover { background:var(--surface-2); }
+  .group button svg.i { color:var(--accent); }
+  .group button .go { margin-left:auto; color:var(--muted); }
+  .list-row { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); }
+  .list-row.statut { grid-template-columns:1fr 1.4fr auto auto; }
+  .list-row.plat { grid-template-columns:1fr auto; }
+  .list-row.col { grid-template-columns:1fr auto; }
+  .list-row input { font-size:14px; padding:7px 10px; width:100%; }
   .list-row select, .list-row button { font-size:14px; padding:7px 10px; }
+  .col-acts { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
   .add-row { display:flex; gap:8px; margin-top:8px; }
   .add-row input { flex:1; }
 
-  /* Scanner */
-  #dlgScan { width:min(980px,98vw); max-height:97vh; padding:14px; }
+  /* ---------- Scanner (plein écran sur téléphone) ---------- */
+  #dlgScan { width:min(980px, 98vw); max-height:97vh; padding:14px; }
+  .camrow { position:sticky; top:-18px; z-index:3; background:var(--surface); padding:6px 0 10px; margin:0 -2px; }
+  .camfab { flex:1 1 200px; font:700 19px var(--head); padding:16px 18px; border-radius:14px; }
   .stage { position:relative; }
-  #liveCanvas { display:block; width:100%; height:auto; max-height:74vh; object-fit:contain; background:#000; border-radius:12px; }
+  #liveCanvas { display:block; width:100%; height:auto; max-height:74vh; object-fit:contain; background:#000; border-radius:14px; }
   #scanVideo { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; top:0; left:0; }
-  .steps { margin-top:10px; display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:6px; }
-  .step { padding:7px 10px; border-radius:8px; font-size:14px; }
-  .step.ok { background:#dcfce7; color:#166534; }
-  .step.wait { background:#fef9c3; color:#854d0e; }
-  .step.bad { background:#fee2e2; color:#991b1b; }
+  .steps { margin-top:10px; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:6px; }
+  .step { padding:7px 10px; border-radius:9px; font-size:13px; font-weight:600; }
+  .step.ok { background:var(--ok-soft); color:var(--ok); }
+  .step.wait { background:var(--warn-soft); color:var(--warn); }
+  .step.bad { background:var(--ko-soft); color:var(--ko); }
   .lecture { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-  .lecture .chip { flex:1 1 200px; padding:9px 12px; border-radius:10px; border:2px solid var(--line); background:#f6f8fc; font-size:15px; }
-  .lecture .chip b { display:block; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.3px; }
-  .lecture .chip span { font-family:var(--head); font-weight:700; font-size:20px; }
-  .lecture .chip.ok { border-color:#22c55e; background:#dcfce7; }
-  .lecture .chip.ok span { color:#166534; }
-  .lecture .chip.none span { color:#94a3b8; }
+  .lecture .chip { flex:1 1 200px; padding:9px 12px; border-radius:12px; border:2px solid var(--line); background:var(--surface-2); font-size:15px; }
+  .lecture .chip b { display:block; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .lecture .chip span { font:700 20px var(--head); }
+  .lecture .chip.ok { border-color:var(--ok); background:var(--ok-soft); }
+  .lecture .chip.ok span { color:var(--ok); }
+  .lecture .chip.none span { color:var(--muted); }
   .lecture .chip small { display:block; color:var(--muted); font-size:12px; word-break:break-all; }
-  .corriger { margin-top:10px; padding:10px; border:1px dashed #94a3b8; border-radius:10px; background:#fafbfd; }
+  .corriger { margin-top:10px; padding:10px; border:1px dashed var(--line); border-radius:12px; background:var(--surface-2); }
   .corriger .bar input { min-width:90px; }
   .corriger .hint { margin:0 0 6px; }
-  .results { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin-top:10px; }
-  .pick { background:#f6f8fc; border:1px solid var(--line); border-radius:10px; padding:8px; text-align:center; display:flex; flex-direction:column; gap:4px; align-items:center; }
-  .pick img { width:100%; max-width:130px; border-radius:6px; aspect-ratio:63/88; object-fit:cover; background:#e5e7eb; }
+  .results { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:10px; margin-top:10px; }
+  .pick { background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:8px; text-align:center; display:flex; flex-direction:column; gap:4px; align-items:center; }
+  .pick img { width:100%; max-width:130px; border-radius:6px; aspect-ratio:63/88; object-fit:cover; background:var(--line); }
   .pname { font-weight:650; font-size:14px; }
   .pmeta { font-size:12px; color:var(--muted); }
   .owned { font-size:12px; color:var(--ok); font-weight:650; }
   .pick button { width:100%; margin-top:4px; padding:8px; }
   .cmlinks { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
-  .cmlinks a { font-size:13px; color:var(--navy); font-weight:650; }
+  .cmlinks a { font-size:13px; font-weight:650; }
   details.tech { margin-top:8px; font-size:12px; color:var(--muted); }
   details.tech p { word-break:break-all; margin:4px 0; }
   .continu { color:var(--ink); font-weight:650; }
-  .continu input { width:18px; height:18px; }
-  /* Dernière carte ajoutée par le scan continu */
-  .scanlast { display:grid; grid-template-columns:44px 1fr auto auto; gap:10px; align-items:center; margin-top:8px; padding:8px 10px; border-radius:10px; background:#dcfce7; border:1px solid #86efac; }
-  .scanlast img { width:44px; aspect-ratio:63/88; object-fit:cover; border-radius:4px; background:#e5e7eb; }
-  .scanlast .pname { color:#166534; }
-  .scanlast .sprix { font-family:var(--head); font-weight:800; font-size:20px; color:#166534; white-space:nowrap; }
+  .scanlast { display:grid; grid-template-columns:44px 1fr auto auto; gap:10px; align-items:center; margin-top:8px; padding:8px 10px; border-radius:12px; background:var(--ok-soft); border:1px solid var(--ok); }
+  .scanlast img { width:44px; aspect-ratio:63/88; object-fit:cover; border-radius:4px; background:var(--line); }
+  .scanlast .pname { color:var(--ok); }
+  .scanlast .sprix { font:800 20px var(--head); color:var(--ok); white-space:nowrap; }
   .scanlast button { padding:6px 10px; }
-  @media (prefers-reduced-motion: no-preference) { .scanlast.flash { animation:flash .5s ease-out; } @keyframes flash { from { background:#86efac; transform:scale(1.02); } } }
-  /* Panier de scan */
-  .panier { margin-top:10px; border:1px solid var(--line); border-radius:10px; padding:8px 10px; background:#fffdf5; }
-  .panier h3 { margin:0 0 6px; font-size:15px; }
+  @media (prefers-reduced-motion: no-preference) { .scanlast.flash { animation:flash .5s ease-out; } @keyframes flash { from { transform:scale(1.03); } } }
+  .panier { margin-top:10px; border:1px solid var(--line); border-radius:12px; padding:8px 10px; background:var(--surface-2); }
+  .panier h3 { margin:0 0 6px; font-size:13px; }
   .panier label { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--muted); }
   .panier select, .panier input { padding:5px 6px; font-size:14px; max-width:160px; }
   .panier input { width:84px; }
   .pdest, .pfields { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:flex-end; }
   .pdest { margin-bottom:8px; }
   .pline { display:grid; grid-template-columns:44px 1fr; gap:8px; padding:8px 0; border-top:1px solid var(--line); }
-  .pline img { width:44px; aspect-ratio:63/88; object-fit:cover; border-radius:4px; background:#e5e7eb; }
+  .pline img { width:44px; aspect-ratio:63/88; object-fit:cover; border-radius:4px; background:var(--line); }
   .pline .pname { margin-bottom:4px; }
   .pqte { display:inline-flex; align-items:center; gap:8px; font-weight:650; }
   .panier button { padding:6px 11px; }
 
-  /* Notifications */
-  #toasts { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; z-index:1000; width:min(460px,92vw); pointer-events:none; }
-  .toast { background:#18202e; color:#fff; border-radius:10px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:12px; pointer-events:auto; box-shadow:0 8px 24px rgba(0,0,0,.25); }
-  .toast button { background:none; border:none; color:#86efac; font-weight:700; padding:4px 6px; }
+  /* ---------- Notifications ---------- */
+  #toasts { inset:auto; margin:0; padding:0; border:0; background:none; overflow:visible; position:fixed; left:50%; bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px); transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; z-index:1000; width:min(460px, 92vw); pointer-events:none; }
+  @media (min-width:900px) { #toasts { bottom:24px; margin-left:calc(var(--side-w) / 2); } }
+  .toast { background:#1c212b; color:#fff; border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:12px; pointer-events:auto; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+  .toast button { background:none; border:none; color:#a5b4ff; font-weight:700; padding:4px 6px; }
   .toast.err { background:#7f1d1d; }
-
+  .cmstat { margin:-4px 0 0; padding:8px 10px; border-radius:10px; font-size:13px; background:var(--surface-2, rgba(127,127,127,.12)); }
+  .cmstat.wait { color:var(--muted, inherit); }
+  .cmstat.ok { background:rgba(22,163,74,.14); color:#15803d; }
+  .cmstat.err { background:rgba(220,38,38,.12); color:#b91c1c; }
   @media (prefers-reduced-motion: no-preference) { .toast { animation:pop .18s ease-out; } @keyframes pop { from { transform:translateY(8px); opacity:0; } } }
+
   @media (max-width:720px) {
-    .hbar { grid-template-columns:1fr; justify-items:center; }
-    .hleft, .hright { justify-self:center; }
-    .htitle { font-size:24px; }
-    form.item-form { grid-template-columns:1fr; }
-    .item { grid-template-columns:auto 1fr; }
-    .prices { grid-column:2; text-align:left; }
-    .links { grid-column:1 / -1; }
-    /* Scanner sur téléphone : image réduite pour garder les étapes et les résultats à l'écran */
-    #dlgScan { width:100vw; max-width:100vw; max-height:100dvh; padding:10px; border-radius:12px; }
+    form.item-form, .item-form-sub { grid-template-columns:1fr 1fr; }
+    #dlgScan { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; margin:0; padding:calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); border-radius:0; border:0; }
     #dlgScan .dhead { margin-bottom:6px; gap:6px; }
     #dlgScan .dhead h2 { font-size:18px; }
     #dlgScan .dhead button { padding:7px 10px; font-size:14px; }
@@ -238,57 +434,206 @@
     .steps { grid-template-columns:1fr 1fr; gap:4px; margin-top:6px; }
     .step { padding:5px 8px; font-size:12px; }
     #scanStatus { font-weight:650; color:var(--ink); }
-    .results { grid-template-columns:repeat(2,1fr); gap:8px; }
+    .results { grid-template-columns:repeat(2, 1fr); gap:8px; }
     .scanlast { grid-template-columns:40px 1fr auto; }
     .scanlast button { grid-column:1 / -1; }
   }
+  @media (max-width:380px) { form.item-form, .item-form-sub { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="hbar">
-    <div class="hleft">
-      <details class="menu" id="menuFile">
-        <summary class="ghost">Fichier ▾</summary>
-        <div class="menu-panel">
-          <button data-go="import">Importer un fichier Excel ou CSV…</button>
-          <button data-go="xlsx">Exporter en Excel (.xlsx)</button>
-          <button data-go="csv">Exporter en CSV (.csv)</button>
-          <button data-go="xlsxF">Exporter les articles filtrés (.xlsx)</button>
-          <button data-go="csvF">Exporter les articles filtrés (.csv)</button>
-          <button data-go="ptF">Exporter pour vente Cardmarket (PowerTools)…</button>
-          <hr>
-          <button data-go="backup">Sauvegarder (fichier .json)</button>
-          <button data-go="restore">Restaurer une sauvegarde…</button>
-        </div>
+<!-- Icônes -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-col" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="10" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="10" rx="1.5"/><path d="M3 17h18M3 21h18"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8.5" y="7" width="7" height="10" rx="1"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".8"/><circle cx="4.5" cy="12" r=".8"/><circle cx="4.5" cy="18" r=".8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 5v12M6 11l6 6 6-6M5 20h14"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5Z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+</svg>
+
+<nav class="nav" id="nav" aria-label="Navigation principale">
+  <div class="brand"><img src="icons/icon-192.png" alt="">Collection</div>
+  <button data-view="col" aria-current="page"><svg class="i"><use href="#i-col"/></svg>Collection</button>
+  <button data-view="sell"><svg class="i"><use href="#i-tag"/></svg>Vente</button>
+  <button class="navscan" id="btnScan" aria-label="Scanner une carte"><span class="disc"><svg class="i"><use href="#i-scan"/></svg></span><span class="lbl">Scanner</span></button>
+  <button data-view="stats"><svg class="i"><use href="#i-chart"/></svg>Stats</button>
+  <button data-view="more"><svg class="i"><use href="#i-more"/></svg>Plus</button>
+</nav>
+
+<div class="shell">
+<!-- ================= Collection ================= -->
+<section class="view" data-view="col" id="viewCol">
+  <div class="vhead">
+    <div class="vtop">
+      <details class="menu" id="menuCol">
+        <summary class="colbtn" id="btnCol" aria-label="Choisir une collection">Toutes les collections</summary>
+        <div class="menu-panel col-panel" id="colPanel"></div>
       </details>
+      <span style="margin-right:auto"></span>
+      <button class="ibtn" id="btnLayout" aria-label="Affichage en grille ou en liste"><svg class="i"><use href="#i-list"/></svg></button>
+      <button class="ibtn" id="btnSelMode" aria-pressed="false" aria-label="Sélectionner plusieurs articles"><svg class="i"><use href="#i-check"/></svg></button>
+      <button class="primary addbtn" id="btnAdd"><svg class="i"><use href="#i-plus"/></svg>Ajouter</button>
     </div>
-    <h1 class="htitle">Ma collection Pokémon</h1>
-    <div class="hright">
-      <button class="ghost" id="btnScan">📷 Scanner</button>
-      <button class="ghost" id="btnPhoto">🖼 Photo</button>
-      <button class="ghost" id="btnChart">📈 Évolution</button>
-      <button class="ghost" id="btnEstim">💶 Estimer les prix</button>
-      <button class="ghost" id="btnSettings">Réglages</button>
+    <nav class="crumbs" id="crumbs" aria-label="Collection affichée" hidden></nav>
+    <div class="searchrow">
+      <label class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" id="search" placeholder="Rechercher une carte, une extension…" aria-label="Rechercher"></label>
+      <button class="ibtn" id="btnFilters" aria-label="Filtres et tri" style="width:44px;height:44px"><svg class="i"><use href="#i-filter"/></svg><span class="badge" id="fBadge" hidden></span></button>
     </div>
   </div>
-  <div class="hcenter">
-    <details class="menu" id="menuCol">
-      <summary class="ghost colbtn" id="btnCol" aria-label="Choisir une collection">📁 Toutes les collections ▾</summary>
-      <div class="menu-panel col-panel" id="colPanel"></div>
+  <button class="hero" id="hero" aria-label="Voir les statistiques"></button>
+  <nav class="tabs" id="tabs" aria-label="Catégorie affichée"></nav>
+  <div class="count"><span id="count"></span><button id="btnClearF" hidden>Effacer les filtres</button></div>
+  <div id="list" class="grid"></div>
+  <button class="more" id="btnMore" hidden>Afficher plus</button>
+  <div class="selbar" id="selBar" hidden>
+    <span id="selCount" aria-live="polite"></span>
+    <button id="btnSelAll">Tout</button>
+    <button class="primary" id="btnSelMove">Déplacer…</button>
+    <button id="btnSelNone" aria-label="Quitter la sélection"><svg class="i" style="width:18px;height:18px"><use href="#i-x"/></svg></button>
+  </div>
+  <button class="fab" id="btnAddFab" aria-label="Ajouter un article à la main"><svg class="i"><use href="#i-plus"/></svg></button>
+</section>
+
+<!-- ================= Espace vente ================= -->
+<section class="view" data-view="sell" id="viewSell" hidden>
+  <div class="vhead"><div class="vtop"><h1>Vente</h1></div>
+    <label class="sellcol">Collection à vendre <select id="sellCol"></select></label>
+  </div>
+  <div class="seg" id="sellTabs" role="group" aria-label="Espace vente">
+    <button data-st="pt" aria-pressed="true">Exporter</button>
+    <button data-st="estim" aria-pressed="false">Estimer</button>
+    <button data-st="vinted" aria-pressed="false">Vinted</button>
+    <button data-st="sold" aria-pressed="false">Ventes</button>
+  </div>
+  <div class="kpis" id="sellKpi" style="margin-bottom:12px"></div>
+
+  <div id="sell-pt">
+    <div class="ptsum" id="ptSummary"></div>
+    <details class="ptmore"><summary>Filtrer par extension, langue, état ou prix</summary>
+      <div class="ptf">
+        <label>Extension <select id="ptExt"></select></label>
+        <label>Langue <select id="ptLang"></select></label>
+        <label>État <select id="ptEtat"></select></label>
+        <label>Prix min (€) <input id="ptMin" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      </div>
     </details>
-    <button class="addbig" id="btnAdd">+ Ajouter une carte</button>
+    <h3 id="ptOkTitle">Prêtes à exporter</h3>
+    <div id="ptList"></div>
+    <h3 id="ptBadTitle">À compléter</h3>
+    <div id="ptErr"></div>
+    <div class="ptbar">
+      <button id="ptAll">Tout</button><button id="ptNone">Aucune</button>
+      <span class="grow"></span>
+      <button class="primary" id="ptGo">Exporter</button>
+    </div>
   </div>
+
+  <div id="sell-estim" hidden>
+    <p class="hint">Articles en stock de la collection choisie, avec un lien Cardmarket ou eBay. Les liens sont filtrés sur la langue et l'état. Tape le prix constaté : il remplace le prix espéré.</p>
+    <label class="chk" style="margin:0 0 10px"><input type="checkbox" id="estOnlyOld"> Seulement les prix non estimés depuis 30 jours</label>
+    <div id="estList"></div>
+  </div>
+
+  <div id="sell-vinted" hidden>
+    <p class="hint">Articles non vendus de la collection choisie (cartes et scellé). Touche « Annonce » : titre, description et prix sont prêts à copier dans l'appli Vinted.</p>
+    <div id="vtList"></div>
+  </div>
+
+  <div id="sell-sold" hidden>
+    <div id="soldList"></div>
+  </div>
+</section>
+
+<!-- ================= Statistiques ================= -->
+<section class="view" data-view="stats" id="viewStats" hidden>
+  <div class="vhead"><div class="vtop"><h1>Stats</h1></div></div>
+  <section class="totals" id="totals" aria-live="polite"></section>
+  <div class="card">
+    <h3 style="margin-top:0" id="chartTitle">Évolution de la collection</h3>
+    <div id="chart"></div>
+  </div>
+  <h3>Valeur par catégorie</h3>
+  <div class="card"><div class="catbars" id="catBars"></div></div>
+</section>
+
+<!-- ================= Plus ================= -->
+<section class="view" data-view="more" id="viewMore" hidden>
+  <div class="vhead"><div class="vtop"><h1>Plus</h1></div></div>
+  <h3>Outils</h3>
+  <div class="group">
+    <button id="btnPhoto"><svg class="i"><use href="#i-photo"/></svg>Analyser une photo<span class="go">›</span></button>
+    <button id="btnCmBatch"><svg class="i"><use href="#i-dl"/></svg>Compléter depuis les liens Cardmarket<span class="go">›</span></button>
+    <button id="btnColsOpen"><svg class="i"><use href="#i-folder"/></svg>Gérer les collections<span class="go">›</span></button>
+    <button id="btnSettings"><svg class="i"><use href="#i-gear"/></svg>Réglages<span class="go">›</span></button>
+  </div>
+  <h3>Importer et exporter</h3>
+  <div class="group" id="menuFile">
+    <button data-go="import"><svg class="i"><use href="#i-up"/></svg>Importer un fichier Excel ou CSV</button>
+    <button data-go="xlsx"><svg class="i"><use href="#i-dl"/></svg>Exporter tout en Excel (.xlsx)</button>
+    <button data-go="csv"><svg class="i"><use href="#i-dl"/></svg>Exporter tout en CSV</button>
+    <button data-go="xlsxF"><svg class="i"><use href="#i-dl"/></svg>Exporter la vue filtrée (.xlsx)</button>
+    <button data-go="csvF"><svg class="i"><use href="#i-dl"/></svg>Exporter la vue filtrée (.csv)</button>
+    <button data-go="ptF"><svg class="i"><use href="#i-tag"/></svg>Vente en lot Cardmarket (PowerTools)<span class="go">›</span></button>
+  </div>
+  <h3>Sauvegarde</h3>
+  <div class="group">
+    <button data-go="backup"><svg class="i"><use href="#i-save"/></svg>Sauvegarder (fichier .json)</button>
+    <button data-go="restore"><svg class="i"><use href="#i-up"/></svg>Restaurer une sauvegarde</button>
+  </div>
+  <p class="hint" id="backupInfo2"></p>
+  <p class="hint" id="appVersion"></p>
   <input type="file" id="fileImport" accept=".xlsx,.xls,.csv" hidden>
   <input type="file" id="fileRestore" accept=".json" hidden>
-</header>
+</section>
+</div>
 
-<main>
-  <nav class="crumbs" id="crumbs" aria-label="Collection affichée" hidden></nav>
-  <nav class="tabs" id="tabs" aria-label="Catégorie affichée"></nav>
-  <section class="totals" id="totals" aria-live="polite"></section>
-  <div class="toolbar">
-    <input type="search" id="search" placeholder="Rechercher un nom ou un mot-clé…" aria-label="Rechercher">
+<!-- Détail d'un article -->
+<dialog id="dlgItem" aria-label="Détail de l'article"><div id="itemBody"></div></dialog>
+
+<!-- Annonce Vinted -->
+<dialog id="dlgVinted">
+  <div class="dhead"><h2>Annonce Vinted</h2><button id="btnVtClose">Fermer</button></div>
+  <div class="vt">
+    <div class="vtf"><div class="vth"><span>Titre</span><button data-copy="vtTitle">Copier</button></div><input id="vtTitle" maxlength="100"></div>
+    <div class="vtf"><div class="vth"><span>Description</span><button data-copy="vtDesc">Copier</button></div><textarea id="vtDesc" rows="9"></textarea></div>
+    <div class="vtrow">
+      <div class="vtf"><div class="vth"><span>Prix (€)</span><button data-copy="vtPrice">Copier</button></div><input id="vtPrice" inputmode="decimal"></div>
+      <div class="vtf"><div class="vth"><span>État à choisir</span></div><input id="vtCond" readonly></div>
+    </div>
+    <p class="hint">Catégorie Vinted : Divertissement › Jeux et puzzles › Cartes à collectionner. Ajoute tes photos (recto et verso) dans l'appli. Tu peux modifier les textes avant de copier.</p>
+    <a class="primary vtgo" href="https://www.vinted.fr/items/new" target="_blank" rel="noopener noreferrer">Ouvrir Vinted pour vendre ↗</a>
+  </div>
+</dialog>
+
+<!-- Filtres et tri -->
+<dialog id="dlgFilters">
+  <div class="dhead"><h2>Filtres et tri</h2><button id="btnFClose">OK</button></div>
+  <div class="fgrid">
+    <label class="field full">Trier par
+      <select id="fSort">
+        <option value="recent">Ajouts récents</option>
+        <option value="prix-desc">Prix espéré, du plus cher</option>
+        <option value="prix-asc">Prix espéré, du moins cher</option>
+        <option value="gain-desc">Plus-value, de la plus forte</option>
+        <option value="date-desc">Date d'achat, récente d'abord</option>
+        <option value="nom">Nom, de A à Z</option>
+      </select>
+    </label>
     <select id="fStatut" aria-label="Statut"></select>
     <select id="fLang" aria-label="Langue"></select>
     <select id="fExt" aria-label="Extension"></select>
@@ -296,59 +641,53 @@
     <select id="fEtat" aria-label="État" hidden></select>
     <select id="fRar" aria-label="Rareté" hidden></select>
     <select id="fFin" aria-label="Finition" hidden></select>
-    <select id="fSort" aria-label="Trier">
-      <option value="recent">Ajouts récents</option>
-      <option value="prix-desc">Prix espéré, du plus cher</option>
-      <option value="prix-asc">Prix espéré, du moins cher</option>
-      <option value="gain-desc">Plus-value, de la plus forte</option>
-      <option value="date-desc">Date d'achat, récente d'abord</option>
-      <option value="nom">Nom, de A à Z</option>
-    </select>
-    <div class="filt2">
-      <input type="number" id="fMin" placeholder="Prix espéré min" aria-label="Prix espéré minimum (€)" min="0" step="1" inputmode="decimal">
-      <input type="number" id="fMax" placeholder="Prix espéré max" aria-label="Prix espéré maximum (€)" min="0" step="1" inputmode="decimal">
-      <label class="chk"><input type="checkbox" id="fNoPrice"> Sans prix espéré</label>
-    </div>
+    <input type="number" id="fMin" placeholder="Prix min (€)" aria-label="Prix espéré minimum (€)" min="0" step="1" inputmode="decimal">
+    <input type="number" id="fMax" placeholder="Prix max (€)" aria-label="Prix espéré maximum (€)" min="0" step="1" inputmode="decimal">
+    <label class="chk full"><input type="checkbox" id="fNoPrice"> Seulement sans prix espéré</label>
   </div>
-  <div class="count" id="count"></div>
-  <div class="selbar" id="selBar" hidden>
-    <span id="selCount" aria-live="polite"></span>
-    <button class="primary" id="btnSelMove">Déplacer vers…</button>
-    <button id="btnSelNone">Tout désélectionner</button>
-  </div>
-  <div id="list"></div>
-  <button class="more" id="btnMore" hidden>Afficher plus</button>
-</main>
+  <div class="actions"><button id="btnFReset">Réinitialiser</button><button class="primary" id="btnFApply">Voir les résultats</button></div>
+</dialog>
 
 <!-- Fiche article -->
 <dialog id="dlg">
   <div class="dhead"><h2 id="dlgTitle">Ajouter une carte</h2></div>
   <form id="form" class="item-form" novalidate>
     <div class="warnbox" id="dupWarn" hidden></div>
+    <div class="misswarn" id="missWarn" hidden></div>
+    <label class="full">Nom / carte <input name="nom" required placeholder="ex. Dracaufeu niv 76" autocomplete="off"></label>
     <label class="full">Collection <select name="colId"></select></label>
     <label>Catégorie <select name="cat"></select></label>
-    <label>Statut <select name="statut"></select></label>
-    <label class="full">Nom / carte <input name="nom" required placeholder="ex. Dracaufeu niv 76" autocomplete="off"></label>
     <label>Quantité <input name="qte" type="number" inputmode="numeric" step="1" min="1" value="1"></label>
-    <label>Extension <input name="ext" placeholder="ex. Évolutions à Paldea" autocomplete="off"></label>
+    <label>Extension <input name="ext" list="extList" placeholder="Tape pour chercher…" autocomplete="off"><datalist id="extList"></datalist></label>
     <label>Langue <select name="lang"></select></label>
+    <div class="pair" id="pairNum">
+      <label>Numéro <input name="numero" placeholder="ex. 013" autocomplete="off"></label>
+      <label>Nombre de cartes de l'extension <input name="total" inputmode="numeric" placeholder="ex. 192" autocomplete="off"></label>
+    </div>
     <label id="lblEtat">État <select name="etat"></select></label>
     <label id="lblSous" hidden>Sous-type <select name="sousType"></select></label>
+    <label>Statut <select name="statut"></select></label>
     <div class="pair" id="pairRar">
       <label>Rareté <select name="rarete"></select></label>
       <label>Finition <select name="finition"></select></label>
       <p class="hint" id="finHint" aria-live="polite" hidden></p>
     </div>
-    <label>Prix d'achat (€ / unité) <input name="achat" type="number" inputmode="decimal" step="0.01" min="0"></label>
-    <label>Prix espéré (€ / unité) <input name="espere" type="number" inputmode="decimal" step="0.01" min="0"></label>
-    <label>Date d'achat <input name="date" type="date"></label>
-    <label>Prix de vente (€ / unité) <input name="vendu" type="number" inputmode="decimal" step="0.01" min="0"></label>
-    <label>Date de vente <input name="dateVente" type="date"></label>
-    <label>Frais de vente totaux (€) <input name="fraisVente" type="number" inputmode="decimal" step="0.01" min="0"></label>
-    <label class="full">Lien Cardmarket (colle ici l'adresse de la fiche si tu veux le lien exact) <input name="urlCm" type="url" placeholder="https://www.cardmarket.com/fr/Pokemon/Products/Singles/..."></label>
-    <label class="full">Lien eBay (optionnel) <input name="urlEb" type="url" placeholder="https://www.ebay.fr/..."></label>
-    <label class="full">Mots-clés de recherche <input name="mots" placeholder="ex. Dracaufeu 76" autocomplete="off"></label>
-    <input type="hidden" name="img"><input type="hidden" name="cardId">
+    <div class="fsec">Prix</div>
+    <label>Prix d'achat (€ / u) <input name="achat" type="number" inputmode="decimal" step="0.01" min="0"></label>
+    <label>Prix espéré (€ / u) <input name="espere" type="number" inputmode="decimal" step="0.01" min="0"></label>
+    <label class="full">Date d'achat <input name="date" type="date"></label>
+    <details class="adv">
+      <summary>Vente, liens et mots-clés</summary>
+      <div class="item-form-sub">
+        <label>Prix de vente (€ / u) <input name="vendu" type="number" inputmode="decimal" step="0.01" min="0"></label>
+        <label>Date de vente <input name="dateVente" type="date"></label>
+        <label class="full">Lien Cardmarket <input name="urlCm" type="url" inputmode="url" placeholder="https://www.cardmarket.com/fr/Pokemon/Products/Singles/..."></label>
+        <p class="full cmstat" id="cmStat" hidden></p>
+        <label class="full">Lien eBay <input name="urlEb" type="url" placeholder="https://www.ebay.fr/..."></label>
+        <label class="full">Mots-clés de recherche <input name="mots" placeholder="ex. Dracaufeu 76" autocomplete="off"></label>
+      </div>
+    </details>
+    <input type="hidden" name="img"><input type="hidden" name="cardId"><input type="hidden" name="fraisVente">
     <div class="actions">
       <button type="button" id="btnCancel">Annuler</button>
       <button class="primary" type="submit" id="btnSave">Enregistrer</button>
@@ -363,9 +702,6 @@
     <label>Prix de vente (€ / unité) <input name="prix" type="number" inputmode="decimal" step="0.01" min="0" required></label>
     <label>Date de vente <input name="date" type="date"></label>
     <label>Plateforme <select name="plat"></select></label>
-    <label>Frais de port à ta charge (€) <input name="port" type="number" inputmode="decimal" step="0.01" min="0"></label>
-    <label class="full">Frais de vente totaux (€) — calculés, modifiables <input name="frais" type="number" inputmode="decimal" step="0.01" min="0"></label>
-    <p class="hint full" id="sellCalc" style="grid-column:1/-1;margin:0"></p>
     <div class="actions">
       <button type="button" id="btnSellCancel">Annuler</button>
       <button class="primary" type="submit">Marquer vendu</button>
@@ -452,6 +788,12 @@
 <!-- Réglages -->
 <dialog id="dlgSettings">
   <div class="dhead"><h2>Réglages</h2><button id="btnSettingsClose">Fermer</button></div>
+  <h3>Apparence</h3>
+  <select id="setTheme" aria-label="Thème" style="width:100%">
+    <option value="">Automatique (comme le téléphone)</option>
+    <option value="light">Clair</option>
+    <option value="dark">Sombre</option>
+  </select>
   <h3>Scanner</h3>
   <div class="bar">
     <label class="hint" for="setLang" style="margin:0">Langue par défaut des cartes scannées</label>
@@ -467,7 +809,7 @@
   <h3>Sauvegarde</h3>
   <p class="hint" id="backupInfo"></p>
   <h3>Plateformes de vente</h3>
-  <p class="hint">Commission en % du prix de vente et frais fixes par vente. Vérifie les tarifs actuels de chaque plateforme.</p>
+  <p class="hint">Proposées quand tu marques un article vendu.</p>
   <div id="platBody"></div>
   <h3>Listes</h3>
   <p class="hint">Valeurs proposées dans les menus. Renommer une valeur la change sur tous les articles.</p>
@@ -482,37 +824,6 @@
   <div class="add-row"><input id="addCol" placeholder="Nouvelle collection…" aria-label="Nom de la nouvelle collection"><button id="btnAddCol">Ajouter</button></div>
 </dialog>
 
-<!-- Évolution de la valeur -->
-<dialog id="dlgChart">
-  <div class="dhead"><h2 id="chartTitle">Évolution de la collection</h2><button id="btnChartClose">Fermer</button></div>
-  <p class="hint">Un point par jour d'utilisation : valeur espérée du stock et montant investi.</p>
-  <div id="chart"></div>
-</dialog>
-
-<!-- Estimation des prix : liens filtrés sur l'état et la langue, prix saisi à la main -->
-<dialog id="dlgEstim">
-  <div class="dhead"><h2>Estimer les prix</h2><button id="btnEstimClose">Fermer</button></div>
-  <p class="hint">Articles en stock avec un lien Cardmarket ou eBay. Les liens ouvrent les offres Cardmarket et les ventes eBay terminées, filtrées sur la langue et l'état de l'article. Tape le prix unitaire constaté : il remplace le prix espéré.</p>
-  <label class="chk"><input type="checkbox" id="estOnlyOld"> Seulement les prix non estimés depuis 30 jours</label>
-  <div id="estList"></div>
-</dialog>
-
-<!-- Export pour vente Cardmarket via TCG PowerTools : filtres, vérification des infos, choix manuel -->
-<dialog id="dlgPt">
-  <div class="dhead"><h2>Vendre sur Cardmarket</h2><button id="btnPtClose">Fermer</button></div>
-  <p class="hint">Cartes non vendues. Infos exigées par PowerTools : Cardmarket ID ou nom + extension + numéro, quantité, langue, état et prix de vente (prix espéré). Les cartes incomplètes ne sont pas exportées.</p>
-  <div class="ptf">
-    <label>Collection <select id="ptCol"></select></label>
-    <label>Extension <select id="ptExt"></select></label>
-    <label>Langue <select id="ptLang"></select></label>
-    <label>État <select id="ptEtat"></select></label>
-    <label>Prix min (€) <input id="ptMin" type="number" min="0" step="0.01" inputmode="decimal"></label>
-  </div>
-  <div id="ptErr"></div>
-  <div class="bar"><button id="ptAll">Tout cocher</button><button id="ptNone">Tout décocher</button><button class="primary" id="ptGo">Exporter</button></div>
-  <div id="ptList"></div>
-</dialog>
-
 <!-- Question / confirmation -->
 <dialog id="dlgAsk">
   <form id="askForm">
@@ -524,7 +835,7 @@
   </form>
 </dialog>
 
-<div id="toasts" aria-live="polite"></div>
+<div id="toasts" popover="manual" aria-live="polite"></div>
 
 <script>
 'use strict';
@@ -743,16 +1054,28 @@ const firstOfType = type => { const s = lists.statuts.find(x => x.type === type)
 const qty = it => Math.max(1, Math.round(num(it.qte)) || 1);
 const hasEspere = it => it.espere !== '' && it.espere != null;
 // Prix unitaires × quantité ; les frais de vente sont un montant total pour la ligne
-const gain = it => isSold(it) ? (num(it.vendu) - num(it.achat)) * qty(it) - num(it.fraisVente)
+const gain = it => isSold(it) ? (num(it.vendu) - num(it.achat)) * qty(it)   // frais de vente non comptés (déduits à part par l'utilisateur)
                   : (hasEspere(it) ? (num(it.espere) - num(it.achat)) * qty(it) : 0);
 // N'accepte que les liens https:// (évite javascript:, data:, http:…)
 const safeUrl = u => { const t = String(u ?? '').trim(); return /^https:\/\/[^\s"'<>]+$/i.test(t) ? t : ''; };
 const safeImg = u => { const t = String(u ?? '').trim(); return safeUrl(t) || (/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+\/=]+$/i.test(t) ? t : ''); };
 const sanitizeItem = it => ({ ...it, urlCm: safeUrl(it.urlCm), urlEb: safeUrl(it.urlEb), img: safeImg(it.img) });
 
+// Numéro de la carte : champ dédié, sinon « … n° 13 » à la fin du nom, sinon fin de l'identifiant de carte
+const numOf = it => String(it.numero || (String(it.nom || '').match(/n°\s*(\S+)\s*$/) || [])[1] || (String(it.cardId || '').match(/-([^-]+)$/) || [])[1] || '').trim();
 const termOf = it => (it.mots || it.nom || '').trim();
 const cmSearch = it => 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(termOf(it));
-const ebaySearch = it => 'https://www.ebay.fr/sch/i.html?_nkw=pokemon+' + encodeURIComponent(termOf(it)) + '&LH_Sold=1&LH_Complete=1';
+// Carte : « Nom 013/192 fr » (numéro complété de zéros sur la longueur du total) ; autre article : mots-clés ou nom
+function ebayCardTerm(it) {
+  if (!/carte/i.test(it.cat || '')) return '';
+  const m = String(it.nom || '').match(/^(.*?)\s*·\s*(.*?)\s*n°\s*(\S+)\s*$/);
+  const nom = (m ? m[1] : it.nom || '').trim();
+  let n = numOf(it);
+  const tot = it.total || (setTotals && setTotals.get(norm(it.ext))) || '';
+  if (n && !n.includes('/') && tot) n = /^\d+$/.test(n) ? n.padStart(String(tot).length, '0') + '/' + tot : n + '/' + tot;
+  return [nom, n, String(it.lang || '').toLowerCase()].filter(Boolean).join(' ');
+}
+const ebaySearch = it => { const c = ebayCardTerm(it); return 'https://www.ebay.fr/sch/i.html?_nkw=' + (c ? encodeURIComponent(c) : 'pokemon+' + encodeURIComponent(termOf(it))) + '&LH_Sold=1&LH_Complete=1'; };
 
 function toast(msg, kind = '', action = null, ms = 4500) {
   const el = document.createElement('div');
@@ -764,7 +1087,10 @@ function toast(msg, kind = '', action = null, ms = 4500) {
     b.onclick = () => { action.run(); el.remove(); };
     el.appendChild(b);
   }
-  $('toasts').appendChild(el);
+  const box = $('toasts');
+  box.appendChild(el);
+  // Une fiche ouverte (dialog modal) passe au-dessus de tout : on remet les messages au premier plan
+  try { if (box.showPopover) { if (box.matches(':popover-open')) box.hidePopover(); box.showPopover(); } } catch {}
   setTimeout(() => el.remove(), ms);
 }
 // Remplace confirm() / prompt() : vraie boîte de dialogue, accessible au clavier et aux lecteurs d'écran.
@@ -828,6 +1154,7 @@ function loadLib(globalName) {
    ===================================================================== */
 const PAGE = 60;
 let shown = PAGE;
+let view = 'col', sellTab = 'pt';   // vue affichée et onglet de l'espace vente
 
 // Calcul commun aux totaux de l'écran et à la feuille Synthèse de l'export
 function computeTotals(list = items) {
@@ -836,7 +1163,7 @@ function computeTotals(list = items) {
     const q = qty(it), achat = num(it.achat) * q;
     t.invTotal += achat;
     if (isStock(it)) { t.nStock += q; t.invStock += achat; t.valeur += num(it.espere) * q; }
-    else if (isSold(it)) { t.encaisse += num(it.vendu) * q; t.fraisVente += num(it.fraisVente); t.benef += gain(it); }
+    else if (isSold(it)) { t.encaisse += num(it.vendu) * q; t.benef += gain(it); }
     else t.frais += achat;
   }
   t.benef -= t.frais;
@@ -850,7 +1177,7 @@ function tabItems() { const t = activeTab(), l = scopeItems(); return t ? l.filt
 function renderTabs() {
   const l = scopeItems(), t = activeTab();
   $('tabs').innerHTML = [['', 'Tout', l.length], ...lists.cats.map(c => [c, c, l.filter(it => it.cat === c).length])]
-    .map(([v, label, n]) => `<button data-tab="${esc(v)}" aria-pressed="${v === t}">${esc(label)} (${n})</button>`).join('');
+    .map(([v, label, n]) => `<button data-tab="${esc(v)}" aria-pressed="${v === t}">${esc(label)} <small>${n}</small></button>`).join('');
 }
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-tab]'); if (!b) return;
@@ -859,10 +1186,14 @@ $('tabs').addEventListener('click', e => {
 function renderTotals() {
   const t = computeTotals(tabItems());
   const cls = v => v > 0 ? 'pos' : (v < 0 ? 'neg' : '');
+  const sg = v => (v > 0 ? '+' : '') + eur(v);
   $('totals').innerHTML = [
     ['En stock', t.nStock, ''], ['Investi en stock', eur(t.invStock), ''], ['Valeur espérée', eur(t.valeur), ''],
-    ['Plus-value espérée', eur(t.pv), cls(t.pv)], ['Encaissé (net de frais)', eur(t.encaisseNet), ''], ['Bénéfice net', eur(t.benef), cls(t.benef)],
+    ['Plus-value espérée', sg(t.pv), cls(t.pv)], ['Encaissé', eur(t.encaisseNet), ''], ['Bénéfice', sg(t.benef), cls(t.benef)],
   ].map(([l, v, c]) => `<div class="tot"><small>${l}</small><b class="${c}">${v}</b></div>`).join('');
+  const tab = activeTab();
+  $('hero').innerHTML = `<small>Valeur espérée${tab ? ' · ' + esc(tab) : ''}</small><div class="big">${eur(t.valeur)}</div>
+    <div class="row"><span class="up">${sg(t.pv)}</span><span><b>${t.nStock}</b> en stock</span><span>Investi <b>${eur(t.invStock)}</b></span>${t.encaisseNet ? `<span>Encaissé <b>${eur(t.encaisseNet)}</b></span>` : ''}</div>`;
 }
 // Historique : un relevé par collection et par jour (valeur espérée et investi en stock).
 // Un relevé ne compte que les articles rangés directement dans la collection ; le graphique additionne les sous-collections.
@@ -929,69 +1260,65 @@ function visibleItems() {
   }[sort];
   return list.sort(cmp);
 }
+const initial = s => (String(s || '?').trim().match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase();
+const artHtml = (it, cls = 'ph') => { const img = safeImg(it.img); return img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="${cls}">${esc(initial(it.nom))}</span>`; };
+const subOf = it => [it.ext || it.sousType || it.cat, it.lang, it.etat].filter(Boolean).join(' · ');
+// Tuile d'un article (grille ou ligne) : toucher ouvre la fiche, ou coche en mode sélection
 function itemHtml(it) {
-  const sold = isSold(it), frais = isFrais(it), g = gain(it), q = qty(it), img = safeImg(it.img);
-  const qx = q > 1 ? `${q} × ` : '';
-  const multi = collections.length > 1;
-  // Pastille de collection : seulement si l'article n'est pas rangé directement dans la collection affichée
-  const colPill = multi && it.colId !== prefs.activeCol ? `<span class="pill col">📁 ${esc(colPath(it.colId, prefs.activeCol))}</span>` : '';
-  const links = frais ? '' : `
-      <a href="${esc((/prices\.pokemontcg\.io/i.test(it.urlCm || '') ? '' : safeUrl(it.urlCm)) || cmSearch(it))}" target="_blank" rel="noopener noreferrer">Cardmarket ↗</a>
-      <a href="${esc(safeUrl(it.urlEb) || ebaySearch(it))}" target="_blank" rel="noopener noreferrer">eBay ventes ↗</a>`;
-  return `
-  <article class="item ${sold ? 'sold' : ''}">
-    ${img ? `<img class="thumb" src="${esc(img)}" alt="" loading="lazy">` : '<span class="nothumb"></span>'}
-    <div>
-      <div class="name">${esc(it.nom)}</div>
-      <div class="meta">
-        ${colPill}${q > 1 ? `<span class="pill">×${q}</span>` : ''}<span class="pill">${esc(it.cat)}</span>${it.sousType ? `<span class="pill">${esc(it.sousType)}</span>` : ''}<span class="pill st">${esc(statut(it))}</span>${it.ext ? `<span class="pill">${esc(it.ext)}</span>` : ''}${it.lang ? `<span class="pill">${esc(it.lang)}</span>` : ''}${it.etat ? `<span class="pill">${esc(it.etat)}</span>` : ''}${it.rarete ? `<span class="pill rar">${esc(it.rarete)}</span>` : ''}${it.finition ? `<span class="pill fin">${esc(it.finition)}</span>` : ''}
-        ${it.date ? `<br>Acheté le ${toFr(it.date)}` : ''}${sold && it.dateVente ? ` · vendu le ${toFr(it.dateVente)}` : ''}${sold && it.plateforme ? ` (${esc(it.plateforme)})` : ''}
-      </div>
-    </div>
-    <div class="prices">
-      <div>Acheté ${qx}${eur(it.achat)}</div>
-      ${hasEspere(it) && !sold ? `<div class="sub">Espéré ${qx}${eur(it.espere)}</div>` : ''}
-      ${sold && hasVendu(it) ? `<div>Vendu ${qx}${eur(it.vendu)}</div>` : ''}
-      ${sold && num(it.fraisVente) ? `<div class="sub">Frais −${eur(it.fraisVente)}</div>` : ''}
-      ${!frais ? `<div class="gain ${g >= 0 ? 'pos' : 'neg'}">${g >= 0 ? '+' : ''}${eur(g)}</div>` : ''}
-    </div>
-    <div class="links">${links}
-      <button data-act="sell" data-id="${it.id}">${sold ? 'Annuler la vente' : 'Marquer vendu'}</button>
-      <button data-act="edit" data-id="${it.id}">Modifier</button>
-      ${multi ? `<button data-act="move" data-id="${esc(it.id)}">Déplacer</button>` : ''}
-      <button data-act="del" data-id="${it.id}" class="danger">Supprimer</button>
-      ${multi ? `<label class="chk"><input type="checkbox" data-sel="${esc(it.id)}" ${selected.has(it.id) ? 'checked' : ''}> Sélectionner</label>` : ''}
-    </div>
-  </article>`;
+  const sold = isSold(it), frais = isFrais(it), g = gain(it), q = qty(it);
+  const unit = sold && hasVendu(it) ? num(it.vendu) : (hasEspere(it) ? num(it.espere) : (frais ? num(it.achat) : null));
+  const sel = selecting && selected.has(it.id);
+  const showG = !frais && (sold || (hasEspere(it) && (it.achat !== '' && it.achat != null)));
+  return `<button type="button" class="tile${sold ? ' sold' : ''}${sel ? ' sel' : ''}" data-open="${esc(it.id)}"${selecting ? ` aria-pressed="${sel}"` : ''}>
+    <span class="art">${artHtml(it)}${q > 1 ? `<span class="qb">×${q}</span>` : ''}${sold ? '<span class="sb">Vendu</span>' : ''}</span>
+    ${selecting ? `<span class="ck">${sel ? '✓' : ''}</span>` : ''}
+    <span class="body"><span class="nm">${esc(it.nom)}</span><span class="sub">${esc(subOf(it))}</span>
+      <span class="pr"><b>${unit == null ? '—' : eur(unit)}</b>${showG ? `<small class="${g >= 0 ? 'pos' : 'neg'}">${g >= 0 ? '+' : ''}${eur(g)}</small>` : ''}</span></span>
+  </button>`;
 }
-// Sélection multiple (pour déplacer plusieurs articles d'un coup)
+// Sélection multiple (déplacer plusieurs articles d'un coup)
 const selected = new Set();
-function renderSelBar() {
-  $('selBar').hidden = !selected.size;
-  $('selCount').textContent = `${selected.size} article${selected.size > 1 ? 's' : ''} sélectionné${selected.size > 1 ? 's' : ''}`;
+let selecting = false;
+function setSelecting(on) {
+  selecting = on; if (!on) selected.clear();
+  $('btnSelMode').setAttribute('aria-pressed', on); renderList();
 }
+function renderSelBar() {
+  $('selBar').hidden = !selecting;
+  $('btnAddFab').hidden = selecting;
+  $('selCount').textContent = selected.size ? `${selected.size} sélectionné${selected.size > 1 ? 's' : ''}` : 'Touche les articles';
+  $('btnSelMove').disabled = !selected.size || collections.length < 2;
+}
+const layout = () => prefs.layout || (items.filter(it => safeImg(it.img)).length * 2 >= items.length ? 'grid' : 'rows');
+const activeFilters = () => FILTER_IDS.filter(id => $(id).value !== '').length + ($('fNoPrice').checked ? 1 : 0);
 function renderList() {
   const list = visibleItems(), base = tabItems();
-  const filtered = list.length !== base.length;
+  const nf = activeFilters(), filtered = list.length !== base.length || nf;
   const vis = new Set(list.map(it => it.id));
   for (const id of [...selected]) if (!vis.has(id)) selected.delete(id);
   renderSelBar();
-  $('count').textContent = base.length ? `${list.length} article${list.length > 1 ? 's' : ''}${filtered ? ' sur ' + base.length : ''}` : '';
+  const lay = layout();
+  $('list').className = lay;
+  $('btnLayout').innerHTML = `<svg class="i"><use href="#i-${lay === 'grid' ? 'list' : 'grid'}"/></svg>`;
+  $('btnLayout').setAttribute('aria-label', lay === 'grid' ? 'Afficher en liste' : 'Afficher en grille');
+  $('fBadge').hidden = !nf; $('fBadge').textContent = nf;
+  $('btnClearF').hidden = !filtered;
+  $('count').textContent = base.length ? `${list.length} article${list.length > 1 ? 's' : ''}${list.length !== base.length ? ' sur ' + base.length : ''}` : '';
   if (!items.length) {
-    $('list').innerHTML = '<div class="empty">Ta collection est vide. Ajoute une carte, scanne-la, ou importe ton fichier Excel depuis le menu Fichier.</div>';
+    $('list').innerHTML = '<div class="empty" style="grid-column:1/-1">Ta collection est vide.<br>Scanne une carte avec le bouton du milieu, ajoute-la avec « + », ou importe ton fichier Excel depuis « Plus ».</div>';
   } else if (!base.length && scopeItems().length) {
-    $('list').innerHTML = `<div class="empty">Aucun article dans l'onglet « ${esc(activeTab())} ».</div>`;
+    $('list').innerHTML = `<div class="empty" style="grid-column:1/-1">Aucun article dans « ${esc(activeTab())} ».</div>`;
   } else if (!base.length) {
-    $('list').innerHTML = `<div class="empty">La collection « ${esc(colPath(prefs.activeCol))} » est vide. Ajoute une carte, ou déplace des articles depuis une autre collection.</div>`;
+    $('list').innerHTML = `<div class="empty" style="grid-column:1/-1">La collection « ${esc(colPath(prefs.activeCol))} » est vide.</div>`;
   } else if (!list.length) {
-    $('list').innerHTML = '<div class="empty">Aucun article ne correspond à ces filtres.<br><br><button id="btnClearFilters">Effacer les filtres</button></div>';
+    $('list').innerHTML = '<div class="empty" style="grid-column:1/-1">Aucun article ne correspond.<br><br><button id="btnClearFilters">Effacer les filtres</button></div>';
   } else {
     $('list').innerHTML = list.slice(0, shown).map(itemHtml).join('');
   }
   $('btnMore').hidden = list.length <= shown;
   if ($('btnMore').hidden === false) $('btnMore').textContent = `Afficher plus (${list.length - shown} restants)`;
 }
-function refresh() { renderCols(); renderTabs(); renderFilters(); renderTotals(); renderList(); recordHistory(); save(); }
+function refresh() { renderCols(); renderTabs(); renderFilters(); renderTotals(); renderList(); recordHistory(); if (view !== 'col') renderView(); save(); }
 
 // --- Collections : menu en arborescence de l'en-tête et fil d'Ariane ---
 function ancestors(id) { const out = []; for (let c = colById(id), n = 0; c && n < 60; c = colById(c.parentId), n++) out.unshift(c); return out; }
@@ -1000,7 +1327,7 @@ function renderCols() {
   const act = prefs.activeCol, counts = colCounts(), chain = ancestors(act);
   // Les branches qui mènent à la collection affichée sont toujours dépliées
   const open = new Set([...(prefs.colOpen || []), ...chain.slice(0, -1).map(c => c.id)]);
-  $('btnCol').textContent = '📁 ' + (act ? colPath(act) : 'Toutes les collections') + ' ▾';
+  $('btnCol').textContent = (act ? colPath(act) : 'Toutes les collections') + ' ▾';
   const rows = [];
   const walk = (parent, lvl) => colChildren(parent).forEach(c => {
     const kids = colChildren(c.id).length > 0, isOpen = open.has(c.id);
@@ -1146,19 +1473,24 @@ async function moveItems(list) {
   selected.clear(); refresh();
   toast(`${moved.length} article${moved.length > 1 ? 's' : ''} déplacé${moved.length > 1 ? 's' : ''} vers « ${colPath(dest)} ».`, '', { label: 'Annuler', run: undo }, 8000);
 }
-$('list').addEventListener('change', e => {
-  const cb = e.target.closest('input[data-sel]'); if (!cb) return;
-  if (cb.checked) selected.add(cb.dataset.sel); else selected.delete(cb.dataset.sel);
-  renderSelBar();
-});
+$('btnSelMode').onclick = () => setSelecting(!selecting);
 $('btnSelMove').onclick = () => moveItems(items.filter(it => selected.has(it.id)));
-$('btnSelNone').onclick = () => { selected.clear(); renderList(); };
+$('btnSelNone').onclick = () => setSelecting(false);
+$('btnSelAll').onclick = () => { const l = visibleItems(); const all = l.every(it => selected.has(it.id)); l.forEach(it => all ? selected.delete(it.id) : selected.add(it.id)); renderList(); };
+$('btnLayout').onclick = () => { prefs.layout = layout() === 'grid' ? 'rows' : 'grid'; renderList(); save(); };
 
 const onFilter = () => { shown = PAGE; renderList(); };
 $('search').addEventListener('input', debounce(onFilter, 150));
 ['fMin', 'fMax'].forEach(id => $(id).addEventListener('input', debounce(onFilter, 250)));
 ['fStatut', 'fLang', 'fExt', 'fSous', 'fEtat', 'fRar', 'fFin', 'fSort', 'fNoPrice'].forEach(id => $(id).addEventListener('change', onFilter));
 $('btnMore').onclick = () => { shown += PAGE; renderList(); };
+const clearFilters = () => { $('search').value = ''; FILTER_IDS.forEach(id => { $(id).value = ''; }); $('fNoPrice').checked = false; onFilter(); };
+$('btnClearF').onclick = clearFilters;
+$('btnFilters').onclick = () => { $('btnFApply').textContent = `Voir ${visibleItems().length} résultat(s)`; $('dlgFilters').showModal(); };
+$('dlgFilters').addEventListener('change', () => { $('btnFApply').textContent = `Voir ${visibleItems().length} résultat(s)`; });
+$('dlgFilters').addEventListener('input', debounce(() => { $('btnFApply').textContent = `Voir ${visibleItems().length} résultat(s)`; }, 200));
+$('btnFApply').onclick = $('btnFClose').onclick = () => $('dlgFilters').close();
+$('btnFReset').onclick = () => { FILTER_IDS.forEach(id => { $(id).value = ''; }); $('fNoPrice').checked = false; $('fSort').value = 'recent'; onFilter(); $('btnFApply').textContent = `Voir ${visibleItems().length} résultat(s)`; };
 
 /* =====================================================================
    4. Fiche article (ajout / modification)
@@ -1199,7 +1531,7 @@ $('form').elements.finition.addEventListener('change', e => {
 // Un champ masqué garde sa valeur (rien n'est effacé sur un article existant).
 function syncCatFields(cur) {
   const f = $('form'), cat = f.elements.cat.value, cards = !cat || isCards(cat);
-  $('lblEtat').hidden = $('pairRar').hidden = !cards; $('lblSous').hidden = cards;
+  $('lblEtat').hidden = $('pairRar').hidden = $('pairNum').hidden = !cards; $('lblSous').hidden = cards;
   fillSelect(f.elements.sousType, cards ? [] : sousList(cat), cur);
 }
 $('form').elements.cat.addEventListener('change', () => syncCatFields(''));
@@ -1225,7 +1557,9 @@ function openForm(it = null, preset = null) {
   $('finHint').textContent = fins.length > 1
     ? `Cette carte existe en : ${fins.join(', ')}. Choisis la finition de ton exemplaire.` + (formPrix && Object.keys(formPrix).some(k => k) ? ' Le prix espéré suit la finition choisie.' : '')
     : '';
-  for (const k of ['nom', 'achat', 'espere', 'date', 'vendu', 'dateVente', 'fraisVente', 'ext', 'urlCm', 'urlEb', 'mots', 'img', 'cardId']) f.elements[k].value = src[k] ?? '';
+  for (const k of ['nom', 'achat', 'espere', 'date', 'vendu', 'dateVente', 'fraisVente', 'ext', 'urlCm', 'urlEb', 'mots', 'img', 'cardId', 'total', 'numero']) f.elements[k].value = src[k] ?? '';
+  if (!f.elements.numero.value) f.elements.numero.value = numOf(src);
+  if (!f.elements.total.value && f.elements.ext.value) syncTotal(false);
   f.elements.qte.value = qty(src);
   if (!it && !src.date) f.elements.date.value = today();
   const dup = !it && src.cardId ? items.filter(x => x.cardId === src.cardId).length : 0;
@@ -1234,7 +1568,7 @@ function openForm(it = null, preset = null) {
   $('dlg').showModal();
   if (!it) setTimeout(() => (src.nom ? f.elements.achat : f.elements.nom).focus(), 50);
 }
-$('btnAdd').onclick = () => { formFromScan = false; openForm(); };
+$('btnAdd').onclick = $('btnAddFab').onclick = () => { formFromScan = false; openForm(); };
 $('btnCancel').onclick = () => $('dlg').close();
 $('dlg').addEventListener('close', () => { if (formFromScan) { formFromScan = false; reopenScanner(false); } });
 $('form').onsubmit = e => {
@@ -1254,7 +1588,7 @@ $('form').onsubmit = e => {
     achat: n(f.elements.achat.value), espere: n(f.elements.espere.value), vendu: n(f.elements.vendu.value), date: f.elements.date.value,
     dateVente: f.elements.dateVente.value, fraisVente: n(f.elements.fraisVente.value),
     urlCm: safeUrl(f.elements.urlCm.value), urlEb: safeUrl(f.elements.urlEb.value), mots: f.elements.mots.value.trim(),
-    img: safeImg(f.elements.img.value), cardId: f.elements.cardId.value,
+    img: safeImg(f.elements.img.value), cardId: f.elements.cardId.value, total: f.elements.total.value.trim(), numero: f.elements.numero.value.trim(),
     colId: colById(f.elements.colId.value) ? f.elements.colId.value : targetCol(),
   };
   // Un prix de vente saisi sur un article « en stock » le passe en vendu
@@ -1264,6 +1598,7 @@ $('form').onsubmit = e => {
   // Statut qui n'est plus de type « vendu » : on efface les infos de vente pour rester cohérent
   if (stType(data.statut) !== 'vendu') { data.vendu = ''; data.dateVente = ''; data.fraisVente = ''; data.plateforme = ''; }
   else if (!data.dateVente) data.dateVente = today();
+  rememberExt(data);
   const wasScan = formFromScan;
   const old = editId && items.find(i => i.id === editId);
   if (old) {
@@ -1287,11 +1622,64 @@ $('form').onsubmit = e => {
    ===================================================================== */
 let sellId = null;
 $('list').addEventListener('click', e => {
-  if (e.target.id === 'btnClearFilters') {
-    $('search').value = ''; FILTER_IDS.forEach(id => { $(id).value = ''; }); $('fNoPrice').checked = false; onFilter(); return;
+  if (e.target.id === 'btnClearFilters') return clearFilters();
+  const t = e.target.closest('[data-open]'); if (!t) return;
+  if (selecting) {
+    const id = t.dataset.open; selected.has(id) ? selected.delete(id) : selected.add(id);
+    t.classList.toggle('sel', selected.has(id)); t.setAttribute('aria-pressed', selected.has(id));
+    t.querySelector('.ck').textContent = selected.has(id) ? '✓' : ''; renderSelBar(); return;
   }
+  openItem(t.dataset.open);
+});
+// Fiche détail d'un article
+let detailId = null;
+function openItem(id) {
+  const it = items.find(x => x.id === id); if (!it) return;
+  detailId = id;
+  const sold = isSold(it), frais = isFrais(it), g = gain(it), q = qty(it), qx = v => q > 1 ? `${eur(v)} /u · ${eur(num(v) * q)}` : eur(v);
+  const big = sold && hasVendu(it) ? ['Vendu', it.vendu] : hasEspere(it) ? ['Prix espéré', it.espere] : ['Prix d\'achat', it.achat];
+  const kv = [
+    ['Collection', colPath(it.colId)], ['Statut', statut(it)], ['Quantité', q > 1 ? q : ''],
+    ['Prix d\'achat', it.achat !== '' && it.achat != null ? qx(it.achat) : ''], ['Prix espéré', !sold && hasEspere(it) ? qx(it.espere) : ''],
+    ['Prix de vente', sold && hasVendu(it) ? qx(it.vendu) : ''],
+    [sold ? 'Bénéfice' : 'Plus-value espérée', !frais && (sold || hasEspere(it)) ? `<span class="${g >= 0 ? 'pos' : 'neg'}">${g >= 0 ? '+' : ''}${eur(g)}</span>` : ''],
+    ['Rareté', it.rarete], ['Finition', it.finition], ['Acheté le', it.date ? toFr(it.date) : ''],
+    ['Vendu le', sold && it.dateVente ? toFr(it.dateVente) + (it.plateforme ? ' · ' + esc(it.plateforme) : '') : ''], ['Prix estimé le', it.dateEstim ? toFr(it.dateEstim) : ''],
+  ].filter(([, v]) => v !== '' && v != null);
+  const raw = new Set(['Plus-value espérée', 'Bénéfice', 'Vendu le']);
+  $('itemBody').innerHTML = `
+    <div class="ihead">
+      <div class="iart">${artHtml(it)}</div>
+      <div>
+        <h2>${esc(it.nom)}</h2>
+        <div class="pills">${[it.cat, it.sousType, it.ext, it.lang, it.etat].filter(Boolean).map(v => `<span class="pill">${esc(v)}</span>`).join('')}<span class="pill st">${esc(statut(it))}</span></div>
+        <div class="ibig"><small>${big[0]}${q > 1 ? ' (unité)' : ''}</small>${eur(big[1])}</div>
+      </div>
+    </div>
+    <dl class="kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${raw.has(k) ? v : esc(v)}</dd>`).join('')}</dl>
+    ${frais ? '' : `<div class="ilinks">
+      <a href="${esc((/prices\.pokemontcg\.io/i.test(it.urlCm || '') ? '' : safeUrl(it.urlCm)) || cmSearch(it))}" target="_blank" rel="noopener noreferrer">Cardmarket ↗</a>
+      <a href="${esc(safeUrl(it.urlEb) || ebaySearch(it))}" target="_blank" rel="noopener noreferrer">eBay vendus ↗</a></div>`}
+    <div class="iacts">
+      <button class="primary" data-act="edit">Modifier</button>
+      <button data-act="sell">${sold ? 'Annuler la vente' : 'Marquer vendu'}</button>
+      ${!sold && !frais ? '<button data-act="vinted">Annonce Vinted</button>' : ''}
+      ${collections.length > 1 ? '<button data-act="move">Déplacer</button>' : ''}
+      <button data-act="del" class="danger">Supprimer</button>
+      <button data-act="close">Fermer</button>
+    </div>`;
+  $('dlgItem').showModal();
+}
+$('itemBody').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
-  const it = items.find(i => i.id === b.dataset.id); if (!it) return;
+  const it = items.find(x => x.id === detailId);
+  $('dlgItem').close();
+  if (it && b.dataset.act !== 'close') itemAction(b.dataset.act, it);
+});
+$('dlgItem').addEventListener('click', e => { if (e.target === $('dlgItem')) $('dlgItem').close(); });   // toucher le fond ferme
+function itemAction(act, it) {
+  const b = { dataset: { act } };
+  if (act === 'vinted') return openVinted(it);
   if (b.dataset.act === 'edit') { formFromScan = false; return openForm(it); }
   if (b.dataset.act === 'move') return moveItems([it]);
   if (b.dataset.act === 'del') {
@@ -1309,28 +1697,16 @@ $('list').addEventListener('click', e => {
     }
     sellId = it.id;
     $('sellTitle').textContent = `Vendre « ${it.nom} »` + (qty(it) > 1 ? ` (×${qty(it)})` : '');
-    const f = $('sellForm'); f.elements.prix.value = it.espere ?? ''; f.elements.date.value = today(); f.elements.port.value = '';
+    const f = $('sellForm'); f.elements.prix.value = it.espere ?? ''; f.elements.date.value = today();
     const pf = lists.plateformes;
-    f.elements.plat.innerHTML = '<option value="">— (aucuns frais)</option>' + pf.map((p, i) => `<option value="${i}">${esc(p.nom)}</option>`).join('');
+    f.elements.plat.innerHTML = '<option value="">—</option>' + pf.map((p, i) => `<option value="${i}">${esc(p.nom)}</option>`).join('');
     const lastIdx = pf.findIndex(p => p.nom === prefs.lastPlat);
     f.elements.plat.value = lastIdx >= 0 ? String(lastIdx) : '';
-    calcSellFees();
     $('dlgSell').showModal(); setTimeout(() => f.elements.prix.select(), 50);
   }
-});
+}
 const round2 = v => Math.round(v * 100) / 100;
 // Frais = commission % × prix total + frais fixes + port
-function calcSellFees() {
-  const f = $('sellForm'), it = items.find(i => i.id === sellId); if (!it) return;
-  const p = lists.plateformes[Number(f.elements.plat.value)];
-  const prix = num(String(f.elements.prix.value).replace(',', '.')) * qty(it), port = num(String(f.elements.port.value).replace(',', '.'));
-  const com = p ? prix * num(p.pct) / 100 + num(p.fixe) : 0;
-  f.elements.frais.value = (com + port) ? round2(com + port) : '';
-  const net = prix - com - port, g = net - num(it.achat) * qty(it);
-  $('sellCalc').textContent = `Net reçu : ${eur(net)} · bénéfice : ${g >= 0 ? '+' : ''}${eur(g)}`;
-}
-['prix', 'port'].forEach(k => $('sellForm').elements[k].addEventListener('input', calcSellFees));
-$('sellForm').elements.plat.addEventListener('change', calcSellFees);
 $('btnSellCancel').onclick = () => $('dlgSell').close();
 $('sellForm').onsubmit = e => {
   e.preventDefault();
@@ -1338,12 +1714,11 @@ $('sellForm').onsubmit = e => {
   const f = e.target, p = Number(String(f.elements.prix.value).replace(',', '.'));
   if (f.elements.prix.value === '' || isNaN(p)) { f.elements.prix.focus(); return; }
   const pf = lists.plateformes[Number(f.elements.plat.value)];
-  const frais = f.elements.frais.value === '' ? '' : Number(String(f.elements.frais.value).replace(',', '.')) || 0;
   it.vendu = p; it.dateVente = f.elements.date.value; it.statut = firstOfType('vendu') || it.statut;
-  it.fraisVente = frais; it.plateforme = pf ? pf.nom : '';
+  it.plateforme = pf ? pf.nom : '';
   if (pf) prefs.lastPlat = pf.nom;
   $('dlgSell').close(); refresh();
-  toast(`Vendue ${eur(p * qty(it))} (${gain(it) >= 0 ? '+' : ''}${eur(gain(it))} net).`);
+  toast(`Vendue ${eur(p * qty(it))} (${gain(it) >= 0 ? '+' : ''}${eur(gain(it))}).`);
 };
 
 /* =====================================================================
@@ -1377,10 +1752,8 @@ function renderLists() {
   $('platBody').innerHTML = lists.plateformes.map((p, i) => `
     <div class="list-row plat">
       <input data-pf="nom" data-i="${i}" value="${esc(p.nom)}" aria-label="Nom de la plateforme">
-      <input data-pf="pct" data-i="${i}" type="number" step="0.1" min="0" value="${esc(p.pct)}" aria-label="Commission en % pour ${esc(p.nom)}" title="Commission (%)">
-      <input data-pf="fixe" data-i="${i}" type="number" step="0.01" min="0" value="${esc(p.fixe)}" aria-label="Frais fixes en € pour ${esc(p.nom)}" title="Frais fixes (€)">
       <button data-pf-del="${i}" class="danger">Supprimer</button>
-    </div>`).join('') + `<p class="hint">Colonnes : nom · commission (%) · frais fixes (€)</p>
+    </div>`).join('') + `
     <div class="add-row"><input id="add-plat" placeholder="Nouvelle plateforme…" aria-label="Nouvelle plateforme"><button id="btnAddPlat">Ajouter</button></div>`;
   const lb = prefs.lastBackup ? `Dernière sauvegarde : ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')}` : 'Aucune sauvegarde pour le moment';
   $('backupInfo').textContent = `${lb} · ${prefs.addsSince || 0} ajout(s) depuis. Stockage : ${useIdb ? 'IndexedDB' : 'localStorage (secours)'}. Un rappel s'affiche tous les 30 jours ou tous les 20 ajouts.`;
@@ -1597,8 +1970,8 @@ function rowsForExport(list = items) {
 function summaryRows(list = items) {
   const t = computeTotals(list);
   return [['Indicateur', 'Valeur'], ['Articles en stock (quantité)', t.nStock], ['Investi en stock (€)', t.invStock],
-    ['Valeur espérée du stock (€)', t.valeur], ['Investi total (€)', t.invTotal], ['Encaissé brut (€)', t.encaisse],
-    ['Frais de vente (€)', t.fraisVente], ['Bénéfice net (€)', t.benef]];
+    ['Valeur espérée du stock (€)', t.valeur], ['Investi total (€)', t.invTotal], ['Encaissé (€)', t.encaisse],
+    ['Bénéfice (€)', t.benef]];
 }
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
@@ -1658,7 +2031,7 @@ function ptRow(it) {
   const id = (String(it.urlCm || '').match(/idProduct=(\d+)/) || [])[1] || '';
   const m = String(it.nom || '').match(/^(.*?)\s*·\s*(.*?)\s*n°\s*(\S+)\s*$/);
   const name = (m ? m[1] : it.nom || '').trim(), ext = (it.ext || (m ? m[2] : '')).trim();
-  const numero = m ? m[3] : ((String(it.cardId || '').match(/-([^-]+)$/) || [])[1] || '');
+  const numero = numOf(it);
   const lang = PT_LANG[String(it.lang || '').toUpperCase()], cond = PT_COND[String(it.etat || '').toLowerCase()];
   const miss = [];
   if (!id) { if (!name) miss.push('nom'); if (!ext) miss.push('extension'); if (!numero) miss.push('numéro'); }
@@ -1671,32 +2044,47 @@ function ptRow(it) {
   return { row: [id, qty(it), name, ext, numero, lang, cond, fin.includes('reverse') ? 'true' : 'false', fin.includes('1ère') ? 'true' : 'false', num_(it.espere)] };
 }
 const PT_HEAD = ['Cardmarket ID', 'Quantity', 'Name', 'Expansion', 'Collector Number', 'Language', 'Condition', 'Reverse Holo', 'First Edition', 'Price'];
-const ptBase = () => items.filter(it => !isSold(it) && !isFrais(it) && /carte/i.test(it.cat || ''));
+// Collection choisie dans l'espace vente (sous-collections comprises) ; '' = toutes
+const sellScope = () => prefs.sellCol && colById(prefs.sellCol) ? colDesc(prefs.sellCol) : null;
+const sellItems = () => { const sc = sellScope(); return sc ? items.filter(it => sc.has(it.colId)) : items; };
+const ptBase = () => sellItems().filter(it => !isSold(it) && !isFrais(it) && /carte/i.test(it.cat || ''));
 const ptOpts = (sel, vals, all) => { const v = sel.value; sel.innerHTML = `<option value="">${all}</option>` + vals.map(x => `<option>${esc(x)}</option>`).join(''); if (vals.includes(v)) sel.value = v; };
 const ptUniq = f => [...new Set(ptBase().map(f).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
 const ptSkip = new Set();   // cartes décochées à la main
 function ptFiltered() {
-  const c = $('ptCol').value, e = $('ptExt').value, l = $('ptLang').value, t = $('ptEtat').value, min = Number(String($('ptMin').value).replace(',', '.')) || 0;
-  return ptBase().filter(it => (!c || colPath(it.colId) === c) && (!e || it.ext === e) && (!l || it.lang === l) && (!t || it.etat === t) && (!min || num(it.espere) >= min));
+  const e = $('ptExt').value, l = $('ptLang').value, t = $('ptEtat').value, min = Number(String($('ptMin').value).replace(',', '.')) || 0;
+  return ptBase().filter(it => (!e || it.ext === e) && (!l || it.lang === l) && (!t || it.etat === t) && (!min || num(it.espere) >= min));
 }
 function renderPt() {
   const list = ptFiltered().map(it => ({ it, r: ptRow(it) }));
   const bad = list.filter(x => x.r.miss), ok = list.filter(x => x.r.row);
-  $('ptErr').innerHTML = bad.length ? `<div class="pterr"><b>${bad.length} carte${bad.length > 1 ? 's' : ''} incomplète${bad.length > 1 ? 's' : ''}, non exportable${bad.length > 1 ? 's' : ''} :</b><br>` +
-    bad.map(x => `${esc(x.it.nom || '(sans nom)')} : manque ${esc(x.r.miss.join(', '))}`).join('<br>') + '</div>' : '';
-  $('ptList').innerHTML = list.length ? list.map(({ it, r }) => `<label class="ptrow${r.miss ? ' bad' : ''}" data-id="${esc(it.id)}">
-      <input type="checkbox"${r.miss ? ' disabled' : ptSkip.has(it.id) ? '' : ' checked'}>
-      <span><b>${esc(it.nom)}</b><br><span class="hint">${esc([it.lang, it.etat, colPath(it.colId)].filter(Boolean).join(' · '))}${hasEspere(it) ? ' · ' + eur(it.espere) : ''} · qté ${qty(it)}</span></span></label>`).join('')
-    : '<div class="empty">Aucune carte non vendue ne correspond aux filtres.</div>';
-  const n = ok.filter(x => !ptSkip.has(x.it.id)).length;
-  $('ptGo').textContent = `Exporter ${n} carte${n > 1 ? 's' : ''}`; $('ptGo').disabled = !n;
+  const pl = n => n > 1 ? 's' : '';
+  const art = it => `<span class="pt-art">${safeImg(it.img) ? `<img src="${esc(safeImg(it.img))}" alt="" loading="lazy">` : ''}</span>`;
+  const info = it => esc([it.lang, it.etat, it.ext].filter(Boolean).join(' · ')) + (qty(it) > 1 ? ' · ×' + qty(it) : '');
+  const autres = sellItems().filter(it => !isSold(it) && !isFrais(it) && !/carte/i.test(it.cat || '')).length;
+  $('ptSummary').innerHTML = `<div class="s ${ok.length ? 'ok' : 'zero'}"><b>${ok.length}</b><span>prête${pl(ok.length)} à exporter</span></div>
+    <div class="s ${bad.length ? 'ko' : 'zero'}"><b>${bad.length}</b><span>à compléter</span></div>
+    <p class="hint">Cardmarket n'accepte que les cartes à l'unité${autres ? ` : ${autres > 1 ? `les ${autres} autres articles (scellé…) ne sont pas comptés` : `1 autre article (scellé…) n'est pas compté`}` : ''}. Une carte est prête quand elle a nom + extension + numéro (ou lien Cardmarket), langue, état et prix espéré.</p>`;
+  $('ptOkTitle').textContent = `Prêtes à exporter (${ok.length})`;
+  $('ptBadTitle').textContent = `À compléter (${bad.length})`; $('ptBadTitle').hidden = !bad.length;
+  $('ptErr').innerHTML = bad.map(x => `<div class="ptrow bad">${art(x.it)}
+      <span class="pt-txt"><b>${esc(x.it.nom || '(sans nom)')}</b><span class="miss">Manque : ${esc(x.r.miss.join(', '))}</span></span>
+      <button class="fixbtn" data-fix="${esc(x.it.id)}">Compléter</button></div>`).join('');
+  $('ptList').innerHTML = ok.length ? ok.map(({ it }) => `<label class="ptrow" data-id="${esc(it.id)}">
+      <input type="checkbox"${ptSkip.has(it.id) ? '' : ' checked'}>${art(it)}
+      <span class="pt-txt"><b>${esc(it.nom)}</b><span class="hint">${info(it)}</span></span>
+      <span class="pt-pr">${eur(it.espere)}</span></label>`).join('')
+    : `<div class="empty" style="padding:18px 10px">${list.length ? 'Aucune carte prête : complète les cartes ci-dessous.' : 'Aucune carte non vendue dans cette sélection.'}</div>`;
+  const chosen = ok.filter(x => !ptSkip.has(x.it.id)), n = chosen.length;
+  const tot = chosen.reduce((a, x) => a + num(x.it.espere) * qty(x.it), 0);
+  $('ptGo').textContent = n ? `Exporter ${n} · ${eur(tot)}` : 'Exporter';
+  $('ptGo').disabled = !n;
 }
 function openPt() {
-  ptOpts($('ptCol'), ptUniq(it => colPath(it.colId)), 'Toutes');
   ptOpts($('ptExt'), ptUniq(it => it.ext), 'Toutes');
   ptOpts($('ptLang'), ptUniq(it => it.lang), 'Toutes');
   ptOpts($('ptEtat'), ptUniq(it => it.etat), 'Tous');
-  renderPt(); $('dlgPt').showModal();
+  renderPt();
 }
 function exportPowerTools() {
   const rows = ptFiltered().filter(it => !ptSkip.has(it.id)).map(ptRow).filter(r => r.row).map(r => r.row);
@@ -1705,13 +2093,12 @@ function exportPowerTools() {
   download(`cardmarket_powertools_${today()}.csv`, [PT_HEAD, ...rows].map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
   toast(`Export PowerTools : ${rows.length} carte${rows.length > 1 ? 's' : ''}.`);
 }
-['ptCol', 'ptExt', 'ptLang', 'ptEtat'].forEach(id => $(id).onchange = renderPt);
+['ptExt', 'ptLang', 'ptEtat'].forEach(id => $(id).onchange = renderPt);
 $('ptMin').oninput = renderPt;
 $('ptList').addEventListener('change', e => { const row = e.target.closest('.ptrow'); if (!row) return; e.target.checked ? ptSkip.delete(row.dataset.id) : ptSkip.add(row.dataset.id); renderPt(); });
 $('ptAll').onclick = () => { ptFiltered().forEach(it => ptSkip.delete(it.id)); renderPt(); };
 $('ptNone').onclick = () => { ptFiltered().forEach(it => ptSkip.add(it.id)); renderPt(); };
 $('ptGo').onclick = exportPowerTools;
-$('btnPtClose').onclick = () => $('dlgPt').close();
 const num_ = v => round2(num(v)).toFixed(2);
 async function backup() {
   const ok = await download(`collection_pokemon_sauvegarde_${today()}.json`, JSON.stringify({ version: 3, items, lists, prefs, history, collections }, null, 1), 'application/json');
@@ -1731,7 +2118,7 @@ document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
     import: () => $('fileImport').click(), xlsx: () => exportXlsx(), csv: () => exportCsv(), backup, restore: () => $('fileRestore').click(),
     xlsxF: () => { const l = filteredForExport(); if (l) exportXlsx(l); },
     csvF: () => { const l = filteredForExport(); if (l) exportCsv(l); },
-    ptF: openPt,
+    ptF: () => go('sell', 'pt'),
   })[b.dataset.go]();
 });
 document.addEventListener('click', e => { for (const id of ['menuFile', 'menuCol']) if (!e.target.closest('#' + id)) $(id).open = false; });
@@ -2606,7 +2993,7 @@ function presetOf(c) {
     urlCm: cmRefSearchUrl(c),
     // Mots-clés dans la langue de la carte : français pour une carte FR, anglais sinon
     mots: lang === 'FR' ? `${frNameOf(c.name) || c.name} ${c.number}` : `${c.name} ${c.set?.name || ''} ${c.number}`,
-    img: c.images?.small || '', cardId: c.id, ext: c.set?.name || '',
+    img: c.images?.small || '', cardId: c.id, ext: c.set?.name || '', total: String(c.set?.printedTotal || ''), numero: String(c.number ?? ''),
   };
 }
 // Choix d'une carte : « Choisir » la met au panier et relance la lecture ; « Fiche complète » ouvre la fiche pré-remplie
@@ -2764,7 +3151,7 @@ function panierValider() {
       sousType: '', colId: colById(l.colId) ? l.colId : dest, nom: panierNom(l), qte: qty(l),
       lang: l.lang || '', etat: l.etat || '', rarete: l.rarete || '', finition: l.finition || '', ext: l.ext || '',
       achat: prix(l.achat), espere, vendu: '', date: today(), dateVente: '', fraisVente: '',
-      urlCm: l.urlCm, urlEb: '', mots: panierMots(l), img: l.img, cardId: l.cardId,
+      urlCm: l.urlCm, urlEb: '', mots: panierMots(l), img: l.img, cardId: l.cardId, total: l.total || '', numero: l.numero || '',
       hist: espere !== '' ? [{ d: today(), p: espere }] : [],
     }));
   }
@@ -3320,16 +3707,14 @@ function renderChart() {
   const last = pts[pts.length - 1], first = pts[0], dv = last.valeur - first.valeur;
   $('chart').innerHTML = `
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Valeur espérée de ${eur(first.valeur)} à ${eur(last.valeur)} entre le ${toFr(first.d)} et le ${toFr(last.d)}">
-      ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#dde2ea"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#5d6779">${Math.round(v).toLocaleString('fr-FR')} €</text>`).join('')}
-      <text x="${L}" y="${H - 10}" font-size="11" fill="#5d6779">${toFr(first.d)}</text>
-      <text x="${W - R}" y="${H - 10}" font-size="11" fill="#5d6779" text-anchor="end">${toFr(last.d)}</text>
-      <path d="${line('investi')}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>
-      <path d="${line('valeur')}" fill="none" stroke="#1f3864" stroke-width="2.5"/>
+      ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" style="fill:var(--muted)">${Math.round(v).toLocaleString('fr-FR')} €</text>`).join('')}
+      <text x="${L}" y="${H - 10}" font-size="11" style="fill:var(--muted)">${toFr(first.d)}</text>
+      <text x="${W - R}" y="${H - 10}" font-size="11" style="fill:var(--muted)" text-anchor="end">${toFr(last.d)}</text>
+      <path d="${line('investi')}" fill="none" style="stroke:var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>
+      <path d="${line('valeur')}" fill="none" style="stroke:var(--accent)" stroke-width="2.5"/>
     </svg>
-    <p class="hint"><b style="color:#1f3864">━</b> Valeur espérée : ${eur(last.valeur)} (${dv >= 0 ? '+' : ''}${eur(dv)} sur la période) · <b style="color:#94a3b8">┅</b> Investi en stock : ${eur(last.investi)}</p>`;
+    <p class="hint"><b style="color:var(--accent)">━</b> Valeur espérée : ${eur(last.valeur)} (${dv >= 0 ? '+' : ''}${eur(dv)} sur la période) · <b style="color:var(--muted)">┅</b> Investi en stock : ${eur(last.investi)}</p>`;
 }
-$('btnChart').onclick = () => { renderChart(); $('dlgChart').showModal(); };
-$('btnChartClose').onclick = () => $('dlgChart').close();
 
 /* ---- Estimation des prix (liens Cardmarket / eBay filtrés + saisie) ---- */
 // Codes Cardmarket : langue (CM_LANG, défini plus haut) et état minimum (minCondition)
@@ -3350,7 +3735,7 @@ function ebEstimUrl(it) {
   let u;
   try { u = new URL(safeUrl(it.urlEb)); if (!/\/sch\//.test(u.pathname)) u = null; } catch { u = null; }
   if (!u) u = new URL(ebaySearch(it));   // fiche d'annonce ou pas de lien : recherche par nom
-  const kw = EB_LANG[String(it.lang || '').toUpperCase()];
+  const kw = ebayCardTerm(it) && !safeUrl(it.urlEb) ? '' : EB_LANG[String(it.lang || '').toUpperCase()];
   const nkw = u.searchParams.get('_nkw') || '';
   if (kw && !nkw.includes(kw)) u.searchParams.set('_nkw', (nkw + ' ' + kw).trim());
   u.searchParams.set('LH_Sold', '1'); u.searchParams.set('LH_Complete', '1'); u.searchParams.set('_sop', '13');
@@ -3358,7 +3743,7 @@ function ebEstimUrl(it) {
 }
 function estimItems() {
   const old = $('estOnlyOld').checked, lim = Date.now() - 30 * 864e5;
-  return scopeItems().filter(it => !isSold(it) && !isFrais(it) && hasLink(it) &&
+  return sellItems().filter(it => !isSold(it) && !isFrais(it) && hasLink(it) &&
     (!old || !it.dateEstim || new Date(it.dateEstim + 'T12:00:00').getTime() < lim));
 }
 function renderEstim() {
@@ -3376,9 +3761,6 @@ function renderEstim() {
       <div class="einput"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Prix €" aria-label="Prix constaté pour ${esc(it.nom)}"><button data-estok>OK</button></div>
     </div>`).join('') : '<div class="empty">Aucun article en stock avec un lien Cardmarket ou eBay dans cette vue.</div>';
 }
-$('btnEstim').onclick = () => { renderEstim(); $('dlgEstim').showModal(); };
-$('btnEstimClose').onclick = () => $('dlgEstim').close();
-$('dlgEstim').addEventListener('close', refresh);   // met la liste à jour, même fermé avec Échap
 $('estOnlyOld').onchange = renderEstim;
 function saveEstim(row) {
   const inp = row.querySelector('input'), v = inp.value.trim().replace(',', '.');
@@ -3389,6 +3771,326 @@ function saveEstim(row) {
 }
 $('estList').addEventListener('click', e => { const b = e.target.closest('[data-estok]'); if (b) saveEstim(b.closest('.est')); });
 $('estList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) saveEstim(e.target.closest('.est')); });
+
+/* =====================================================================
+   14 bis. Navigation entre les vues, espace vente, statistiques, apparence
+   ===================================================================== */
+function go(v, sub) {
+  if (sub) sellTab = sub;
+  if (v !== view) { view = v; window.scrollTo(0, 0); }
+  if (v !== 'col' && selecting) setSelecting(false);
+  document.querySelectorAll('.view').forEach(sec => { sec.hidden = sec.dataset.view !== v; });
+  document.querySelectorAll('#nav [data-view]').forEach(b => b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  renderView();
+}
+function renderView() {
+  if (view === 'sell') renderSell();
+  else if (view === 'stats') { renderChart(); renderCatBars(); }
+  else if (view === 'more') {
+    $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
+  }
+}
+const APP_VERSION = 'v21';
+$('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
+$('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
+$('hero').onclick = () => go('stats');
+$('btnColsOpen').onclick = () => { renderColsDlg(); $('dlgCols').showModal(); };
+
+// Espace vente : mise en vente en lot (PowerTools), estimation des prix, historique des ventes
+function renderSell() {
+  document.querySelectorAll('#sellTabs [data-st]').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === sellTab));
+  for (const k of ['pt', 'estim', 'vinted', 'sold']) $('sell-' + k).hidden = k !== sellTab;
+  const sel = $('sellCol'), cur = colById(prefs.sellCol) ? prefs.sellCol : '';
+  sel.innerHTML = '<option value="">Toutes les collections</option>' + colOptions().map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+  sel.value = cur;
+  const sold = sellItems().filter(it => isSold(it)), t = computeTotals(sellItems());
+  const k = sellTab === 'sold' ? [
+    ['Ventes', sold.length], ['Encaissé', eur(t.encaisseNet)], ['Bénéfice', `<span class="${t.benef >= 0 ? 'pos' : 'neg'}">${t.benef > 0 ? '+' : ''}${eur(t.benef)}</span>`],
+  ] : [];
+  $('sellKpi').hidden = !k.length;
+  $('sellKpi').innerHTML = k.map(([l, v]) => `<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join('');
+  if (sellTab === 'pt') openPt();
+  else if (sellTab === 'estim') renderEstim();
+  else if (sellTab === 'vinted') renderVinted();
+  else renderSold();
+}
+$('sellCol').onchange = e => { prefs.sellCol = e.target.value; ptSkip.clear(); save(); renderSell(); };
+$('sellTabs').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) { sellTab = b.dataset.st; renderSell(); } });
+function renderSold() {
+  const list = sellItems().filter(it => isSold(it)).sort((a, b) => String(b.dateVente || '').localeCompare(String(a.dateVente || '')));
+  $('soldList').innerHTML = list.length ? `<div class="rows">${list.slice(0, 300).map(itemHtml).join('')}</div>`
+    : '<div class="empty">Aucune vente enregistrée.<br>Ouvre une carte de ta collection et touche « Marquer vendu ».</div>';
+}
+$('soldList').addEventListener('click', e => { const t = e.target.closest('[data-open]'); if (t) openItem(t.dataset.open); });
+// Une carte incomplète peut être complétée directement depuis la liste d'export
+$('ptErr').addEventListener('click', e => { const b = e.target.closest('[data-fix]'); if (!b) return; const it = items.find(x => x.id === b.dataset.fix); if (it) { formFromScan = false; openForm(it); markMissing(it); } });
+// Fiche ouverte depuis « Compléter » : les infos exigées par Cardmarket qui manquent sont en rouge
+const MISS_FIELD = { nom: 'nom', extension: 'ext', 'numéro': 'numero', 'quantité': 'qte', langue: 'lang', 'état': 'etat', prix: 'espere' };
+function clearMissing() { $('form').querySelectorAll('label.miss').forEach(l => l.classList.remove('miss')); $('missWarn').hidden = true; }
+function markMissing(it) {
+  clearMissing();
+  const r = ptRow(it); if (!r.miss) return;
+  const els = r.miss.map(m => $('form').elements[MISS_FIELD[m]]).filter(Boolean);
+  els.forEach(el => el.closest('label').classList.add('miss'));
+  $('missWarn').innerHTML = `<b>Pour la vente Cardmarket, il manque : ${esc(r.miss.join(', '))}.</b>` +
+    (r.miss.includes('numéro') ? '<br>Astuce : colle le lien Cardmarket de la carte (dans « Vente, liens et mots-clés ») : extension, numéro et le reste se remplissent tout seuls.' : '');
+  $('missWarn').hidden = false;
+  if (els[0]) setTimeout(() => els[0].focus(), 80);
+  if (parseCmUrl(it.urlCm || '')) autoFillCm(true).then(() => { const r2 = ptRow({ ...it, ...formNow() }); if (r2.row) $('missWarn').hidden = true; });
+}
+const formNow = () => { const f = $('form'); return Object.fromEntries(['nom', 'ext', 'numero', 'total', 'lang', 'etat', 'espere', 'qte', 'urlCm', 'cardId'].map(k => [k, f.elements[k].value])); };
+$('form').addEventListener('input', e => { const l = e.target.closest('label.miss'); if (l && e.target.value !== '') l.classList.remove('miss'); });
+$('form').addEventListener('change', e => { const l = e.target.closest('label.miss'); if (l && e.target.value !== '') l.classList.remove('miss'); });
+$('dlg').addEventListener('close', clearMissing);
+
+// Lien Cardmarket collé dans la fiche : l'adresse donne l'extension et la carte (…/Singles/Paldea-Evolved/Mamoswine-V1-PAL013),
+// la base de cartes complète ensuite les champs vides (jamais ceux déjà remplis).
+function parseCmUrl(raw) {
+  const m0 = String(raw || '').match(/https?:\/\/\S+/i);
+  let u; try { u = new URL(m0 ? m0[0] : String(raw || '').trim()); } catch { return null; }
+  if (!/(^|\.)cardmarket\.com$/i.test(u.hostname)) return null;
+  const seg = u.pathname.split('/').filter(Boolean), i = seg.findIndex(x => /^singles$/i.test(x));
+  if (i < 0 || !seg[i + 2]) return { bad: true };
+  const slug = decodeURIComponent(seg[i + 2]);
+  const m = slug.match(/^(.*?)(?:-V\d+)?-([A-Z][A-Z0-9]{1,5}?)(\d{1,3}[a-z]?)$/);
+  return { setName: decodeURIComponent(seg[i + 1]).replace(/-/g, ' '), name: (m ? m[1] : slug.replace(/-V\d+$/, '')).replace(/-/g, ' '),
+    code: m ? m[2] : '', num: m ? String(Number(m[3]) || m[3]) : '' };
+}
+async function cardFromCm(p) {
+  const q = v => v.replace(/"/g, ''), sameSet = c => norm(c.set?.name) === norm(p.setName);
+  const pick = res => res.find(c => sameSet(c) && (!p.num || String(c.number) === p.num)) || res.find(c => p.num && String(c.number) === p.num && !p.setName) || null;
+  // TCGdex d'abord (rapide, sans clé), puis pokemontcg.io ; une erreur réseau est signalée
+  let err = null;
+  try { const c = pick(await tcgdexSearch(p.name, p.num, 30)); if (c) return c; } catch (e) { err = e; }
+  try {
+    let res = p.code && p.num ? await apiQuery(`set.ptcgoCode:${p.code} number:${p.num}`, 5) : [];
+    if (!res.length) res = await apiQuery(`set.name:"${q(p.setName)}" name:"${q(p.name)}"`, 20);
+    return res.find(c => p.num && String(c.number) === p.num) || res[0] || null;
+  } catch (e) { err = err || e; }
+  if (err) throw err;
+  return null;
+}
+// Champs déduits d'un lien Cardmarket (c = carte trouvée dans la base, sinon seulement l'adresse)
+function cmFields(p, c, put) {
+  if (!c) {
+    // Carte absente de la base (extensions japonaises, anciennes ou promos) ou réseau en panne : on garde ce que dit l'adresse
+    put('nom', p.name, 'nom'); put('ext', setFr.get(norm(p.setName)) || p.setName, 'extension'); put('numero', p.num, 'numéro');
+    return;
+  }
+  const pr = presetOf(c);
+  put('nom', pr.nom, 'nom');
+  put('ext', setFr.get(norm(c.set?.name)) || c.set?.name, 'extension');
+  put('numero', String(c.number ?? ''), 'numéro');
+  put('total', String(c.set?.printedTotal || setTotals.get(norm(c.set?.name)) || ''), 'total');
+  put('rarete', pr.rarete, 'rareté');
+  put('img', pr.img, 'image');
+  put('cardId', c.id, '');
+}
+// Cartes déjà enregistrées avec un lien Cardmarket : complète leurs champs vides, une carte à la fois.
+// Passage auto au démarrage (une seule tentative par carte, mémorisée hors des données) + bouton dans Plus.
+const CM_DONE_KEY = 'cc_cm_done';
+const cmNeeds = it => { const p = parseCmUrl(it.urlCm || ''); return !!p && !p.bad && ['ext', 'numero', 'total', 'img', 'rarete'].some(k => !String(it[k] ?? '').trim()); };
+let cmBatchRun = false;
+async function cmBatch(manual) {
+  if (cmBatchRun) return manual && toast('Mise à jour déjà en cours…');
+  let tried; try { tried = new Set(JSON.parse(localStorage.getItem(CM_DONE_KEY) || '[]')); } catch { tried = new Set(); }
+  const todo = items.filter(it => cmNeeds(it) && (manual || !tried.has(it.id + '|' + it.urlCm)));
+  if (!todo.length) {
+    if (!manual) return;
+    const withLink = items.filter(it => /cardmarket\.com/i.test(it.urlCm || '')).length, badLink = items.filter(it => /cardmarket\.com/i.test(it.urlCm || '') && parseCmUrl(it.urlCm)?.bad).length;
+    return toast(!withLink ? 'Aucune carte n’a de lien Cardmarket enregistré.'
+      : `Rien à compléter : ${withLink} carte${withLink > 1 ? 's ont' : ' a'} un lien Cardmarket${badLink ? `, dont ${badLink} sans nom de carte (lien de recherche ou de liste, pas la fiche de la carte)` : ', toutes déjà complètes'}.`, '', null, 9000);
+  }
+  cmBatchRun = true;
+  toast(`Mise à jour de ${todo.length} carte${todo.length > 1 ? 's' : ''} depuis leur lien Cardmarket…`, '', null, 4000);
+  let ok = 0, miss = 0, fail = 0;
+  for (const it of todo) {
+    if ($('dlg').open && editId === it.id) continue;   // fiche en cours d'édition : on n'y touche pas
+    const p = parseCmUrl(it.urlCm);
+    let c = null;
+    try { c = await cardFromCm(p); } catch { fail++; if (fail >= 3 && !ok) break; continue; }
+    const done = [];
+    cmFields(p, c, (k, v, lbl) => { if (v && !String(it[k] ?? '').trim()) { it[k] = v; if (lbl) done.push(lbl); } });
+    if (!it.total && it.ext) { const t = setTotals.get(norm(it.ext)); if (t) { it.total = String(t); done.push('total'); } }
+    if (c) ok += done.length ? 1 : 0; else miss++;
+    tried.add(it.id + '|' + it.urlCm);
+    if (done.length) save();
+    await new Promise(r => setTimeout(r, 400));
+  }
+  try { localStorage.setItem(CM_DONE_KEY, JSON.stringify([...tried].slice(-5000))); } catch {}
+  cmBatchRun = false;
+  refresh();
+  toast(fail && !ok ? 'Base de cartes injoignable. Réessaie plus tard (Plus › Compléter depuis les liens).'
+    : `Liens Cardmarket : ${ok} carte${ok > 1 ? 's' : ''} complétée${ok > 1 ? 's' : ''}${miss ? ` · ${miss} absente${miss > 1 ? 's' : ''} de la base` : ''}${fail ? ` · ${fail} en échec` : ''}.`, fail && !ok ? 'err' : '', null, 7000);
+}
+$('btnCmBatch').addEventListener('click', () => cmBatch(true));
+setTimeout(() => cmBatch(false), 6000);
+let cmLast = '';   // dernier lien traité (évite de relancer la recherche pour le même lien)
+function cmStat(msg, kind) {
+  const el = $('cmStat'); el.hidden = !msg; el.textContent = msg || ''; el.className = 'full cmstat' + (kind ? ' ' + kind : '');
+}
+async function autoFillCm(force) {
+  const f = $('form'), url = f.elements.urlCm.value.trim(), p = parseCmUrl(url);
+  if (!$('dlg').open) return;
+  if (!url) { cmLast = ''; return cmStat(''); }
+  if (!p) return cmStat('Lien non reconnu : colle l’adresse d’une carte cardmarket.com.', 'err');
+  if (!force && url === cmLast) return;
+  cmLast = url;
+  if (p.bad) return cmStat('Ce lien ne contient pas le nom de la carte : ouvre la fiche de la carte sur Cardmarket et copie son adresse.', 'err');
+  const id = editId;
+  cmStat(`Lien détecté : ${p.name} · ${p.setName}${p.num ? ' n°' + p.num : ''}. Recherche…`, 'wait');
+  let c = null;
+  try { c = await cardFromCm(p); }
+  catch (e) {
+    const why = e && e.name === 'AbortError' ? 'délai dépassé' : (e && e.message ? e.message : 'pas de connexion');
+    cmStat('Recherche impossible (' + why + '). Nom et extension repris du lien.', 'err');
+  }
+  // Fiche toujours ouverte : on remplit les champs ; déjà enregistrée et fermée : on complète l'article lui-même
+  const live = $('dlg').open && editId === id, it = !live && id ? items.find(x => x.id === id) : null;
+  if (!live && !it) return;
+  const get = k => live ? f.elements[k].value : (it[k] ?? ''), done = [];
+  const put = (k, v, lbl) => {
+    if (!v || String(get(k)).trim()) return;
+    if (live) { if (k === 'rarete') fillSelect(f.elements.rarete, lists.raretes, v); else f.elements[k].value = v; f.elements[k].closest('label')?.classList.remove('miss'); }
+    else it[k] = v;
+    if (lbl) done.push(lbl);
+  };
+  cmFields(p, c, put);
+  if (live) syncTotal(true);
+  if (it && done.length) { save(); refresh(); }
+  if (!c) { if (!$('cmStat').classList.contains('err')) cmStat(`Carte absente de la base${done.length ? ` : ${done.join(', ')} repris du lien` : ''}. Complète le reste à la main.`, 'err'); return; }
+  cmStat(done.length ? `✓ Complété : ${done.join(', ')}.` : '✓ Carte trouvée. Les champs étaient déjà remplis.', 'ok');
+}
+// Dès que le lien est collé (sans attendre de quitter le champ)
+['input', 'paste', 'change'].forEach(ev => $('form').elements.urlCm.addEventListener(ev, () => setTimeout(() => autoFillCm(), ev === 'input' ? 400 : 0)));
+$('dlg').addEventListener('close', () => { cmLast = ''; cmStat(''); });
+
+// Annonce Vinted : textes prêts à copier (pas d'API Vinted, l'annonce se crée dans l'appli)
+const VT_LANG = { FR: 'française', EN: 'anglaise', JP: 'japonaise', DE: 'allemande', IT: 'italienne', ES: 'espagnole', KO: 'coréenne', CN: 'chinoise' };
+const VT_ETAT = { 'mint': ['Mint', 'Neuf sans étiquette'], 'near mint': ['Near Mint', 'Très bon état'], 'excellent': ['Excellent', 'Très bon état'],
+  'good': ['Good', 'Bon état'], 'light played': ['Light Played', 'Bon état'], 'played': ['Played', 'Satisfaisant'], 'poor': ['Poor', 'Satisfaisant'] };
+function vintedAd(it) {
+  const m = String(it.nom || '').match(/^(.*?)\s*·\s*(.*?)\s*n°\s*(\S+)\s*$/);
+  const nom = (m ? m[1] : it.nom || '').trim(), ext = (it.ext || (m ? m[2] : '')).trim();
+  const numero = numOf(it);
+  const lg = VT_LANG[String(it.lang || '').toUpperCase()] || '', et = VT_ETAT[String(it.etat || '').toLowerCase()];
+  const card = /carte/i.test(it.cat || ''), fin = it.finition && it.finition !== 'normal' ? it.finition : '';
+  const q = qty(it), sous = it.sousType && !nom.toLowerCase().includes(String(it.sousType).toLowerCase()) ? it.sousType : '';
+  const title = (card
+    ? ['Carte Pokémon', nom, numero && (numero.includes('/') ? numero : 'n°' + numero), fin, ext && '- ' + ext, lg && '- ' + lg.toUpperCase().slice(0, 2), et && '- ' + et[0]]
+    : ['Pokémon', sous, nom, ext && nom.toLowerCase().includes(ext.toLowerCase()) ? '' : ext, lg && '- ' + lg, '- neuf scellé'])
+    .filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 100);
+  const lines = card ? [
+    `Carte Pokémon ${nom}${q > 1 ? ` (lot de ${q})` : ''}`, '',
+    ext && `• Extension : ${ext}`, numero && `• Numéro : ${numero}`, lg && `• Langue : ${lg}`, et && `• État : ${et[0]}`,
+    it.rarete && `• Rareté : ${it.rarete}`, fin && `• Finition : ${fin}`, '',
+    'Envoi soigné et protégé (sleeve + toploader + enveloppe rigide).',
+    'Voir photos pour l\'état exact. N\'hésite pas si tu as une question !', '', '#pokemon #cartepokemon' + (ext ? ' #' + ext.replace(/[^\p{L}\p{N}]+/gu, '') : '') + (nom ? ' #' + nom.split(/\s+/)[0].replace(/[^\p{L}\p{N}]+/gu, '') : ''),
+  ] : [
+    `Pokémon ${[sous, nom].filter(Boolean).join(' ')}${q > 1 ? ` (x${q})` : ''}`, '',
+    ext && `• Extension : ${ext}`, lg && `• Langue : ${lg}`, '• Produit neuf, scellé d\'origine', '',
+    'Envoi très protégé (papier bulle + carton).', 'N\'hésite pas si tu as une question !', '', '#pokemon #pokemontcg #scelle',
+  ];
+  return { title, desc: lines.filter(l => l !== false && l != null && l !== 0 && (l !== '' || true)).filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n').trim(),
+    price: hasEspere(it) ? num_(num(it.espere) * q).replace('.', ',') : '', cond: card ? (et ? et[1] : 'à choisir selon l\'état') : 'Neuf avec étiquette' };
+}
+function openVinted(it) {
+  const a = vintedAd(it);
+  $('vtTitle').value = a.title; $('vtDesc').value = a.desc; $('vtPrice').value = a.price; $('vtCond').value = a.cond;
+  $('dlgVinted').querySelectorAll('[data-copy]').forEach(b => { b.classList.remove('ok'); b.textContent = 'Copier'; });
+  $('dlgVinted').showModal();
+}
+async function copyText(el) {
+  try { await navigator.clipboard.writeText(el.value); return true; }
+  catch { el.select(); try { return document.execCommand('copy'); } catch { return false; } }
+}
+$('dlgVinted').addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  if (await copyText($(b.dataset.copy))) { b.classList.add('ok'); b.textContent = 'Copié ✓'; } else toast('Copie impossible : sélectionne le texte à la main.', 'err');
+});
+$('btnVtClose').onclick = () => $('dlgVinted').close();
+function renderVinted() {
+  const list = sellItems().filter(it => !isSold(it) && !isFrais(it)).sort((a, b) => num(b.espere) - num(a.espere));
+  $('vtList').innerHTML = list.length ? list.slice(0, 300).map(it => `<div class="ptrow">
+      <span class="pt-art">${safeImg(it.img) ? `<img src="${esc(safeImg(it.img))}" alt="" loading="lazy">` : ''}</span>
+      <span class="pt-txt"><b>${esc(it.nom)}</b><span class="hint">${esc(subOf(it))}${hasEspere(it) ? ' · ' + eur(it.espere) : ''}</span></span>
+      <button class="fixbtn" data-vt="${esc(it.id)}">Annonce</button></div>`).join('')
+    : '<div class="empty">Aucun article non vendu dans cette collection.</div>';
+}
+$('vtList').addEventListener('click', e => { const b = e.target.closest('[data-vt]'); if (!b) return; const it = items.find(x => x.id === b.dataset.vt); if (it) openVinted(it); });
+
+// Liste de toutes les extensions (TCGdex, noms FR et EN) : proposée dans la fiche, mise à jour toute seule tous les 3 jours,
+// gardée en local pour marcher hors ligne. Choisir une extension renseigne aussi son nombre de cartes (lien eBay « 013/192 »).
+const EXT_KEY = 'cc_sets_v3';
+var setTotals = new Map();   // var : lue par ebayCardTerm, définie plus haut
+let setFr = new Map();       // nom (FR ou EN, normalisé) -> nom FR
+// Une entrée par extension, en français ; le nom anglais sert à la recherche (affiché en petit) et est converti en nom FR
+// Extensions japonaises : la base n'a que leur nom japonais ; on y ajoute le code (ex. SV1S) pour pouvoir les chercher.
+// Extensions tapées à la main avec leur nombre de cartes : retenues (prefs.extPerso) et proposées en premier.
+let setsCache = [];
+function fillSets(list = setsCache) {
+  setsCache = list;
+  const perso = Object.entries(prefs.extPerso || {}).map(([n, tot]) => ({ fr: n, tot, perso: true }));
+  const all = [...perso, ...list.filter(x => !perso.some(p => norm(p.fr) === norm(x.fr || x.en || '')))];
+  setTotals = new Map(); setFr = new Map();
+  for (const x of all) for (const n of [x.fr, x.en]) if (n) { setTotals.set(norm(n), x.tot); setFr.set(norm(n), x.fr || x.en); }
+  $('extList').innerHTML = all.map(x => `<option value="${esc(x.fr || x.en)}">${esc([x.perso ? 'ajoutée par toi' : '', x.jp ? 'japonaise' : '', x.en && x.en !== x.fr ? x.en : '', x.tot ? x.tot + ' cartes' : ''].filter(Boolean).join(' · '))}</option>`).join('');
+}
+// À l'enregistrement d'une carte : une extension inconnue de la liste, avec son nombre de cartes, est retenue
+function rememberExt(it) {
+  const n = String(it.ext || '').trim(), t = String(it.total || '').trim();
+  if (!n || !/^\d+$/.test(t) || !/carte/i.test(it.cat || '')) return;
+  const perso = prefs.extPerso || {};
+  if (perso[n] === t || (setTotals.has(norm(n)) && !(n in perso))) return;   // déjà retenue, ou connue de la base : on ne la remplace pas
+  prefs.extPerso = { ...(prefs.extPerso || {}), [n]: t }; fillSets();
+}
+async function ensureSets() {
+  const c = store.get(EXT_KEY, null);
+  if (c && Array.isArray(c.list)) fillSets(c.list);
+  if (c && Date.now() - c.t < 3 * 864e5) return;
+  try {
+    const get = async l => { const r = await fetchT(`https://api.tcgdex.net/v2/${l}/sets`, {}, 15000); if (!r.ok) throw 0; return r.json(); };
+    const [fr, en, ja] = await Promise.allSettled([get('fr'), get('en'), get('ja')]);
+    const byId = new Map();
+    for (const x of en.value || []) if (x.name) byId.set(x.id, { id: x.id, en: x.name, fr: '', tot: x.cardCount?.official || '' });
+    for (const x of fr.value || []) if (x.name) { const o = byId.get(x.id) || { id: x.id, en: '' }; byId.set(x.id, { ...o, fr: x.name, tot: x.cardCount?.official || o.tot || '' }); }
+    const jp = (ja.value || []).filter(x => x.name).map(x => ({ id: 'ja:' + x.id, fr: `${x.name} (${x.id})`, en: '', tot: x.cardCount?.official || '', jp: true })).reverse();
+    const list = [...[...byId.values()].reverse(), ...jp];   // les plus récentes en premier, japonaises à la fin
+    if (list.length) { store.set(EXT_KEY, { t: Date.now(), list }); fillSets(list); }
+  } catch (e) {}
+}
+// Nombre de cartes rempli dès que l'extension est reconnue (saisie, choix dans la liste, ou fiche ouverte)
+function syncTotal(final) {
+  const f = $('form'), k = norm(f.elements.ext.value), fr = setFr.get(k);
+  if (final && fr && fr !== f.elements.ext.value) f.elements.ext.value = fr;   // nom anglais tapé : remplacé par le nom français
+  const t = setTotals.get(k);
+  if (t) { f.elements.total.value = t; f.elements.total.closest('label')?.classList.remove('miss'); }
+}
+$('form').elements.ext.addEventListener('input', () => syncTotal(false));
+$('form').elements.ext.addEventListener('change', () => syncTotal(true));
+setTimeout(ensureSets, 2500);
+
+// Statistiques : valeur espérée par catégorie (collection affichée)
+function renderCatBars() {
+  const l = scopeItems(), rows = lists.cats.map(c => {
+    const t = computeTotals(l.filter(it => it.cat === c)); return [c, t.valeur, t.nStock];
+  }).filter(r => r[2]);
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  $('catBars').innerHTML = rows.length ? rows.map(([c, v, n]) => `<div class="catbar"><span>${esc(c)} <small class="hint">${n}</small></span><span class="trk"><i style="width:${Math.max(2, v / max * 100).toFixed(1)}%"></i></span><b>${eur(v)}</b></div>`).join('')
+    : '<p class="hint">Rien en stock dans cette vue.</p>';
+}
+
+// Apparence : automatique, clair ou sombre (gardé à part pour s'appliquer avant le chargement des données)
+function applyTheme(t) {
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  const dark = t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
+  $('metaTheme').setAttribute('content', dark ? '#111419' : '#f3f4f7');
+}
+const themePref = () => { try { return JSON.parse(localStorage.getItem('cc_theme') || '""'); } catch { return ''; } };
+$('setTheme').value = themePref();
+$('setTheme').onchange = e => { localStorage.setItem('cc_theme', JSON.stringify(e.target.value)); applyTheme(e.target.value); };
+applyTheme(themePref());
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme(themePref()));
 
 /* =====================================================================
    15. Application installable (PWA) : active seulement si la page est servie en HTTPS
