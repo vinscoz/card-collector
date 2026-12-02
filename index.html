@@ -101,8 +101,8 @@
     .nav .navscan:hover { background:var(--accent); filter:brightness(1.06); }
     .nav .navscan .disc { width:auto; height:auto; margin:0; border:0; border-radius:0; background:none; box-shadow:none; color:inherit; }
     .nav .navscan .disc svg.i { width:30px; height:30px; stroke-width:2.4; }
-    .shell { margin-left:var(--side-w); padding-bottom:120px; }
-    .view { max-width:none; margin:0; padding:0 32px; }
+    .shell { margin-left:var(--side-w); padding-bottom:120px; padding-right:var(--add-w, 214px); }
+    .view { padding:0 32px; }
   }
 
   /* ---------- En-tête de vue ---------- */
@@ -3809,7 +3809,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v29';
+const APP_VERSION = 'v30';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -3943,7 +3943,6 @@ async function cmBatch(manual) {
     : `Liens Cardmarket : ${ok} carte${ok > 1 ? 's' : ''} complétée${ok > 1 ? 's' : ''}${miss ? ` · ${miss} absente${miss > 1 ? 's' : ''} de la base` : ''}${fail ? ` · ${fail} en échec` : ''}.`, fail && !ok ? 'err' : '', null, 7000);
 }
 $('btnCmBatch').addEventListener('click', () => cmBatch(true));
-setTimeout(() => cmBatch(false), 6000);
 let cmLast = '';   // dernier lien traité (évite de relancer la recherche pour le même lien)
 function cmStat(msg, kind) {
   const el = $('cmStat'); el.hidden = !msg; el.textContent = msg || ''; el.className = 'full cmstat' + (kind ? ' ' + kind : '');
