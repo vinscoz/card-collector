@@ -292,6 +292,14 @@
   details.ptmore > summary { cursor:pointer; color:var(--accent); font-weight:600; font-size:14px; padding:4px 0 8px; }
   .ptrow .fixbtn { padding:6px 12px; font-size:13px; flex:none; }
   .ptrow .miss { color:var(--ko); font-size:13px; }
+  .vt { display:flex; flex-direction:column; gap:12px; }
+  .vtf { display:flex; flex-direction:column; gap:5px; flex:1; min-width:0; }
+  .vth { display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:600; color:var(--muted); }
+  .vth button { padding:5px 12px; font-size:13px; }
+  .vth button.ok { background:var(--ok-soft); color:var(--ok); border-color:var(--ok); }
+  .vt textarea { font:inherit; font-size:15px; color:var(--ink); padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--surface); resize:vertical; }
+  .vtrow { display:flex; gap:10px; }
+  .vtgo { display:block; text-align:center; padding:13px; border-radius:12px; text-decoration:none; font-weight:700; }
   .ptf { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; margin:0 0 10px; }
   .ptf label { display:flex; flex-direction:column; font-size:12px; font-weight:600; color:var(--muted); gap:4px; }
   .ptrow { display:flex; gap:12px; align-items:center; padding:10px 12px; background:var(--surface); border:1px solid var(--line); border-radius:12px; margin-bottom:6px; font-size:14px; cursor:pointer; }
@@ -505,6 +513,7 @@
   <div class="seg" id="sellTabs" role="group" aria-label="Espace vente">
     <button data-st="pt" aria-pressed="true">Exporter</button>
     <button data-st="estim" aria-pressed="false">Estimer</button>
+    <button data-st="vinted" aria-pressed="false">Vinted</button>
     <button data-st="sold" aria-pressed="false">Ventes</button>
   </div>
   <div class="kpis" id="sellKpi" style="margin-bottom:12px"></div>
@@ -534,6 +543,11 @@
     <p class="hint">Articles en stock de la collection choisie, avec un lien Cardmarket ou eBay. Les liens sont filtrés sur la langue et l'état. Tape le prix constaté : il remplace le prix espéré.</p>
     <label class="chk" style="margin:0 0 10px"><input type="checkbox" id="estOnlyOld"> Seulement les prix non estimés depuis 30 jours</label>
     <div id="estList"></div>
+  </div>
+
+  <div id="sell-vinted" hidden>
+    <p class="hint">Articles non vendus de la collection choisie (cartes et scellé). Touche « Annonce » : titre, description et prix sont prêts à copier dans l'appli Vinted.</p>
+    <div id="vtList"></div>
   </div>
 
   <div id="sell-sold" hidden>
@@ -584,6 +598,21 @@
 
 <!-- Détail d'un article -->
 <dialog id="dlgItem" aria-label="Détail de l'article"><div id="itemBody"></div></dialog>
+
+<!-- Annonce Vinted -->
+<dialog id="dlgVinted">
+  <div class="dhead"><h2>Annonce Vinted</h2><button id="btnVtClose">Fermer</button></div>
+  <div class="vt">
+    <div class="vtf"><div class="vth"><span>Titre</span><button data-copy="vtTitle">Copier</button></div><input id="vtTitle" maxlength="100"></div>
+    <div class="vtf"><div class="vth"><span>Description</span><button data-copy="vtDesc">Copier</button></div><textarea id="vtDesc" rows="9"></textarea></div>
+    <div class="vtrow">
+      <div class="vtf"><div class="vth"><span>Prix (€)</span><button data-copy="vtPrice">Copier</button></div><input id="vtPrice" inputmode="decimal"></div>
+      <div class="vtf"><div class="vth"><span>État à choisir</span></div><input id="vtCond" readonly></div>
+    </div>
+    <p class="hint">Catégorie Vinted : Divertissement › Jeux et puzzles › Cartes à collectionner. Ajoute tes photos (recto et verso) dans l'appli. Tu peux modifier les textes avant de copier.</p>
+    <a class="primary vtgo" href="https://www.vinted.fr/items/new" target="_blank" rel="noopener noreferrer">Ouvrir Vinted pour vendre ↗</a>
+  </div>
+</dialog>
 
 <!-- Filtres et tri -->
 <dialog id="dlgFilters">
@@ -1609,6 +1638,7 @@ function openItem(id) {
     <div class="iacts">
       <button class="primary" data-act="edit">Modifier</button>
       <button data-act="sell">${sold ? 'Annuler la vente' : 'Marquer vendu'}</button>
+      ${!sold && !frais ? '<button data-act="vinted">Annonce Vinted</button>' : ''}
       ${collections.length > 1 ? '<button data-act="move">Déplacer</button>' : ''}
       <button data-act="del" class="danger">Supprimer</button>
       <button data-act="close">Fermer</button>
@@ -1624,6 +1654,7 @@ $('itemBody').addEventListener('click', e => {
 $('dlgItem').addEventListener('click', e => { if (e.target === $('dlgItem')) $('dlgItem').close(); });   // toucher le fond ferme
 function itemAction(act, it) {
   const b = { dataset: { act } };
+  if (act === 'vinted') return openVinted(it);
   if (b.dataset.act === 'edit') { formFromScan = false; return openForm(it); }
   if (b.dataset.act === 'move') return moveItems([it]);
   if (b.dataset.act === 'del') {
@@ -3756,7 +3787,7 @@ $('btnColsOpen').onclick = () => { renderColsDlg(); $('dlgCols').showModal(); };
 // Espace vente : mise en vente en lot (PowerTools), estimation des prix, historique des ventes
 function renderSell() {
   document.querySelectorAll('#sellTabs [data-st]').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === sellTab));
-  for (const k of ['pt', 'estim', 'sold']) $('sell-' + k).hidden = k !== sellTab;
+  for (const k of ['pt', 'estim', 'vinted', 'sold']) $('sell-' + k).hidden = k !== sellTab;
   const sel = $('sellCol'), cur = colById(prefs.sellCol) ? prefs.sellCol : '';
   sel.innerHTML = '<option value="">Toutes les collections</option>' + colOptions().map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
   sel.value = cur;
@@ -3768,6 +3799,7 @@ function renderSell() {
   $('sellKpi').innerHTML = k.map(([l, v]) => `<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join('');
   if (sellTab === 'pt') openPt();
   else if (sellTab === 'estim') renderEstim();
+  else if (sellTab === 'vinted') renderVinted();
   else renderSold();
 }
 $('sellCol').onchange = e => { prefs.sellCol = e.target.value; ptSkip.clear(); save(); renderSell(); };
@@ -3796,6 +3828,60 @@ function markMissing(it) {
 $('form').addEventListener('input', e => { const l = e.target.closest('label.miss'); if (l && e.target.value !== '') l.classList.remove('miss'); });
 $('form').addEventListener('change', e => { const l = e.target.closest('label.miss'); if (l && e.target.value !== '') l.classList.remove('miss'); });
 $('dlg').addEventListener('close', clearMissing);
+
+// Annonce Vinted : textes prêts à copier (pas d'API Vinted, l'annonce se crée dans l'appli)
+const VT_LANG = { FR: 'française', EN: 'anglaise', JP: 'japonaise', DE: 'allemande', IT: 'italienne', ES: 'espagnole', KO: 'coréenne', CN: 'chinoise' };
+const VT_ETAT = { 'mint': ['Mint', 'Neuf sans étiquette'], 'near mint': ['Near Mint', 'Très bon état'], 'excellent': ['Excellent', 'Très bon état'],
+  'good': ['Good', 'Bon état'], 'light played': ['Light Played', 'Bon état'], 'played': ['Played', 'Satisfaisant'], 'poor': ['Poor', 'Satisfaisant'] };
+function vintedAd(it) {
+  const m = String(it.nom || '').match(/^(.*?)\s*·\s*(.*?)\s*n°\s*(\S+)\s*$/);
+  const nom = (m ? m[1] : it.nom || '').trim(), ext = (it.ext || (m ? m[2] : '')).trim();
+  const numero = m ? m[3] : ((String(it.cardId || '').match(/-([^-]+)$/) || [])[1] || '');
+  const lg = VT_LANG[String(it.lang || '').toUpperCase()] || '', et = VT_ETAT[String(it.etat || '').toLowerCase()];
+  const card = /carte/i.test(it.cat || ''), fin = it.finition && it.finition !== 'normal' ? it.finition : '';
+  const q = qty(it), sous = it.sousType && !nom.toLowerCase().includes(String(it.sousType).toLowerCase()) ? it.sousType : '';
+  const title = (card
+    ? ['Carte Pokémon', nom, numero && (numero.includes('/') ? numero : 'n°' + numero), fin, ext && '- ' + ext, lg && '- ' + lg.toUpperCase().slice(0, 2), et && '- ' + et[0]]
+    : ['Pokémon', sous, nom, ext && nom.toLowerCase().includes(ext.toLowerCase()) ? '' : ext, lg && '- ' + lg, '- neuf scellé'])
+    .filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 100);
+  const lines = card ? [
+    `Carte Pokémon ${nom}${q > 1 ? ` (lot de ${q})` : ''}`, '',
+    ext && `• Extension : ${ext}`, numero && `• Numéro : ${numero}`, lg && `• Langue : ${lg}`, et && `• État : ${et[0]}`,
+    it.rarete && `• Rareté : ${it.rarete}`, fin && `• Finition : ${fin}`, '',
+    'Envoi soigné et protégé (sleeve + toploader + enveloppe rigide).',
+    'Voir photos pour l\'état exact. N\'hésite pas si tu as une question !', '', '#pokemon #cartepokemon' + (ext ? ' #' + ext.replace(/[^\p{L}\p{N}]+/gu, '') : '') + (nom ? ' #' + nom.split(/\s+/)[0].replace(/[^\p{L}\p{N}]+/gu, '') : ''),
+  ] : [
+    `Pokémon ${[sous, nom].filter(Boolean).join(' ')}${q > 1 ? ` (x${q})` : ''}`, '',
+    ext && `• Extension : ${ext}`, lg && `• Langue : ${lg}`, '• Produit neuf, scellé d\'origine', '',
+    'Envoi très protégé (papier bulle + carton).', 'N\'hésite pas si tu as une question !', '', '#pokemon #pokemontcg #scelle',
+  ];
+  return { title, desc: lines.filter(l => l !== false && l != null && l !== 0 && (l !== '' || true)).filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n').trim(),
+    price: hasEspere(it) ? num_(num(it.espere) * q).replace('.', ',') : '', cond: card ? (et ? et[1] : 'à choisir selon l\'état') : 'Neuf avec étiquette' };
+}
+function openVinted(it) {
+  const a = vintedAd(it);
+  $('vtTitle').value = a.title; $('vtDesc').value = a.desc; $('vtPrice').value = a.price; $('vtCond').value = a.cond;
+  $('dlgVinted').querySelectorAll('[data-copy]').forEach(b => { b.classList.remove('ok'); b.textContent = 'Copier'; });
+  $('dlgVinted').showModal();
+}
+async function copyText(el) {
+  try { await navigator.clipboard.writeText(el.value); return true; }
+  catch { el.select(); try { return document.execCommand('copy'); } catch { return false; } }
+}
+$('dlgVinted').addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  if (await copyText($(b.dataset.copy))) { b.classList.add('ok'); b.textContent = 'Copié ✓'; } else toast('Copie impossible : sélectionne le texte à la main.', 'err');
+});
+$('btnVtClose').onclick = () => $('dlgVinted').close();
+function renderVinted() {
+  const list = sellItems().filter(it => !isSold(it) && !isFrais(it)).sort((a, b) => num(b.espere) - num(a.espere));
+  $('vtList').innerHTML = list.length ? list.slice(0, 300).map(it => `<div class="ptrow">
+      <span class="pt-art">${safeImg(it.img) ? `<img src="${esc(safeImg(it.img))}" alt="" loading="lazy">` : ''}</span>
+      <span class="pt-txt"><b>${esc(it.nom)}</b><span class="hint">${esc(subOf(it))}${hasEspere(it) ? ' · ' + eur(it.espere) : ''}</span></span>
+      <button class="fixbtn" data-vt="${esc(it.id)}">Annonce</button></div>`).join('')
+    : '<div class="empty">Aucun article non vendu dans cette collection.</div>';
+}
+$('vtList').addEventListener('click', e => { const b = e.target.closest('[data-vt]'); if (!b) return; const it = items.find(x => x.id === b.dataset.vt); if (it) openVinted(it); });
 
 // Statistiques : valeur espérée par catégorie (collection affichée)
 function renderCatBars() {
