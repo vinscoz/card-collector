@@ -803,7 +803,7 @@
   </select>
   <h3>Scanner</h3>
   <div class="bar">
-    <label class="hint" for="setLang" style="margin:0">Langue par défaut des cartes scannées</label>
+    <label class="hint" for="setLang" style="margin:0">Langue si elle n’est pas détectée (nom identique en FR et EN, ex. Pikachu)</label>
     <select id="setLang"></select>
   </div>
   <div class="bar" style="margin-top:8px">
@@ -2313,6 +2313,29 @@ function nameFromText(text) {
   }
   return '';
 }
+// Langue d'une carte d'après son nom lu : FR si c'est un nom français (Dracaufeu), EN si c'est un nom anglais
+// (Charizard) ; '' si le nom est le même dans les deux langues (Pikachu) ou illisible : la langue des réglages décide.
+let langLue = '';
+function langFromText(text) {
+  const toks = norm(text).split(' ').filter(Boolean), cands = [];
+  for (let i = 0; i < toks.length; i++) { if (i + 1 < toks.length) cands.push(toks[i] + ' ' + toks[i + 1]); if (toks[i].length >= 3) cands.push(toks[i]); }
+  const fr = pkmList.find(x => norm(x.fr) !== norm(x.en) && cands.includes(norm(x.fr)));
+  const en = pkmList.find(x => norm(x.fr) !== norm(x.en) && cands.includes(norm(x.en)));
+  if (fr && !en) return 'FR';
+  if (en && !fr) return 'EN';
+  if (fr || en) return '';
+  // Nom mal lu d'une lettre (Blizzaro) : le plus proche des noms qui diffèrent entre les deux langues
+  let best = '', bd = 2;
+  for (const t of toks) {
+    if (t.length < 5) continue;
+    for (const x of pkmList) {
+      if (norm(x.fr) === norm(x.en)) continue;
+      const df = levenshtein(t, norm(x.fr)), de = levenshtein(t, norm(x.en));
+      if (df < bd && df < de) { bd = df; best = 'FR'; } else if (de < bd && de < df) { bd = de; best = 'EN'; }
+    }
+  }
+  return best;
+}
 // « Charizard ex » -> « Dracaufeu ex »
 function frNameOf(cardName) {
   const words = String(cardName || '').split(' ');
@@ -3104,6 +3127,7 @@ async function manualSearch() {
     await Promise.race([ensureSpecies().catch(() => {}), sleep(4000)]);
     const en = nameTxt ? (nameFromText(nameTxt) || nameTxt) : '';
     if (nameTxt) jpHint = false;
+    langLue = nameTxt ? langFromText(nameTxt) : '';
     await lancerRecherche(nRead ? nRead.num : '', nRead ? nRead.total : '', en, ext);
   } catch (err) { setStatus('Erreur : ' + (err && err.message || err)); }
   finally { manualBusy = false; btn.disabled = false; btn.textContent = label; }
@@ -3116,7 +3140,9 @@ $('btnPhotoSearch').onclick = () => { activeUI = 'photo'; manualSearch(); };
 
 // Valeurs pré-remplies d'une carte trouvée (pour la fiche comme pour le panier)
 function presetOf(c) {
-  const lang = isJpCard(c) && lists.langues.includes('JP') ? 'JP' : (prefs.scanLang || 'FR');   // carte de la base japonaise : JP d'office
+  // Langue détectée : base japonaise : JP ; nom lu en français ou en anglais : FR / EN ; sinon la langue des réglages
+  const auto = isJpCard(c) ? 'JP' : langLue;
+  const lang = auto && lists.langues.includes(auto) ? auto : (prefs.scanLang || 'FR');
   // Rareté et finitions données par la base : une valeur inconnue est ajoutée à la liste, jamais bloquante.
   // Une seule finition possible : pré-remplie ; plusieurs : à choisir dans la fiche ; aucune : champ vide.
   const finsApi = cardFinitions(c), fins = finsApi.map(v => canon('finitions', v));
@@ -3676,6 +3702,7 @@ async function startLive() {
     prevQuad = null; stables = 0;
     echec = null;
     const nameEn = nameFromText(nomLu);
+    langLue = langFromText(nomLu);
     setDebug(`Zone numéro : « ${raw || 'rien'} » | Zone nom : « ${nomLu || 'rien'} »${nameEn ? ' → ' + nameEn : ''}` + debugCarte(lueSurCarte ? det : null, retournee, 'cadre fixe'));
     setLecture(n, nomLu, nameEn, raw); remplirChamps(n, nameEn);
     if (!n && !nameEn) {
@@ -3807,6 +3834,7 @@ $('btnScanRun').onclick = async () => {
       if (rn.n || nameFromText(rm) || !carte) { n = rn.n; raw = rn.raw; nomLu = rm; }
     }
     const nameEn = nameFromText(nomLu);
+    langLue = langFromText(nomLu);
     setDebug(`Zone numéro : « ${raw || 'rien'} » | Zone nom : « ${nomLu || 'rien'} »${nameEn ? ' → ' + nameEn : ''}` + debugCarte(det, retournee, 'photo entière'));
     $('photoManual').value = n ? `${n.num}/${n.total}` : '';
     $('photoName').value = nameEn || '';
