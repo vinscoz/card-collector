@@ -2748,9 +2748,11 @@ async function readNumberJp(src) {
   const totaux = new Set((await jpSets().catch(() => [])).map(x => String(x.cardCount?.official || '')).filter(Boolean));
   const plausible = n => !totaux.size || totaux.has(String(Number(n.total)));
   const sc = Math.min(6, Math.max(2, 1800 / Math.max(1, dims(src).w * 0.42)));
-  for (const y of [0.944, 0.938, 0.932, 0.95, 0.926, 0.956, 0.962, 0.968])   // les dernières : anciennes cartes (ADV…)
-    for (const [x0, x1] of [[0.04, 0.46], [0.54, 0.96]])
-      for (const bin of [false, true]) {
+  // 10 lectures au plus (≈ 0,5 s) : au-delà, le scanner en direct se fige et ne suit plus les bords de la carte
+  const essais = [[0.944, 0], [0.938, 0], [0.944, 1], [0.95, 0], [0.932, 0], [0.938, 1], [0.926, 0], [0.956, 0], [0.962, 1], [0.968, 1]];
+  for (const [y, droite] of essais)
+    for (const [x0, x1] of [droite ? [0.54, 0.96] : [0.04, 0.46]])
+      for (const bin of [false]) {
         const { data } = await ocrNum(cropFin(src, x0, x1, y, y + 0.025, sc, bin), 'ligne');
         const n = parseNumero(data.text);
         if (n && plausible(n)) return { n, raw: data.text.replace(/\s+/g, ' ').trim().slice(0, 40) };
