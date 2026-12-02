@@ -1,6 +1,6 @@
 {
-  "name": "Holofolio",
-  "short_name": "Holofolio",
+  "name": "CardVault",
+  "short_name": "CardVault",
   "description": "Suivi de ma collection de cartes Pokémon",
   "lang": "fr",
   "start_url": "./",
