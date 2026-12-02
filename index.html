@@ -413,11 +413,15 @@
   .panier button { padding:6px 11px; }
 
   /* ---------- Notifications ---------- */
-  #toasts { position:fixed; left:50%; bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px); transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; z-index:1000; width:min(460px, 92vw); pointer-events:none; }
+  #toasts { inset:auto; margin:0; padding:0; border:0; background:none; overflow:visible; position:fixed; left:50%; bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px); transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; z-index:1000; width:min(460px, 92vw); pointer-events:none; }
   @media (min-width:900px) { #toasts { bottom:24px; margin-left:calc(var(--side-w) / 2); } }
   .toast { background:#1c212b; color:#fff; border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:12px; pointer-events:auto; box-shadow:0 8px 24px rgba(0,0,0,.25); }
   .toast button { background:none; border:none; color:#a5b4ff; font-weight:700; padding:4px 6px; }
   .toast.err { background:#7f1d1d; }
+  .cmstat { margin:-4px 0 0; padding:8px 10px; border-radius:10px; font-size:13px; background:var(--surface-2, rgba(127,127,127,.12)); }
+  .cmstat.wait { color:var(--muted, inherit); }
+  .cmstat.ok { background:rgba(22,163,74,.14); color:#15803d; }
+  .cmstat.err { background:rgba(220,38,38,.12); color:#b91c1c; }
   @media (prefers-reduced-motion: no-preference) { .toast { animation:pop .18s ease-out; } @keyframes pop { from { transform:translateY(8px); opacity:0; } } }
 
   @media (max-width:720px) {
@@ -676,7 +680,8 @@
       <div class="item-form-sub">
         <label>Prix de vente (€ / u) <input name="vendu" type="number" inputmode="decimal" step="0.01" min="0"></label>
         <label>Date de vente <input name="dateVente" type="date"></label>
-        <label class="full">Lien Cardmarket <input name="urlCm" type="url" placeholder="https://www.cardmarket.com/fr/Pokemon/Products/Singles/..."></label>
+        <label class="full">Lien Cardmarket <input name="urlCm" type="url" inputmode="url" placeholder="https://www.cardmarket.com/fr/Pokemon/Products/Singles/..."></label>
+        <p class="full cmstat" id="cmStat" hidden></p>
         <label class="full">Lien eBay <input name="urlEb" type="url" placeholder="https://www.ebay.fr/..."></label>
         <label class="full">Mots-clés de recherche <input name="mots" placeholder="ex. Dracaufeu 76" autocomplete="off"></label>
       </div>
@@ -829,7 +834,7 @@
   </form>
 </dialog>
 
-<div id="toasts" aria-live="polite"></div>
+<div id="toasts" popover="manual" aria-live="polite"></div>
 
 <script>
 'use strict';
@@ -1081,7 +1086,10 @@ function toast(msg, kind = '', action = null, ms = 4500) {
     b.onclick = () => { action.run(); el.remove(); };
     el.appendChild(b);
   }
-  $('toasts').appendChild(el);
+  const box = $('toasts');
+  box.appendChild(el);
+  // Une fiche ouverte (dialog modal) passe au-dessus de tout : on remet les messages au premier plan
+  try { if (box.showPopover) { if (box.matches(':popover-open')) box.hidePopover(); box.showPopover(); } } catch {}
   setTimeout(() => el.remove(), ms);
 }
 // Remplace confirm() / prompt() : vraie boîte de dialogue, accessible au clavier et aux lecteurs d'écran.
@@ -3781,7 +3789,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v18';
+const APP_VERSION = 'v19';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -3837,7 +3845,8 @@ $('dlg').addEventListener('close', clearMissing);
 // Lien Cardmarket collé dans la fiche : l'adresse donne l'extension et la carte (…/Singles/Paldea-Evolved/Mamoswine-V1-PAL013),
 // la base de cartes complète ensuite les champs vides (jamais ceux déjà remplis).
 function parseCmUrl(raw) {
-  let u; try { u = new URL(raw); } catch { return null; }
+  const m0 = String(raw || '').match(/https?:\/\/\S+/i);
+  let u; try { u = new URL(m0 ? m0[0] : String(raw || '').trim()); } catch { return null; }
   if (!/(^|\.)cardmarket\.com$/i.test(u.hostname)) return null;
   const seg = u.pathname.split('/').filter(Boolean), i = seg.findIndex(x => /^singles$/i.test(x));
   if (i < 0 || !seg[i + 2]) return { bad: true };
@@ -3861,16 +3870,25 @@ async function cardFromCm(p) {
   return null;
 }
 let cmLast = '';   // dernier lien traité (évite de relancer la recherche pour le même lien)
+function cmStat(msg, kind) {
+  const el = $('cmStat'); el.hidden = !msg; el.textContent = msg || ''; el.className = 'full cmstat' + (kind ? ' ' + kind : '');
+}
 async function autoFillCm(force) {
   const f = $('form'), url = f.elements.urlCm.value.trim(), p = parseCmUrl(url);
-  if (!p || !$('dlg').open || (!force && url === cmLast)) return;
+  if (!$('dlg').open) return;
+  if (!url) { cmLast = ''; return cmStat(''); }
+  if (!p) return cmStat('Lien non reconnu : colle l’adresse d’une carte cardmarket.com.', 'err');
+  if (!force && url === cmLast) return;
   cmLast = url;
-  if (p.bad) return toast("Ce lien ne contient pas le nom de la carte : ouvre la fiche de la carte sur Cardmarket et copie son adresse.", 'err', null, 7000);
+  if (p.bad) return cmStat('Ce lien ne contient pas le nom de la carte : ouvre la fiche de la carte sur Cardmarket et copie son adresse.', 'err');
   const id = editId;
-  toast('Recherche de la carte sur la base…', '', null, 2500);
+  cmStat(`Lien détecté : ${p.name} · ${p.setName}${p.num ? ' n°' + p.num : ''}. Recherche…`, 'wait');
   let c = null;
   try { c = await cardFromCm(p); }
-  catch (e) { return toast('Recherche impossible : ' + (e && e.message ? e.message : 'pas de connexion') + '. Réessaie plus tard.', 'err', null, 8000); }
+  catch (e) {
+    const why = e && e.name === 'AbortError' ? 'délai dépassé' : (e && e.message ? e.message : 'pas de connexion');
+    cmStat('Recherche impossible (' + why + '). Nom et extension repris du lien.', 'err');
+  }
   // Fiche toujours ouverte : on remplit les champs ; déjà enregistrée et fermée : on complète l'article lui-même
   const live = $('dlg').open && editId === id, it = !live && id ? items.find(x => x.id === id) : null;
   if (!live && !it) return;
@@ -3882,8 +3900,8 @@ async function autoFillCm(force) {
     if (lbl) done.push(lbl);
   };
   if (!c) {
-    // Carte absente de la base (extensions japonaises, anciennes ou promos) : on garde ce que dit l'adresse
-    put('nom', p.name, 'nom'); put('ext', setFr.get(norm(p.setName)) || p.setName, 'extension');
+    // Carte absente de la base (extensions japonaises, anciennes ou promos) ou réseau en panne : on garde ce que dit l'adresse
+    put('nom', p.name, 'nom'); put('ext', setFr.get(norm(p.setName)) || p.setName, 'extension'); put('numero', p.num, 'numéro');
   } else {
     const pr = presetOf(c);
     put('nom', pr.nom, 'nom');
@@ -3894,14 +3912,14 @@ async function autoFillCm(force) {
     put('img', pr.img, 'image');
     put('cardId', c.id, '');
   }
+  if (live) syncTotal(true);
   if (it && done.length) { save(); refresh(); }
-  if (!c) return toast(`Carte absente de la base de cartes${done.length ? ` : ${done.join(' et ')} repris du lien` : ''}. Complète le reste à la main.`, 'err', null, 9000);
-  toast(done.length ? `Complété depuis Cardmarket : ${done.join(', ')}.` : 'Rien à compléter : les champs étaient déjà remplis.');
+  if (!c) { if (!$('cmStat').classList.contains('err')) cmStat(`Carte absente de la base${done.length ? ` : ${done.join(', ')} repris du lien` : ''}. Complète le reste à la main.`, 'err'); return; }
+  cmStat(done.length ? `✓ Complété : ${done.join(', ')}.` : '✓ Carte trouvée. Les champs étaient déjà remplis.', 'ok');
 }
 // Dès que le lien est collé (sans attendre de quitter le champ)
-$('form').elements.urlCm.addEventListener('input', debounce(() => autoFillCm(), 500));
-$('form').elements.urlCm.addEventListener('change', () => autoFillCm());
-$('dlg').addEventListener('close', () => { cmLast = ''; });
+['input', 'paste', 'change'].forEach(ev => $('form').elements.urlCm.addEventListener(ev, () => setTimeout(() => autoFillCm(), ev === 'input' ? 400 : 0)));
+$('dlg').addEventListener('close', () => { cmLast = ''; cmStat(''); });
 
 // Annonce Vinted : textes prêts à copier (pas d'API Vinted, l'annonce se crée dans l'appli)
 const VT_LANG = { FR: 'française', EN: 'anglaise', JP: 'japonaise', DE: 'allemande', IT: 'italienne', ES: 'espagnole', KO: 'coréenne', CN: 'chinoise' };
