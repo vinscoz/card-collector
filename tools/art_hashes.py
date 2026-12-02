@@ -147,7 +147,8 @@ def selftest(db, n):
         me = allids.index((l, cid))
         own = d[me]
         nm = names.get((l, cid), '')
-        others = [d[k] for k, x in enumerate(allids) if names.get(x, '') != nm]
+        # même langue seulement : une carte ja et sa version en ont le même dessin mais des noms différents
+        others = [d[k] for k, x in enumerate(allids) if x[0] == l and names.get(x, '') != nm]
         vrai.append(int(own)); autre.append(int(min(others)))
         rang.append(int((d < own).sum()))
     pc = lambda a, q: int(np.percentile(a, q)) if a else -1
