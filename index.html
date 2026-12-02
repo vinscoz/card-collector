@@ -90,18 +90,18 @@
 
   @media (min-width:900px) {
     .nav { top:0; right:auto; width:var(--side-w); height:auto; display:flex; flex-direction:column; align-items:stretch; gap:2px;
-      padding:22px 14px; border-top:0; border-right:1px solid var(--line); background:var(--surface); }
+      padding:22px 14px; border-top:0; border-right:1px solid var(--line); background:var(--surface); -webkit-backdrop-filter:none; backdrop-filter:none; }
     .nav .brand { order:-2; display:flex; align-items:center; gap:10px; padding:0 10px 22px; font:800 20px var(--head); color:var(--ink); }
     .nav .brand img { width:30px; height:30px; border-radius:8px; }
     .nav button { flex-direction:row; justify-content:flex-start; gap:12px; height:auto; padding:11px 12px; border-radius:10px; font-size:15px; }
     .nav button:hover { background:var(--surface-2); }
     .nav button[aria-current="page"] { background:var(--accent-soft); }
-    .nav .navscan { order:-1; margin-bottom:18px; padding:16px 12px; border-radius:14px; font-size:17px; font-weight:700; background:var(--accent); color:var(--accent-ink); justify-content:center;
-      box-shadow:0 8px 20px color-mix(in srgb, var(--accent) 40%, transparent); }
+    .nav .navscan { position:fixed; z-index:45; right:32px; bottom:32px; padding:20px 34px; border-radius:20px; font-size:20px; font-weight:700; gap:12px;
+      background:var(--accent); color:var(--accent-ink); justify-content:center; box-shadow:0 12px 30px color-mix(in srgb, var(--accent) 45%, transparent); }
     .nav .navscan:hover { background:var(--accent); filter:brightness(1.06); }
     .nav .navscan .disc { width:auto; height:auto; margin:0; border:0; border-radius:0; background:none; box-shadow:none; color:inherit; }
-    .nav .navscan .disc svg.i { width:26px; height:26px; }
-    .shell { margin-left:var(--side-w); padding-bottom:40px; }
+    .nav .navscan .disc svg.i { width:30px; height:30px; stroke-width:2.4; }
+    .shell { margin-left:var(--side-w); padding-bottom:120px; }
     .view { padding:0 32px; }
   }
 
@@ -3804,7 +3804,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v25';
+const APP_VERSION = 'v26';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
