@@ -3895,26 +3895,34 @@ $('vtList').addEventListener('click', e => { const b = e.target.closest('[data-v
 
 // Liste de toutes les extensions (TCGdex, noms FR et EN) : proposée dans la fiche, mise à jour toute seule tous les 3 jours,
 // gardée en local pour marcher hors ligne. Choisir une extension renseigne aussi son nombre de cartes (lien eBay « 013/192 »).
-const EXT_KEY = 'cc_sets';
+const EXT_KEY = 'cc_sets_v2';
 var setTotals = new Map();   // var : lue par ebayCardTerm, définie plus haut
+let setFr = new Map();       // nom (FR ou EN, normalisé) -> nom FR
+// Une entrée par extension, en français ; le nom anglais sert à la recherche (affiché en petit) et est converti en nom FR
 function fillSets(list) {
-  setTotals = new Map(list.map(x => [norm(x.n), x.tot]));
-  const seen = new Set();
-  $('extList').innerHTML = list.filter(x => !seen.has(norm(x.n)) && seen.add(norm(x.n)))
-    .map(x => `<option value="${esc(x.n)}">${x.tot ? x.tot + ' cartes · ' : ''}${x.l}</option>`).join('');
+  setTotals = new Map(); setFr = new Map();
+  for (const x of list) for (const n of [x.fr, x.en]) if (n) { setTotals.set(norm(n), x.tot); setFr.set(norm(n), x.fr || x.en); }
+  $('extList').innerHTML = list.map(x => `<option value="${esc(x.fr || x.en)}">${esc([x.en && x.en !== x.fr ? x.en : '', x.tot ? x.tot + ' cartes' : ''].filter(Boolean).join(' · '))}</option>`).join('');
 }
 async function ensureSets() {
   const c = store.get(EXT_KEY, null);
   if (c && Array.isArray(c.list)) fillSets(c.list);
   if (c && Date.now() - c.t < 3 * 864e5) return;
   try {
-    const get = async l => { const r = await fetchT(`https://api.tcgdex.net/v2/${l}/sets`, {}, 15000); if (!r.ok) throw 0; return (await r.json()).map(x => ({ n: x.name, tot: x.cardCount?.official || '', l: l.toUpperCase() })); };
+    const get = async l => { const r = await fetchT(`https://api.tcgdex.net/v2/${l}/sets`, {}, 15000); if (!r.ok) throw 0; return r.json(); };
     const [fr, en] = await Promise.allSettled([get('fr'), get('en')]);
-    const list = [...(fr.value || []), ...(en.value || [])].filter(x => x.n).reverse();   // les plus récentes en premier
+    const byId = new Map();
+    for (const x of en.value || []) if (x.name) byId.set(x.id, { id: x.id, en: x.name, fr: '', tot: x.cardCount?.official || '' });
+    for (const x of fr.value || []) if (x.name) { const o = byId.get(x.id) || { id: x.id, en: '' }; byId.set(x.id, { ...o, fr: x.name, tot: x.cardCount?.official || o.tot || '' }); }
+    const list = [...byId.values()].reverse();   // les plus récentes en premier
     if (list.length) { store.set(EXT_KEY, { t: Date.now(), list }); fillSets(list); }
   } catch (e) {}
 }
-$('form').elements.ext.addEventListener('change', e => { const t = setTotals.get(norm(e.target.value)); if (t) $('form').elements.total.value = t; });
+$('form').elements.ext.addEventListener('change', e => {
+  const k = norm(e.target.value), fr = setFr.get(k);
+  if (fr && fr !== e.target.value) e.target.value = fr;   // nom anglais tapé : remplacé par le nom français
+  const t = setTotals.get(k); if (t) $('form').elements.total.value = t;
+});
 setTimeout(ensureSets, 2500);
 
 // Statistiques : valeur espérée par catégorie (collection affichée)
