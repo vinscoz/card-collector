@@ -677,7 +677,7 @@
         <label class="full">Mots-clés de recherche <input name="mots" placeholder="ex. Dracaufeu 76" autocomplete="off"></label>
       </div>
     </details>
-    <input type="hidden" name="img"><input type="hidden" name="cardId">
+    <input type="hidden" name="img"><input type="hidden" name="cardId"><input type="hidden" name="total">
     <div class="actions">
       <button type="button" id="btnCancel">Annuler</button>
       <button class="primary" type="submit" id="btnSave">Enregistrer</button>
@@ -1056,7 +1056,16 @@ const sanitizeItem = it => ({ ...it, urlCm: safeUrl(it.urlCm), urlEb: safeUrl(it
 
 const termOf = it => (it.mots || it.nom || '').trim();
 const cmSearch = it => 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(termOf(it));
-const ebaySearch = it => 'https://www.ebay.fr/sch/i.html?_nkw=pokemon+' + encodeURIComponent(termOf(it)) + '&LH_Sold=1&LH_Complete=1';
+// Carte : « Nom 013/192 fr » (numéro complété de zéros sur la longueur du total) ; autre article : mots-clés ou nom
+function ebayCardTerm(it) {
+  if (!/carte/i.test(it.cat || '')) return '';
+  const m = String(it.nom || '').match(/^(.*?)\s*·\s*(.*?)\s*n°\s*(\S+)\s*$/);
+  const nom = (m ? m[1] : it.nom || '').trim();
+  let n = m ? m[3] : ((String(it.cardId || '').match(/-([^-]+)$/) || [])[1] || '');
+  if (n && !n.includes('/') && it.total) n = /^\d+$/.test(n) ? n.padStart(String(it.total).length, '0') + '/' + it.total : n + '/' + it.total;
+  return [nom, n, String(it.lang || '').toLowerCase()].filter(Boolean).join(' ');
+}
+const ebaySearch = it => { const c = ebayCardTerm(it); return 'https://www.ebay.fr/sch/i.html?_nkw=' + (c ? encodeURIComponent(c) : 'pokemon+' + encodeURIComponent(termOf(it))) + '&LH_Sold=1&LH_Complete=1'; };
 
 function toast(msg, kind = '', action = null, ms = 4500) {
   const el = document.createElement('div');
@@ -1535,7 +1544,7 @@ function openForm(it = null, preset = null) {
   $('finHint').textContent = fins.length > 1
     ? `Cette carte existe en : ${fins.join(', ')}. Choisis la finition de ton exemplaire.` + (formPrix && Object.keys(formPrix).some(k => k) ? ' Le prix espéré suit la finition choisie.' : '')
     : '';
-  for (const k of ['nom', 'achat', 'espere', 'date', 'vendu', 'dateVente', 'fraisVente', 'ext', 'urlCm', 'urlEb', 'mots', 'img', 'cardId']) f.elements[k].value = src[k] ?? '';
+  for (const k of ['nom', 'achat', 'espere', 'date', 'vendu', 'dateVente', 'fraisVente', 'ext', 'urlCm', 'urlEb', 'mots', 'img', 'cardId', 'total']) f.elements[k].value = src[k] ?? '';
   f.elements.qte.value = qty(src);
   if (!it && !src.date) f.elements.date.value = today();
   const dup = !it && src.cardId ? items.filter(x => x.cardId === src.cardId).length : 0;
@@ -1564,7 +1573,7 @@ $('form').onsubmit = e => {
     achat: n(f.elements.achat.value), espere: n(f.elements.espere.value), vendu: n(f.elements.vendu.value), date: f.elements.date.value,
     dateVente: f.elements.dateVente.value, fraisVente: n(f.elements.fraisVente.value),
     urlCm: safeUrl(f.elements.urlCm.value), urlEb: safeUrl(f.elements.urlEb.value), mots: f.elements.mots.value.trim(),
-    img: safeImg(f.elements.img.value), cardId: f.elements.cardId.value,
+    img: safeImg(f.elements.img.value), cardId: f.elements.cardId.value, total: f.elements.total.value,
     colId: colById(f.elements.colId.value) ? f.elements.colId.value : targetCol(),
   };
   // Un prix de vente saisi sur un article « en stock » le passe en vendu
@@ -2983,7 +2992,7 @@ function presetOf(c) {
     urlCm: cmRefSearchUrl(c),
     // Mots-clés dans la langue de la carte : français pour une carte FR, anglais sinon
     mots: lang === 'FR' ? `${frNameOf(c.name) || c.name} ${c.number}` : `${c.name} ${c.set?.name || ''} ${c.number}`,
-    img: c.images?.small || '', cardId: c.id, ext: c.set?.name || '',
+    img: c.images?.small || '', cardId: c.id, ext: c.set?.name || '', total: String(c.set?.printedTotal || ''),
   };
 }
 // Choix d'une carte : « Choisir » la met au panier et relance la lecture ; « Fiche complète » ouvre la fiche pré-remplie
@@ -3141,7 +3150,7 @@ function panierValider() {
       sousType: '', colId: colById(l.colId) ? l.colId : dest, nom: panierNom(l), qte: qty(l),
       lang: l.lang || '', etat: l.etat || '', rarete: l.rarete || '', finition: l.finition || '', ext: l.ext || '',
       achat: prix(l.achat), espere, vendu: '', date: today(), dateVente: '', fraisVente: '',
-      urlCm: l.urlCm, urlEb: '', mots: panierMots(l), img: l.img, cardId: l.cardId,
+      urlCm: l.urlCm, urlEb: '', mots: panierMots(l), img: l.img, cardId: l.cardId, total: l.total || '',
       hist: espere !== '' ? [{ d: today(), p: espere }] : [],
     }));
   }
@@ -3725,7 +3734,7 @@ function ebEstimUrl(it) {
   let u;
   try { u = new URL(safeUrl(it.urlEb)); if (!/\/sch\//.test(u.pathname)) u = null; } catch { u = null; }
   if (!u) u = new URL(ebaySearch(it));   // fiche d'annonce ou pas de lien : recherche par nom
-  const kw = EB_LANG[String(it.lang || '').toUpperCase()];
+  const kw = ebayCardTerm(it) && !safeUrl(it.urlEb) ? '' : EB_LANG[String(it.lang || '').toUpperCase()];
   const nkw = u.searchParams.get('_nkw') || '';
   if (kw && !nkw.includes(kw)) u.searchParams.set('_nkw', (nkw + ' ' + kw).trim());
   u.searchParams.set('LH_Sold', '1'); u.searchParams.set('LH_Complete', '1'); u.searchParams.set('_sop', '13');
