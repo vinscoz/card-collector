@@ -3872,10 +3872,15 @@ async function autoFillCm() {
   if (!p) return;
   if (p.bad) return toast("Ce lien ne contient pas le nom de la carte : ouvre la fiche de la carte sur Cardmarket et copie son adresse.", 'err', null, 7000);
   const c = await cardFromCm(p);
-  if (!c) return toast('Carte introuvable dans la base : complète les champs à la main.', 'err');
   if (!$('dlg').open) return;
-  const pr = presetOf(c), done = [];
+  const done = [];
   const put = (k, v, lbl) => { const el = f.elements[k]; if (el && v && !String(el.value).trim()) { el.value = v; done.push(lbl); el.closest('label')?.classList.remove('miss'); } };
+  if (!c) {
+    // Carte absente de la base (extensions japonaises, anciennes ou promos) : on garde ce que dit l'adresse
+    put('nom', p.name, 'nom'); put('ext', setFr.get(norm(p.setName)) || p.setName, 'extension');
+    return toast(`Carte absente de la base de cartes (souvent le cas des extensions japonaises)${done.length ? ` : ${done.join(' et ')} repris du lien` : ''}. Complète le reste à la main.`, 'err', null, 9000);
+  }
+  const pr = presetOf(c);
   put('nom', pr.nom, 'nom');
   put('ext', setFr.get(norm(c.set?.name)) || c.set?.name, 'extension');
   put('numero', String(c.number ?? ''), 'numéro');
