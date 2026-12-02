@@ -2429,8 +2429,17 @@ function fromTcgdexJa(c) {
 const sansZerosJp = v => String(v || '').replace(/^0+(?=.)/, '');
 async function jpSets() { const l = await tcgdexJson('/sets', 'ja'); return Array.isArray(l) ? l : []; }
 // Carte d'une extension japonaise par son code (SV2a, S12a…) et son numéro
-async function jpCardInSet(setId, n) {
+function jpCardVide(s, n, nameEn) {
+  const num = String(Number(n) || n);
+  return { id: `tcgdex:ja:${s.id}-${num}`, name: nameEn || 'Carte japonaise', nameJp: '', number: num, vide: true,
+    set: { id: s.id, name: `${s.name} (${s.id})`, printedTotal: s.cardCount?.official ?? '', code: s.id },
+    images: { small: '' }, cardmarket: null, rarity: '', variants: null };
+}
+async function jpCardInSet(setId, n, nameEn = '') {
   const s = await tcgdexJson('/sets/' + encodeURIComponent(setId), 'ja').catch(() => null);
+  // Anciennes extensions (ADV, BW…) : connues de TCGdex sans la liste de leurs cartes. On propose quand même
+  // « carte n° de cette extension », à compléter (nom) dans la fiche.
+  if (s && !(s.cards || []).length) return jpCardVide(s, n, nameEn);
   const b = (s?.cards || []).find(x => sansZerosJp(x.localId) === sansZerosJp(n));
   if (!b) return null;
   const full = await tcgdexJson('/cards/' + encodeURIComponent(b.id), 'ja').catch(() => null);
@@ -2447,9 +2456,11 @@ async function chercherJp(n, total, nameEn, ext = '') {
   if (!cands.length && total) cands = sets.filter(x => x.cardCount?.official && String(x.cardCount.official).length === String(Number(total)).length && ecartNum(x.cardCount.official, total) <= 1);
   // Extensions les plus récentes d'abord (la liste TCGdex va des plus anciennes aux plus récentes)
   cands = cands.slice().reverse().slice(0, 8);
-  const list = (await Promise.all(cands.map(x => jpCardInSet(x.id, n).catch(() => null)))).filter(Boolean);
+  const list = (await Promise.all(cands.map(x => jpCardInSet(x.id, n, nameEn).catch(() => null)))).filter(Boolean);
+  list.sort((a, b) => !!a.vide - !!b.vide);   // cartes connues d'abord, extensions sans liste ensuite
   if (nameEn) {
     const first = nameEn.toLowerCase().split(' ')[0], byName = list.filter(c => c.name.toLowerCase().includes(first));
+    if (byName.some(c => !c.vide)) return byName.filter(c => !c.vide);
     if (byName.length) return byName;
   }
   return list;
@@ -2583,7 +2594,7 @@ function cmLinksHtml(c) {
     + (exact ? `<a href="${esc(cmSearchUrl(c))}" target="_blank" rel="noopener">Toutes les versions ↗</a>` : '');
 }
 function cmSearchUrl(c) {
-  if (isJpCard(c)) return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(c.name.split(' ')[0]);
+  if (isJpCard(c)) return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(c.vide && c.name === 'Carte japonaise' ? '' : c.name.split(' ')[0]);
   const nom = frNameOf(c.name) || c.name;
   return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(nom);
 }
@@ -2732,7 +2743,7 @@ function cropFin(src, fx0, fx1, fy0, fy1, scale, bin) {
 async function readNumberJp(src) {
   await loadWorkers();
   const sc = Math.min(6, Math.max(2, 1800 / Math.max(1, dims(src).w * 0.42)));
-  for (const y of [0.944, 0.938, 0.932, 0.95, 0.926])
+  for (const y of [0.944, 0.938, 0.932, 0.95, 0.926, 0.956, 0.962, 0.968])   // les dernières : anciennes cartes (ADV…)
     for (const [x0, x1] of [[0.04, 0.46], [0.54, 0.96]])
       for (const bin of [false, true]) {
         const { data } = await ocrNum(cropFin(src, x0, x1, y, y + 0.025, sc, bin), 'ligne');
@@ -2936,7 +2947,7 @@ async function lireCarte(carte) {
   const lire = async c => { const [rn, nomLu] = await Promise.all([readNumber(c, 'carte'), readName(c, 'carte')]); return { n: rn.n || (nameFromText(nomLu) || prefs.scanLang === 'JP' ? rn.douteux : null) || null, raw: rn.raw, nomLu, carte: c }; };
   jpHint = false;
   const a = await lire(carte);
-  if (nameFromText(a.nomLu) || (a.n && prefs.scanLang !== 'JP')) return { ...a, retournee: false };
+  if (nameFromText(a.nomLu)) return { ...a, retournee: false };
   // Aucun nom en alphabet latin : sans doute une carte japonaise, numéro lu par bandes fines (dans les deux sens)
   const jp = async c => { const r = await readNumberJp(c); return r && { n: r.n, raw: 'JP ' + r.raw, nomLu: '', carte: c }; };
   const aj = await jp(carte);
@@ -3023,7 +3034,7 @@ async function trouverCartes(n, total, nameEn, ext = '') {
   }
   const r = await trouverCartesBase(n, total, nameEn, ext);
   // Rien dans les bases anglaises : peut-être une carte japonaise
-  if (!r.cards.length && n && total) {
+  if (n && total && !r.cards.some(c => String(c.set?.printedTotal) === String(total))) {
     const jp = await chercherJp(n, total, nameEn, ext).catch(() => []);
     if (jp.length) return { cards: jp.slice(0, 8), titre: titre + ' (cartes japonaises)' };
   }
