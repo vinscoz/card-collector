@@ -279,6 +279,19 @@
   .kpi { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; box-shadow:var(--shadow); }
   .kpi small { display:block; color:var(--muted); font-size:12px; font-weight:600; margin-bottom:2px; }
   .kpi b { font:700 22px var(--head); }
+  .sellcol { display:flex; flex-direction:column; gap:4px; margin-top:8px; font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .sellcol select { font-size:16px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--ink); height:46px; border-radius:12px; }
+  .ptsum { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .ptsum .s { border-radius:var(--radius); padding:12px 14px; }
+  .ptsum .s b { display:block; font:800 30px/1.1 var(--head); }
+  .ptsum .s span { font-size:14px; font-weight:600; }
+  .ptsum .s.ok { background:var(--ok-soft); color:var(--ok); } .ptsum .s.ko { background:var(--ko-soft); color:var(--ko); }
+  .ptsum .s.zero { background:var(--surface-2); color:var(--muted); }
+  .ptsum p { grid-column:1 / -1; margin:0; }
+  details.ptmore { margin:12px 0 0; }
+  details.ptmore > summary { cursor:pointer; color:var(--accent); font-weight:600; font-size:14px; padding:4px 0 8px; }
+  .ptrow .fixbtn { padding:6px 12px; font-size:13px; flex:none; }
+  .ptrow .miss { color:var(--ko); font-size:13px; }
   .ptf { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; margin:0 0 10px; }
   .ptf label { display:flex; flex-direction:column; font-size:12px; font-weight:600; color:var(--muted); gap:4px; }
   .ptrow { display:flex; gap:12px; align-items:center; padding:10px 12px; background:var(--surface); border:1px solid var(--line); border-radius:12px; margin-bottom:6px; font-size:14px; cursor:pointer; }
@@ -288,7 +301,7 @@
   .ptrow .pt-txt { flex:1; min-width:0; }
   .ptrow .pt-txt b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ptrow .pt-pr { font:700 16px var(--head); white-space:nowrap; }
-  .ptrow.bad { opacity:.6; cursor:default; }
+  .ptrow.bad { cursor:default; }
   .pterr { background:var(--ko-soft); color:var(--ko); border-radius:12px; padding:10px 12px; margin:0 0 10px; font-size:14px; }
   .pterr summary { cursor:pointer; font-weight:700; }
   .pterr ul { margin:8px 0 0; padding:0; list-style:none; }
@@ -486,25 +499,30 @@
 
 <!-- ================= Espace vente ================= -->
 <section class="view" data-view="sell" id="viewSell" hidden>
-  <div class="vhead"><div class="vtop"><h1>Vente</h1></div></div>
+  <div class="vhead"><div class="vtop"><h1>Vente</h1></div>
+    <label class="sellcol">Collection à vendre <select id="sellCol"></select></label>
+  </div>
   <div class="seg" id="sellTabs" role="group" aria-label="Espace vente">
-    <button data-st="pt" aria-pressed="true">À vendre</button>
+    <button data-st="pt" aria-pressed="true">Exporter</button>
     <button data-st="estim" aria-pressed="false">Estimer</button>
     <button data-st="sold" aria-pressed="false">Ventes</button>
   </div>
   <div class="kpis" id="sellKpi" style="margin-bottom:12px"></div>
 
   <div id="sell-pt">
-    <p class="hint">Exporte tes cartes en lot vers Cardmarket (fichier CSV à importer dans TCG PowerTools). Seules les <b>cartes non vendues</b> sont concernées : le scellé et les autres catégories ne s'exportent pas. Le prix de vente utilisé est le prix espéré. Une carte doit avoir : nom + extension + numéro (ou un lien Cardmarket), langue, état et prix.</p>
-    <div class="ptf">
-      <label>Collection <select id="ptCol"></select></label>
-      <label>Extension <select id="ptExt"></select></label>
-      <label>Langue <select id="ptLang"></select></label>
-      <label>État <select id="ptEtat"></select></label>
-      <label>Prix min (€) <input id="ptMin" type="number" min="0" step="0.01" inputmode="decimal"></label>
-    </div>
-    <div id="ptErr"></div>
+    <div class="ptsum" id="ptSummary"></div>
+    <details class="ptmore"><summary>Filtrer par extension, langue, état ou prix</summary>
+      <div class="ptf">
+        <label>Extension <select id="ptExt"></select></label>
+        <label>Langue <select id="ptLang"></select></label>
+        <label>État <select id="ptEtat"></select></label>
+        <label>Prix min (€) <input id="ptMin" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      </div>
+    </details>
+    <h3 id="ptOkTitle">Prêtes à exporter</h3>
     <div id="ptList"></div>
+    <h3 id="ptBadTitle">À compléter</h3>
+    <div id="ptErr"></div>
     <div class="ptbar">
       <button id="ptAll">Tout</button><button id="ptNone">Aucune</button>
       <span class="grow"></span>
@@ -513,7 +531,7 @@
   </div>
 
   <div id="sell-estim" hidden>
-    <p class="hint">Articles en stock de la collection affichée, avec un lien Cardmarket ou eBay. Les liens sont filtrés sur la langue et l'état. Tape le prix constaté : il remplace le prix espéré.</p>
+    <p class="hint">Articles en stock de la collection choisie, avec un lien Cardmarket ou eBay. Les liens sont filtrés sur la langue et l'état. Tape le prix constaté : il remplace le prix espéré.</p>
     <label class="chk" style="margin:0 0 10px"><input type="checkbox" id="estOnlyOld"> Seulement les prix non estimés depuis 30 jours</label>
     <div id="estList"></div>
   </div>
@@ -1985,33 +2003,43 @@ function ptRow(it) {
   return { row: [id, qty(it), name, ext, numero, lang, cond, fin.includes('reverse') ? 'true' : 'false', fin.includes('1ère') ? 'true' : 'false', num_(it.espere)] };
 }
 const PT_HEAD = ['Cardmarket ID', 'Quantity', 'Name', 'Expansion', 'Collector Number', 'Language', 'Condition', 'Reverse Holo', 'First Edition', 'Price'];
-const ptBase = () => items.filter(it => !isSold(it) && !isFrais(it) && /carte/i.test(it.cat || ''));
+// Collection choisie dans l'espace vente (sous-collections comprises) ; '' = toutes
+const sellScope = () => prefs.sellCol && colById(prefs.sellCol) ? colDesc(prefs.sellCol) : null;
+const sellItems = () => { const sc = sellScope(); return sc ? items.filter(it => sc.has(it.colId)) : items; };
+const ptBase = () => sellItems().filter(it => !isSold(it) && !isFrais(it) && /carte/i.test(it.cat || ''));
 const ptOpts = (sel, vals, all) => { const v = sel.value; sel.innerHTML = `<option value="">${all}</option>` + vals.map(x => `<option>${esc(x)}</option>`).join(''); if (vals.includes(v)) sel.value = v; };
 const ptUniq = f => [...new Set(ptBase().map(f).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
 const ptSkip = new Set();   // cartes décochées à la main
 function ptFiltered() {
-  const c = $('ptCol').value, e = $('ptExt').value, l = $('ptLang').value, t = $('ptEtat').value, min = Number(String($('ptMin').value).replace(',', '.')) || 0;
-  return ptBase().filter(it => (!c || colPath(it.colId) === c) && (!e || it.ext === e) && (!l || it.lang === l) && (!t || it.etat === t) && (!min || num(it.espere) >= min));
+  const e = $('ptExt').value, l = $('ptLang').value, t = $('ptEtat').value, min = Number(String($('ptMin').value).replace(',', '.')) || 0;
+  return ptBase().filter(it => (!e || it.ext === e) && (!l || it.lang === l) && (!t || it.etat === t) && (!min || num(it.espere) >= min));
 }
 function renderPt() {
   const list = ptFiltered().map(it => ({ it, r: ptRow(it) }));
   const bad = list.filter(x => x.r.miss), ok = list.filter(x => x.r.row);
   const pl = n => n > 1 ? 's' : '';
-  $('ptErr').innerHTML = bad.length ? `<details class="pterr"${bad.length <= 3 ? ' open' : ''}><summary>${bad.length} carte${pl(bad.length)} incomplète${pl(bad.length)} : non exportée${pl(bad.length)}</summary><ul>` +
-    bad.map(x => `<li><span><b>${esc(x.it.nom || '(sans nom)')}</b> · manque ${esc(x.r.miss.join(', '))}</span><button data-fix="${esc(x.it.id)}">Compléter</button></li>`).join('') + '</ul></details>' : '';
+  const art = it => `<span class="pt-art">${safeImg(it.img) ? `<img src="${esc(safeImg(it.img))}" alt="" loading="lazy">` : ''}</span>`;
+  const info = it => esc([it.lang, it.etat, it.ext].filter(Boolean).join(' · ')) + (qty(it) > 1 ? ' · ×' + qty(it) : '');
+  const autres = sellItems().filter(it => !isSold(it) && !isFrais(it) && !/carte/i.test(it.cat || '')).length;
+  $('ptSummary').innerHTML = `<div class="s ${ok.length ? 'ok' : 'zero'}"><b>${ok.length}</b><span>prête${pl(ok.length)} à exporter</span></div>
+    <div class="s ${bad.length ? 'ko' : 'zero'}"><b>${bad.length}</b><span>à compléter</span></div>
+    <p class="hint">Cardmarket n'accepte que les cartes à l'unité${autres ? ` : ${autres > 1 ? `les ${autres} autres articles (scellé…) ne sont pas comptés` : `1 autre article (scellé…) n'est pas compté`}` : ''}. Une carte est prête quand elle a nom + extension + numéro (ou lien Cardmarket), langue, état et prix espéré.</p>`;
+  $('ptOkTitle').textContent = `Prêtes à exporter (${ok.length})`;
+  $('ptBadTitle').textContent = `À compléter (${bad.length})`; $('ptBadTitle').hidden = !bad.length;
+  $('ptErr').innerHTML = bad.map(x => `<div class="ptrow bad">${art(x.it)}
+      <span class="pt-txt"><b>${esc(x.it.nom || '(sans nom)')}</b><span class="miss">Manque : ${esc(x.r.miss.join(', '))}</span></span>
+      <button class="fixbtn" data-fix="${esc(x.it.id)}">Compléter</button></div>`).join('');
   $('ptList').innerHTML = ok.length ? ok.map(({ it }) => `<label class="ptrow" data-id="${esc(it.id)}">
-      <input type="checkbox"${ptSkip.has(it.id) ? '' : ' checked'}>
-      <span class="pt-art">${safeImg(it.img) ? `<img src="${esc(safeImg(it.img))}" alt="" loading="lazy">` : ''}</span>
-      <span class="pt-txt"><b>${esc(it.nom)}</b><span class="hint">${esc([it.lang, it.etat, colPath(it.colId)].filter(Boolean).join(' · '))}${qty(it) > 1 ? ' · ×' + qty(it) : ''}</span></span>
+      <input type="checkbox"${ptSkip.has(it.id) ? '' : ' checked'}>${art(it)}
+      <span class="pt-txt"><b>${esc(it.nom)}</b><span class="hint">${info(it)}</span></span>
       <span class="pt-pr">${eur(it.espere)}</span></label>`).join('')
-    : `<div class="empty">${list.length ? 'Aucune carte complète dans cette sélection.' : 'Aucune carte non vendue ne correspond aux filtres.'}</div>`;
+    : `<div class="empty" style="padding:18px 10px">${list.length ? 'Aucune carte prête : complète les cartes ci-dessous.' : 'Aucune carte non vendue dans cette sélection.'}</div>`;
   const chosen = ok.filter(x => !ptSkip.has(x.it.id)), n = chosen.length;
   const tot = chosen.reduce((a, x) => a + num(x.it.espere) * qty(x.it), 0);
   $('ptGo').textContent = n ? `Exporter ${n} · ${eur(tot)}` : 'Exporter';
   $('ptGo').disabled = !n;
 }
 function openPt() {
-  ptOpts($('ptCol'), ptUniq(it => colPath(it.colId)), 'Toutes');
   ptOpts($('ptExt'), ptUniq(it => it.ext), 'Toutes');
   ptOpts($('ptLang'), ptUniq(it => it.lang), 'Toutes');
   ptOpts($('ptEtat'), ptUniq(it => it.etat), 'Tous');
@@ -2024,7 +2052,7 @@ function exportPowerTools() {
   download(`cardmarket_powertools_${today()}.csv`, [PT_HEAD, ...rows].map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
   toast(`Export PowerTools : ${rows.length} carte${rows.length > 1 ? 's' : ''}.`);
 }
-['ptCol', 'ptExt', 'ptLang', 'ptEtat'].forEach(id => $(id).onchange = renderPt);
+['ptExt', 'ptLang', 'ptEtat'].forEach(id => $(id).onchange = renderPt);
 $('ptMin').oninput = renderPt;
 $('ptList').addEventListener('change', e => { const row = e.target.closest('.ptrow'); if (!row) return; e.target.checked ? ptSkip.delete(row.dataset.id) : ptSkip.add(row.dataset.id); renderPt(); });
 $('ptAll').onclick = () => { ptFiltered().forEach(it => ptSkip.delete(it.id)); renderPt(); };
@@ -3674,7 +3702,7 @@ function ebEstimUrl(it) {
 }
 function estimItems() {
   const old = $('estOnlyOld').checked, lim = Date.now() - 30 * 864e5;
-  return scopeItems().filter(it => !isSold(it) && !isFrais(it) && hasLink(it) &&
+  return sellItems().filter(it => !isSold(it) && !isFrais(it) && hasLink(it) &&
     (!old || !it.dateEstim || new Date(it.dateEstim + 'T12:00:00').getTime() < lim));
 }
 function renderEstim() {
@@ -3729,12 +3757,11 @@ $('btnColsOpen').onclick = () => { renderColsDlg(); $('dlgCols').showModal(); };
 function renderSell() {
   document.querySelectorAll('#sellTabs [data-st]').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === sellTab));
   for (const k of ['pt', 'estim', 'sold']) $('sell-' + k).hidden = k !== sellTab;
-  const base = ptBase(), pret = base.filter(it => ptRow(it).row);
-  const sold = items.filter(it => isSold(it)), t = computeTotals(items);
-  const k = sellTab === 'pt' ? [
-    ['Cartes non vendues', base.length], ['Prêtes à exporter', `<span class="${pret.length ? 'pos' : ''}">${pret.length}</span>`],
-    ['À compléter', `<span class="${base.length - pret.length ? 'neg' : ''}">${base.length - pret.length}</span>`], ['Valeur prête', eur(pret.reduce((a, it) => a + num(it.espere) * qty(it), 0))],
-  ] : sellTab === 'sold' ? [
+  const sel = $('sellCol'), cur = colById(prefs.sellCol) ? prefs.sellCol : '';
+  sel.innerHTML = '<option value="">Toutes les collections</option>' + colOptions().map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+  sel.value = cur;
+  const sold = sellItems().filter(it => isSold(it)), t = computeTotals(sellItems());
+  const k = sellTab === 'sold' ? [
     ['Ventes', sold.length], ['Encaissé net', eur(t.encaisseNet)], ['Bénéfice net', `<span class="${t.benef >= 0 ? 'pos' : 'neg'}">${t.benef > 0 ? '+' : ''}${eur(t.benef)}</span>`],
   ] : [];
   $('sellKpi').hidden = !k.length;
@@ -3743,9 +3770,10 @@ function renderSell() {
   else if (sellTab === 'estim') renderEstim();
   else renderSold();
 }
+$('sellCol').onchange = e => { prefs.sellCol = e.target.value; ptSkip.clear(); save(); renderSell(); };
 $('sellTabs').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) { sellTab = b.dataset.st; renderSell(); } });
 function renderSold() {
-  const list = items.filter(it => isSold(it)).sort((a, b) => String(b.dateVente || '').localeCompare(String(a.dateVente || '')));
+  const list = sellItems().filter(it => isSold(it)).sort((a, b) => String(b.dateVente || '').localeCompare(String(a.dateVente || '')));
   $('soldList').innerHTML = list.length ? `<div class="rows">${list.slice(0, 300).map(itemHtml).join('')}</div>`
     : '<div class="empty">Aucune vente enregistrée.<br>Ouvre une carte de ta collection et touche « Marquer vendu ».</div>';
 }
