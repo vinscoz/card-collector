@@ -368,12 +368,35 @@
   .add-row input { flex:1; }
 
   /* ---------- Scanner (plein écran sur téléphone) ---------- */
-  #dlgScan { width:min(980px, 98vw); max-height:97vh; padding:14px; }
-  .camrow { position:sticky; top:-18px; z-index:3; background:var(--surface); padding:6px 0 10px; margin:0 -2px; }
-  .camfab { flex:1 1 200px; font:700 19px var(--head); padding:16px 18px; border-radius:14px; }
-  .stage { position:relative; }
-  #liveCanvas { display:block; width:100%; height:auto; max-height:74vh; object-fit:contain; background:#000; border-radius:14px; }
+  #dlgScan { width:min(1100px, 96vw); max-height:96vh; padding:14px 16px; }
+  .scanhead { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .scanhead h2 { margin:0; flex:1; font:800 20px var(--head); }
+  .scanmore { position:relative; }
+  .scanmore > summary { list-style:none; cursor:pointer; padding:8px 14px; border-radius:10px; border:1px solid var(--line); font-weight:800; letter-spacing:.1em; color:var(--muted); user-select:none; }
+  .scanmore > summary::-webkit-details-marker { display:none; }
+  .scanmore[open] > summary { background:var(--surface-2); color:var(--ink); }
+  .scanmenu { position:absolute; right:0; top:calc(100% + 6px); z-index:5; min-width:220px; display:flex; flex-direction:column; gap:6px; padding:10px; border-radius:14px; border:1px solid var(--line); background:var(--surface); box-shadow:0 12px 32px rgba(0,0,0,.25); }
+  .scanmenu button { text-align:left; }
+  .scanmenu .chk { padding:6px 4px; color:var(--ink); }
+  .btnclose { margin-left:14px; background:#dc2626; border-color:#dc2626; color:#fff; font-weight:700; }
+  .btnclose:hover { background:#b91c1c; }
+  .camfab { display:block; width:100%; font:700 19px var(--head); padding:18px; border-radius:14px; margin:8px 0; }
+  .stage { position:relative; background:#000; border-radius:16px; overflow:hidden; }
+  #liveCanvas { display:block; width:100%; height:auto; max-height:78vh; object-fit:contain; margin:0 auto; background:#000; }
   #scanVideo { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; top:0; left:0; }
+  .scanhud { position:absolute; top:12px; left:50%; transform:translateX(-50%); max-width:calc(100% - 24px); margin:0; padding:6px 14px; border-radius:999px; background:rgba(0,0,0,.55); color:#fff; font-size:14px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
+  .scanhud:empty { display:none; }
+  .scanhud.ok { color:#4ade80; }
+  .camctl { position:absolute; left:0; right:0; bottom:14px; display:flex; justify-content:center; align-items:center; gap:22px; pointer-events:none; }
+  .camctl > * { pointer-events:auto; }
+  .camround { width:48px; height:48px; padding:0; border-radius:50%; border:0; background:rgba(0,0,0,.5); color:#fff; font-size:20px; }
+  .camround[aria-pressed="true"] { background:#facc15; }
+  .shutter { width:68px; height:68px; padding:0; border-radius:50%; border:4px solid #fff; background:rgba(255,255,255,.25); box-shadow:inset 0 0 0 4px rgba(0,0,0,.35); }
+  .shutter:active { background:rgba(255,255,255,.6); }
+  .camnext { font-size:16px; padding:12px 20px; border-radius:999px; }
+  .fold { margin-top:10px; border:1px solid var(--line); border-radius:12px; background:var(--surface-2); }
+  .fold > summary { cursor:pointer; padding:10px 12px; font-weight:650; font-size:14px; color:var(--muted); }
+  .fold > .bar { padding:0 10px 10px; }
   .steps { margin-top:10px; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:6px; }
   .step { padding:7px 10px; border-radius:9px; font-size:13px; font-weight:600; }
   .step.ok { background:var(--ok-soft); color:var(--ok); }
@@ -387,9 +410,7 @@
   .lecture .chip.ok span { color:var(--ok); }
   .lecture .chip.none span { color:var(--muted); }
   .lecture .chip small { display:block; color:var(--muted); font-size:12px; word-break:break-all; }
-  .corriger { margin-top:10px; padding:10px; border:1px dashed var(--line); border-radius:12px; background:var(--surface-2); }
   .corriger .bar input { min-width:90px; }
-  .corriger .hint { margin:0 0 6px; }
   .results { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:10px; margin-top:10px; }
   .pick { background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:8px; text-align:center; display:flex; flex-direction:column; gap:4px; align-items:center; }
   .pick img { width:100%; max-width:130px; border-radius:6px; aspect-ratio:63/88; object-fit:cover; background:var(--line); }
@@ -436,13 +457,14 @@
   @media (max-width:720px) {
     form.item-form, .item-form-sub { grid-template-columns:1fr 1fr; }
     #dlgScan { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; margin:0; padding:calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); border-radius:0; border:0; }
-    #dlgScan .dhead { margin-bottom:6px; gap:6px; }
-    #dlgScan .dhead h2 { font-size:18px; }
-    #dlgScan .dhead button { padding:7px 10px; font-size:14px; }
-    #liveCanvas { width:auto; max-width:100%; max-height:50vh; margin:0 auto; }
+    .scanhead { margin-bottom:8px; gap:8px; }
+    .scanhead h2 { font-size:18px; }
+    .scanhead .btnclose, .scanmore > summary { padding:8px 12px; font-size:15px; }
+    .stage { margin:0 -10px; border-radius:0; }
+    #liveCanvas { width:100%; max-height:calc(100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
     .steps { grid-template-columns:1fr 1fr; gap:4px; margin-top:6px; }
     .step { padding:5px 8px; font-size:12px; }
-    #scanStatus { font-weight:650; color:var(--ink); }
+    #scanStatus { font-size:14px; margin:6px 0; }
     .results { grid-template-columns:repeat(2, 1fr); gap:8px; }
     .scanlast { grid-template-columns:40px 1fr auto; }
     .scanlast button { grid-column:1 / -1; }
@@ -718,48 +740,56 @@
 
 <!-- Scanner en direct -->
 <dialog id="dlgScan" aria-label="Scanner une carte">
-  <div class="dhead">
-    <h2>Scanner une carte</h2>
-    <div class="bar">
-      <button class="primary" id="btnCamStart">Activer la caméra</button>
-      <button id="btnForce" hidden>Lire maintenant</button>
-      <button id="btnTorch" hidden>Lampe</button>
-      <button id="btnRotate" hidden>Pivoter</button>
-      <button id="btnResume" hidden>Carte suivante</button>
-      <label class="chk continu" title="Comme TCGplayer : la carte reconnue est ajoutée au panier toute seule et le scan continue"><input type="checkbox" id="scanContinu"> Scan continu</label>
-      <button id="btnCamStop" hidden>Arrêter</button>
-      <button id="btnScanPhoto" type="button">Photo</button>
-      <button id="btnScanClose">Fermer</button>
-    </div>
+  <div class="scanhead">
+    <h2>Scanner</h2>
+    <details class="scanmore">
+      <summary aria-label="Plus d'options" title="Plus d'options">•••</summary>
+      <div class="scanmenu">
+        <label class="chk continu" title="La carte reconnue est ajoutée au panier toute seule et le scan continue"><input type="checkbox" id="scanContinu"> Scan continu</label>
+        <button id="btnScanPhoto" type="button">Analyser une photo</button>
+        <button id="btnRotate" type="button" hidden>Pivoter l'image</button>
+        <button id="btnCamStop" type="button" hidden>Arrêter la caméra</button>
+      </div>
+    </details>
+    <button id="btnScanClose" class="btnclose" type="button">✕ Fermer</button>
   </div>
   <div class="stage" id="camBox" hidden>
     <canvas id="liveCanvas"></canvas>
     <video id="scanVideo" autoplay playsinline muted></video>
+    <p id="scanHud" class="scanhud" aria-hidden="true"></p>
+    <div class="camctl">
+      <button id="btnTorch" class="camround" type="button" aria-label="Lampe" aria-pressed="false" title="Lampe" hidden>🔦</button>
+      <button id="btnForce" class="shutter" type="button" aria-label="Lire maintenant" title="Lire maintenant" hidden></button>
+      <button id="btnResume" class="primary camnext" type="button" hidden>Carte suivante</button>
+    </div>
   </div>
+  <button class="primary camfab" id="btnCamStart" type="button">📷 Activer la caméra</button>
   <div id="scanLast" class="scanlast" hidden aria-live="polite"></div>
-  <div class="steps">
-    <div id="stepCam" class="step wait">Caméra : éteinte</div>
-    <div id="stepCard" class="step wait">Carte : pas détectée</div>
-    <div id="stepRead" class="step wait">Numéro et nom : pas encore lus</div>
-    <div id="stepFound" class="step wait">Carte trouvée : pas encore</div>
-  </div>
-  <div class="lecture" id="scanLecture" aria-live="polite">
-    <div class="chip none"><b>Numéro lu</b><span>—</span></div>
-    <div class="chip none"><b>Nom lu</b><span>—</span></div>
-  </div>
   <p id="scanStatus" class="hint" aria-live="polite"></p>
-  <div class="corriger">
-    <p class="hint">Mal lu ou introuvable ? Corrige les champs (le numéro seul suffit, le nom aussi) puis Chercher.</p>
+  <div id="scanResults" class="results"></div>
+  <section id="panier" class="panier" aria-label="Panier de scan" hidden></section>
+  <details class="fold corriger">
+    <summary>Mal lu ? Chercher à la main</summary>
     <div class="bar">
       <input id="scanManual" placeholder="Numéro : 105/193" inputmode="numeric" style="flex:1 1 120px">
       <input id="scanName" placeholder="Nom : Forgelina, Tinkaton…" style="flex:2 1 180px">
       <input id="scanExt" placeholder="Extension (facultatif)" style="flex:2 1 160px">
       <button class="primary" id="btnScanSearch" type="button">Chercher</button>
     </div>
-  </div>
-  <div id="scanResults" class="results"></div>
-  <section id="panier" class="panier" aria-label="Panier de scan" hidden></section>
-  <details class="tech"><summary>Ce que l'appli a lu</summary><p id="scanDebug"></p></details>
+  </details>
+  <details class="tech"><summary>Ce que l'appli a lu</summary>
+    <div class="steps">
+      <div id="stepCam" class="step wait">Caméra : éteinte</div>
+      <div id="stepCard" class="step wait">Carte : pas détectée</div>
+      <div id="stepRead" class="step wait">Numéro et nom : pas encore lus</div>
+      <div id="stepFound" class="step wait">Carte trouvée : pas encore</div>
+    </div>
+    <div class="lecture" id="scanLecture" aria-live="polite">
+      <div class="chip none"><b>Numéro lu</b><span>—</span></div>
+      <div class="chip none"><b>Nom lu</b><span>—</span></div>
+    </div>
+    <p id="scanDebug"></p>
+  </details>
 </dialog>
 
 <!-- Analyse de photo -->
@@ -3439,7 +3469,10 @@ const CARD_THRESHOLD = 18;   // sensibilité de la détection de carte (plus bas
 let camStream = null, liveRunning = false, forceRead = false, cardOK = false, keepCamOnClose = false;
 let drawToken = 0, rotDir = 'cw', torchOn = false;
 const hud = { text: '', sub: '' };
-const setHud = (text, sub) => { hud.text = text; if (sub !== undefined) hud.sub = sub; };
+const setHud = (text, sub) => {
+  hud.text = text; if (sub !== undefined) hud.sub = sub;
+  const el = $('scanHud'); if (el && el.textContent !== text) el.textContent = text || '';
+};
 const frameC = document.createElement('canvas');
 const smallC = document.createElement('canvas');
 // Détection automatique : état partagé entre la boucle de lecture (startLive) et l'affichage (drawHud)
@@ -3564,10 +3597,6 @@ function drawHud(ctx, W, H) {
     ctx.setLineDash(cardOK ? [] : [18, 12]);
     ctx.strokeRect(g.gx, g.gy, g.gw, g.gh);
     ctx.setLineDash([]);
-    // Repères des zones lues : nom en haut, numéro en bas à gauche
-    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = Math.max(2, W / 400);
-    ctx.strokeRect(g.gx + g.gw * 0.02, g.gy + g.gh * 0.01, g.gw * 0.76, g.gh * 0.11);
-    ctx.strokeRect(g.gx, g.gy + g.gh * 0.9, g.gw * 0.55, g.gh * 0.1);
   } else {
     if (scan.quad) {
       // Contour de la carte détectée : jaune = détectée, vert = stable / lecture
@@ -3581,24 +3610,9 @@ function drawHud(ctx, W, H) {
       ctx.lineWidth = Math.max(2, W / 400); ctx.strokeStyle = 'rgba(255,255,255,0.6)';
       ctx.setLineDash([14, 12]); ctx.strokeRect(g.gx, g.gy, g.gw, g.gh); ctx.setLineDash([]);
     }
-    if (scan.apercu) {
-      // Petit aperçu de la carte redressée, en haut à droite
-      const th = H * 0.22, tw = th * WARP_W / WARP_H, m = W * 0.02, tx = W - tw - m, ty = H * 0.1 + m;
-      ctx.drawImage(scan.apercu, tx, ty, tw, th);
-      ctx.lineWidth = Math.max(2, W / 400); ctx.strokeStyle = '#fff'; ctx.strokeRect(tx, ty, tw, th);
-    }
   }
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0, 0, W, H * 0.1);
-  ctx.fillStyle = (scan.auto ? scan.stable : cardOK) ? '#4ade80' : '#fff';
-  fitText(ctx, hud.text, W * 0.94, Math.round(H * 0.042), 700);
-  ctx.fillText(hud.text, W / 2, H * 0.05);
-  if (hud.sub) {
-    ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0, H * 0.9, W, H * 0.1);
-    ctx.fillStyle = '#f1f5f9';
-    fitText(ctx, hud.sub, W * 0.94, Math.round(H * 0.036), 600);
-    ctx.fillText(hud.sub, W / 2, H * 0.95);
-  }
+  // Infos réduites : une seule pastille HTML (#scanHud), couleur verte quand la carte est stable
+  $('scanHud').classList.toggle('ok', !!(scan.auto ? scan.stable : cardOK));
 }
 function startDraw() {
   const token = ++drawToken;
@@ -3648,7 +3662,7 @@ async function startCam() {
     setStatus(camErrorMessage(lastErr)); setStep('stepCam', 'bad', 'Caméra : erreur');
     setDebug('Détail : ' + (lastErr ? lastErr.name + ' — ' + lastErr.message : '')); return;
   }
-  camStream = stream; torchOn = false;
+  camStream = stream; torchOn = false; $('btnTorch').setAttribute('aria-pressed', false);
   // Mise au point continue si l'appareil le permet
   try { const t = camTrack(), caps = t.getCapabilities ? t.getCapabilities() : {}; if (caps.focusMode && caps.focusMode.includes('continuous')) await t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
   const v = $('scanVideo');
@@ -3865,10 +3879,12 @@ $('btnForce').onclick = () => { forceRead = true; };
 $('btnResume').onclick = resumeScan;
 $('btnRotate').onclick = () => { rotDir = rotDir === 'cw' ? 'ccw' : 'cw'; };
 $('btnTorch').onclick = async () => {
-  try { torchOn = !torchOn; await camTrack().applyConstraints({ advanced: [{ torch: torchOn }] }); $('btnTorch').textContent = torchOn ? 'Éteindre la lampe' : 'Lampe'; }
+  try { torchOn = !torchOn; await camTrack().applyConstraints({ advanced: [{ torch: torchOn }] }); $('btnTorch').setAttribute('aria-pressed', torchOn); }
   catch (e) { toast("La lampe n'est pas disponible sur cet appareil.", 'err'); }
 };
 $('btnScanClose').onclick = () => $('dlgScan').close();
+// Menu « ••• » : se referme après un choix (sauf la case Scan continu)
+$('dlgScan').querySelector('.scanmenu').addEventListener('click', e => { if (e.target.closest('button')) e.target.closest('details').open = false; });
 $('btnScanPhoto').onclick = () => { $('dlgScan').close(); openPhoto(true); };
 $('scanContinu').onchange = e => { prefs.scanContinu = e.target.checked; save(); if (!e.target.checked) attente = null; };
 $('dlgScan').addEventListener('close', () => { if (keepCamOnClose) { keepCamOnClose = false; return; } stopCam(); });
@@ -4075,7 +4091,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v45';
+const APP_VERSION = 'v46';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
