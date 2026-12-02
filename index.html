@@ -119,6 +119,9 @@
   @media (min-width:900px) { .addbtn { display:inline-flex; align-items:center; gap:6px; } }
   /* ---------- Marque (nom + logo) ---------- */
   .brand { display:flex; align-items:center; justify-content:center; gap:12px; margin:10px 0 16px; }
+  @media (min-width:900px) {
+    #viewCol .brand { position:absolute; left:50%; top:18px; height:50px; margin:0; transform:translateX(-50%); pointer-events:none; z-index:1; }
+  }
   .brand-logo { width:44px; height:44px; flex:none; border-radius:11px; box-shadow:0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); }
   .brand-name { font:800 31px/1 var(--head); letter-spacing:.3px; background:linear-gradient(90deg, var(--accent), #a06ee0); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .searchrow { display:flex; gap:8px; margin-top:10px; }
