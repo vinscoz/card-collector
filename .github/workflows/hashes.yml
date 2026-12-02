@@ -13,7 +13,9 @@ on:
     paths: ['tools/art_hashes.py', '.github/workflows/hashes.yml']
 permissions:
   contents: write
-concurrency: { group: hashes-${{ github.ref }}, cancel-in-progress: false }
+concurrency:
+  group: hashes-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   hashes:
     runs-on: ubuntu-latest
