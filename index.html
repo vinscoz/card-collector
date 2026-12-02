@@ -2594,7 +2594,9 @@ function cmLinksHtml(c) {
     + (exact ? `<a href="${esc(cmSearchUrl(c))}" target="_blank" rel="noopener">Toutes les versions ↗</a>` : '');
 }
 function cmSearchUrl(c) {
-  if (isJpCard(c)) return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(c.vide && c.name === 'Carte japonaise' ? '' : c.name.split(' ')[0]);
+  if (isJpCard(c)) return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(c.vide
+    // Ancienne extension sans liste : recherche par code + numéro (« ADV2020 »), comme dans l'adresse de la fiche Cardmarket
+    ? c.set.code + String(c.number).padStart(3, '0') : c.name.split(' ')[0]);
   const nom = frNameOf(c.name) || c.name;
   return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(nom);
 }
