@@ -53,6 +53,12 @@
   .est .einput input { width:90px; }
   .est.done { background:#f0fdf4; }
   .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  /* Export PowerTools */
+  .ptf { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; margin:8px 0; }
+  .ptf label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:3px; }
+  .ptrow { display:flex; gap:8px; align-items:flex-start; padding:7px 0; border-bottom:1px solid #e5e7eb; font-size:14px; }
+  .ptrow.bad { color:var(--ko); }
+  .pterr { background:#fef2f2; border:1px solid #fecaca; color:var(--ko); border-radius:10px; padding:8px 10px; margin:8px 0; font-size:14px; }
 
   /* En-tête */
   header { background:var(--navy); color:#fff; padding:14px 18px 18px; padding-top:calc(14px + env(safe-area-inset-top)); }
@@ -250,7 +256,7 @@
           <button data-go="csv">Exporter en CSV (.csv)</button>
           <button data-go="xlsxF">Exporter les articles filtrés (.xlsx)</button>
           <button data-go="csvF">Exporter les articles filtrés (.csv)</button>
-          <button data-go="ptF">Exporter pour vente Cardmarket (PowerTools, articles filtrés)</button>
+          <button data-go="ptF">Exporter pour vente Cardmarket (PowerTools)…</button>
           <hr>
           <button data-go="backup">Sauvegarder (fichier .json)</button>
           <button data-go="restore">Restaurer une sauvegarde…</button>
@@ -489,6 +495,22 @@
   <p class="hint">Articles en stock avec un lien Cardmarket ou eBay. Les liens ouvrent les offres Cardmarket et les ventes eBay terminées, filtrées sur la langue et l'état de l'article. Tape le prix unitaire constaté : il remplace le prix espéré.</p>
   <label class="chk"><input type="checkbox" id="estOnlyOld"> Seulement les prix non estimés depuis 30 jours</label>
   <div id="estList"></div>
+</dialog>
+
+<!-- Export pour vente Cardmarket via TCG PowerTools : filtres, vérification des infos, choix manuel -->
+<dialog id="dlgPt">
+  <div class="dhead"><h2>Vendre sur Cardmarket</h2><button id="btnPtClose">Fermer</button></div>
+  <p class="hint">Cartes non vendues. Infos exigées par PowerTools : Cardmarket ID ou nom + extension + numéro, quantité, langue, état et prix de vente (prix espéré). Les cartes incomplètes ne sont pas exportées.</p>
+  <div class="ptf">
+    <label>Collection <select id="ptCol"></select></label>
+    <label>Extension <select id="ptExt"></select></label>
+    <label>Langue <select id="ptLang"></select></label>
+    <label>État <select id="ptEtat"></select></label>
+    <label>Prix min (€) <input id="ptMin" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  </div>
+  <div id="ptErr"></div>
+  <div class="bar"><button id="ptAll">Tout cocher</button><button id="ptNone">Tout décocher</button><button class="primary" id="ptGo">Exporter</button></div>
+  <div id="ptList"></div>
 </dialog>
 
 <!-- Question / confirmation -->
@@ -1631,25 +1653,65 @@ function exportCsv(list = items) {
 // Seules les cartes non vendues sont exportées. Identifiant : Cardmarket ID si connu, sinon nom + extension + numéro.
 const PT_COND = { 'mint': 'MT', 'near mint': 'NM', 'excellent': 'EX', 'good': 'GD', 'light played': 'LP', 'played': 'PL', 'poor': 'PO' };
 const PT_LANG = { FR: 'French', EN: 'English', JP: 'Japanese', DE: 'German', IT: 'Italian', ES: 'Spanish', PT: 'Portuguese', KO: 'Korean', CN: 'S-Chinese' };
-function exportPowerTools(list = items) {
-  const cards = list.filter(it => !isSold(it) && /carte/i.test(it.cat || ''));
-  if (!cards.length) { toast('Aucune carte non vendue dans la sélection.', 'err'); return; }
-  const head = ['Cardmarket ID', 'Quantity', 'Name', 'Expansion', 'Collector Number', 'Language', 'Condition', 'Reverse Holo', 'First Edition', 'Price'];
-  let sansId = 0;
-  const rows = cards.map(it => {
-    const id = (String(it.urlCm || '').match(/idProduct=(\d+)/) || [])[1] || '';
-    if (!id) sansId++;
-    const m = String(it.nom || '').match(/^(.*?)\s*·\s*(.*?)\s*n°\s*(\S+)\s*$/);
-    const name = m ? m[1] : (it.nom || ''), num = m ? m[3] : ((String(it.cardId || '').match(/-([^-]+)$/) || [])[1] || '');
-    const fin = String(it.finition || '').toLowerCase();
-    return [id, qty(it), name, it.ext || (m ? m[2] : ''), num, PT_LANG[String(it.lang || '').toUpperCase()] || 'English',
-      PT_COND[String(it.etat || '').toLowerCase()] || 'NM', fin.includes('reverse') ? 'true' : 'false', fin.includes('1ère') ? 'true' : 'false',
-      it.espere === '' || it.espere == null ? '' : num_(it.espere)];
-  });
-  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  download(`cardmarket_powertools_${today()}.csv`, [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
-  toast(`Export PowerTools : ${cards.length} cartes` + (sansId ? ` (${sansId} sans Cardmarket ID, identifiées par nom/extension/numéro).` : '.'));
+// Champs exigés par PowerTools pour créer une offre. Renvoie la ligne CSV, ou la liste des infos manquantes.
+function ptRow(it) {
+  const id = (String(it.urlCm || '').match(/idProduct=(\d+)/) || [])[1] || '';
+  const m = String(it.nom || '').match(/^(.*?)\s*·\s*(.*?)\s*n°\s*(\S+)\s*$/);
+  const name = (m ? m[1] : it.nom || '').trim(), ext = (it.ext || (m ? m[2] : '')).trim();
+  const numero = m ? m[3] : ((String(it.cardId || '').match(/-([^-]+)$/) || [])[1] || '');
+  const lang = PT_LANG[String(it.lang || '').toUpperCase()], cond = PT_COND[String(it.etat || '').toLowerCase()];
+  const miss = [];
+  if (!id) { if (!name) miss.push('nom'); if (!ext) miss.push('extension'); if (!numero) miss.push('numéro'); }
+  if (!(qty(it) >= 1)) miss.push('quantité');
+  if (!lang) miss.push('langue');
+  if (!cond) miss.push('état');
+  if (!hasEspere(it) || !(num(it.espere) > 0)) miss.push('prix');
+  if (miss.length) return { miss };
+  const fin = String(it.finition || '').toLowerCase();
+  return { row: [id, qty(it), name, ext, numero, lang, cond, fin.includes('reverse') ? 'true' : 'false', fin.includes('1ère') ? 'true' : 'false', num_(it.espere)] };
 }
+const PT_HEAD = ['Cardmarket ID', 'Quantity', 'Name', 'Expansion', 'Collector Number', 'Language', 'Condition', 'Reverse Holo', 'First Edition', 'Price'];
+const ptBase = () => items.filter(it => !isSold(it) && !isFrais(it) && /carte/i.test(it.cat || ''));
+const ptOpts = (sel, vals, all) => { const v = sel.value; sel.innerHTML = `<option value="">${all}</option>` + vals.map(x => `<option>${esc(x)}</option>`).join(''); if (vals.includes(v)) sel.value = v; };
+const ptUniq = f => [...new Set(ptBase().map(f).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+const ptSkip = new Set();   // cartes décochées à la main
+function ptFiltered() {
+  const c = $('ptCol').value, e = $('ptExt').value, l = $('ptLang').value, t = $('ptEtat').value, min = Number(String($('ptMin').value).replace(',', '.')) || 0;
+  return ptBase().filter(it => (!c || colPath(it.colId) === c) && (!e || it.ext === e) && (!l || it.lang === l) && (!t || it.etat === t) && (!min || num(it.espere) >= min));
+}
+function renderPt() {
+  const list = ptFiltered().map(it => ({ it, r: ptRow(it) }));
+  const bad = list.filter(x => x.r.miss), ok = list.filter(x => x.r.row);
+  $('ptErr').innerHTML = bad.length ? `<div class="pterr"><b>${bad.length} carte${bad.length > 1 ? 's' : ''} incomplète${bad.length > 1 ? 's' : ''}, non exportable${bad.length > 1 ? 's' : ''} :</b><br>` +
+    bad.map(x => `${esc(x.it.nom || '(sans nom)')} : manque ${esc(x.r.miss.join(', '))}`).join('<br>') + '</div>' : '';
+  $('ptList').innerHTML = list.length ? list.map(({ it, r }) => `<label class="ptrow${r.miss ? ' bad' : ''}" data-id="${esc(it.id)}">
+      <input type="checkbox"${r.miss ? ' disabled' : ptSkip.has(it.id) ? '' : ' checked'}>
+      <span><b>${esc(it.nom)}</b><br><span class="hint">${esc([it.lang, it.etat, colPath(it.colId)].filter(Boolean).join(' · '))}${hasEspere(it) ? ' · ' + eur(it.espere) : ''} · qté ${qty(it)}</span></span></label>`).join('')
+    : '<div class="empty">Aucune carte non vendue ne correspond aux filtres.</div>';
+  const n = ok.filter(x => !ptSkip.has(x.it.id)).length;
+  $('ptGo').textContent = `Exporter ${n} carte${n > 1 ? 's' : ''}`; $('ptGo').disabled = !n;
+}
+function openPt() {
+  ptOpts($('ptCol'), ptUniq(it => colPath(it.colId)), 'Toutes');
+  ptOpts($('ptExt'), ptUniq(it => it.ext), 'Toutes');
+  ptOpts($('ptLang'), ptUniq(it => it.lang), 'Toutes');
+  ptOpts($('ptEtat'), ptUniq(it => it.etat), 'Tous');
+  renderPt(); $('dlgPt').showModal();
+}
+function exportPowerTools() {
+  const rows = ptFiltered().filter(it => !ptSkip.has(it.id)).map(ptRow).filter(r => r.row).map(r => r.row);
+  if (!rows.length) { toast('Aucune carte complète sélectionnée.', 'err'); return; }
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  download(`cardmarket_powertools_${today()}.csv`, [PT_HEAD, ...rows].map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+  toast(`Export PowerTools : ${rows.length} carte${rows.length > 1 ? 's' : ''}.`);
+}
+['ptCol', 'ptExt', 'ptLang', 'ptEtat'].forEach(id => $(id).onchange = renderPt);
+$('ptMin').oninput = renderPt;
+$('ptList').addEventListener('change', e => { const row = e.target.closest('.ptrow'); if (!row) return; e.target.checked ? ptSkip.delete(row.dataset.id) : ptSkip.add(row.dataset.id); renderPt(); });
+$('ptAll').onclick = () => { ptFiltered().forEach(it => ptSkip.delete(it.id)); renderPt(); };
+$('ptNone').onclick = () => { ptFiltered().forEach(it => ptSkip.add(it.id)); renderPt(); };
+$('ptGo').onclick = exportPowerTools;
+$('btnPtClose').onclick = () => $('dlgPt').close();
 const num_ = v => round2(num(v)).toFixed(2);
 async function backup() {
   const ok = await download(`collection_pokemon_sauvegarde_${today()}.json`, JSON.stringify({ version: 3, items, lists, prefs, history, collections }, null, 1), 'application/json');
@@ -1669,7 +1731,7 @@ document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
     import: () => $('fileImport').click(), xlsx: () => exportXlsx(), csv: () => exportCsv(), backup, restore: () => $('fileRestore').click(),
     xlsxF: () => { const l = filteredForExport(); if (l) exportXlsx(l); },
     csvF: () => { const l = filteredForExport(); if (l) exportCsv(l); },
-    ptF: () => { const l = filteredForExport(); if (l) exportPowerTools(l); },
+    ptF: openPt,
   })[b.dataset.go]();
 });
 document.addEventListener('click', e => { for (const id of ['menuFile', 'menuCol']) if (!e.target.closest('#' + id)) $(id).open = false; });
