@@ -1553,6 +1553,7 @@ function openForm(it = null, preset = null) {
     : '';
   for (const k of ['nom', 'achat', 'espere', 'date', 'vendu', 'dateVente', 'fraisVente', 'ext', 'urlCm', 'urlEb', 'mots', 'img', 'cardId', 'total', 'numero']) f.elements[k].value = src[k] ?? '';
   if (!f.elements.numero.value) f.elements.numero.value = numOf(src);
+  if (!f.elements.total.value && f.elements.ext.value) syncTotal(false);
   f.elements.qte.value = qty(src);
   if (!it && !src.date) f.elements.date.value = today();
   const dup = !it && src.cardId ? items.filter(x => x.cardId === src.cardId).length : 0;
@@ -3971,11 +3972,15 @@ async function ensureSets() {
     if (list.length) { store.set(EXT_KEY, { t: Date.now(), list }); fillSets(list); }
   } catch (e) {}
 }
-$('form').elements.ext.addEventListener('change', e => {
-  const k = norm(e.target.value), fr = setFr.get(k);
-  if (fr && fr !== e.target.value) e.target.value = fr;   // nom anglais tapé : remplacé par le nom français
-  const t = setTotals.get(k); if (t) $('form').elements.total.value = t;
-});
+// Nombre de cartes rempli dès que l'extension est reconnue (saisie, choix dans la liste, ou fiche ouverte)
+function syncTotal(final) {
+  const f = $('form'), k = norm(f.elements.ext.value), fr = setFr.get(k);
+  if (final && fr && fr !== f.elements.ext.value) f.elements.ext.value = fr;   // nom anglais tapé : remplacé par le nom français
+  const t = setTotals.get(k);
+  if (t) { f.elements.total.value = t; f.elements.total.closest('label')?.classList.remove('miss'); }
+}
+$('form').elements.ext.addEventListener('input', () => syncTotal(false));
+$('form').elements.ext.addEventListener('change', () => syncTotal(true));
 setTimeout(ensureSets, 2500);
 
 // Statistiques : valeur espérée par catégorie (collection affichée)
