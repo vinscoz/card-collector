@@ -591,6 +591,7 @@
     <button data-go="restore"><svg class="i"><use href="#i-up"/></svg>Restaurer une sauvegarde</button>
   </div>
   <p class="hint" id="backupInfo2"></p>
+  <p class="hint" id="appVersion"></p>
   <input type="file" id="fileImport" accept=".xlsx,.xls,.csv" hidden>
   <input type="file" id="fileRestore" accept=".json" hidden>
 </section>
@@ -3780,6 +3781,8 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
+const APP_VERSION = 'v18';
+$('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
 $('btnColsOpen').onclick = () => { renderColsDlg(); $('dlgCols').showModal(); };
@@ -3844,11 +3847,18 @@ function parseCmUrl(raw) {
     code: m ? m[2] : '', num: m ? String(Number(m[3]) || m[3]) : '' };
 }
 async function cardFromCm(p) {
-  const q = s => s.replace(/"/g, '');
-  let res = [];
-  if (p.code && p.num) try { res = await apiQuery(`set.ptcgoCode:${p.code} number:${p.num}`, 5); } catch (e) {}
-  if (!res.length) try { res = await apiQuery(`set.name:"${q(p.setName)}" name:"${q(p.name)}"`, 20); } catch (e) {}
-  return res.find(c => p.num && String(c.number) === p.num) || res[0] || null;
+  const q = v => v.replace(/"/g, ''), sameSet = c => norm(c.set?.name) === norm(p.setName);
+  const pick = res => res.find(c => sameSet(c) && (!p.num || String(c.number) === p.num)) || res.find(c => p.num && String(c.number) === p.num && !p.setName) || null;
+  // TCGdex d'abord (rapide, sans clé), puis pokemontcg.io ; une erreur réseau est signalée
+  let err = null;
+  try { const c = pick(await tcgdexSearch(p.name, p.num, 30)); if (c) return c; } catch (e) { err = e; }
+  try {
+    let res = p.code && p.num ? await apiQuery(`set.ptcgoCode:${p.code} number:${p.num}`, 5) : [];
+    if (!res.length) res = await apiQuery(`set.name:"${q(p.setName)}" name:"${q(p.name)}"`, 20);
+    return res.find(c => p.num && String(c.number) === p.num) || res[0] || null;
+  } catch (e) { err = err || e; }
+  if (err) throw err;
+  return null;
 }
 let cmLast = '';   // dernier lien traité (évite de relancer la recherche pour le même lien)
 async function autoFillCm(force) {
@@ -3858,7 +3868,9 @@ async function autoFillCm(force) {
   if (p.bad) return toast("Ce lien ne contient pas le nom de la carte : ouvre la fiche de la carte sur Cardmarket et copie son adresse.", 'err', null, 7000);
   const id = editId;
   toast('Recherche de la carte sur la base…', '', null, 2500);
-  const c = await cardFromCm(p);
+  let c = null;
+  try { c = await cardFromCm(p); }
+  catch (e) { return toast('Recherche impossible : ' + (e && e.message ? e.message : 'pas de connexion') + '. Réessaie plus tard.', 'err', null, 8000); }
   // Fiche toujours ouverte : on remplit les champs ; déjà enregistrée et fermée : on complète l'article lui-même
   const live = $('dlg').open && editId === id, it = !live && id ? items.find(x => x.id === id) : null;
   if (!live && !it) return;
