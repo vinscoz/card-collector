@@ -14,7 +14,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: hashes-${{ github.ref }}
+  group: vendor-data-${{ github.ref }}   # même groupe que jp-images.yml : jamais deux à la fois
   cancel-in-progress: false
 jobs:
   hashes:
