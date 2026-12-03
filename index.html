@@ -4387,7 +4387,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis. Rappel tous les 30 jours ou tous les 20 ajouts.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v56';
+const APP_VERSION = 'v57';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('scanVer').textContent = APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
@@ -4474,7 +4474,9 @@ async function cardFromCm(p) {
   try {
     let res = p.code && p.num ? await apiQuery(`set.ptcgoCode:${p.code} number:${p.num}`, 5) : [];
     if (!res.length) res = await apiQuery(`set.name:"${q(p.setName)}" name:"${q(p.name)}"`, 20);
-    return res.find(c => p.num && String(c.number) === p.num) || res[0] || null;
+    const c = res.find(c => p.num && String(c.number) === p.num) || res[0] || null;
+    // Rien trouvé alors qu'une base était injoignable : échec (nouvel essai plus tard), pas « absente de la base »
+    if (c || !err) return c;
   } catch (e) { err = err || e; }
   if (err) throw err;
   return null;
@@ -4497,7 +4499,9 @@ function cmFields(p, c, put) {
 }
 // Cartes déjà enregistrées avec un lien Cardmarket : complète leurs champs vides, une carte à la fois.
 // Passage auto au démarrage (une seule tentative par carte, mémorisée hors des données) + bouton dans Plus.
-const CM_DONE_KEY = 'cc_cm_done';
+// Clé renouvelée après la panne de TCGdex (déc. 2026) : les cartes marquées « essayées » pendant la panne sont reprises une fois.
+const CM_DONE_KEY = 'cc_cm_done2';
+try { localStorage.removeItem('cc_cm_done'); } catch {}
 const cmNeeds = it => { const p = parseCmUrl(it.urlCm || ''); return !!p && !p.bad && ['ext', 'numero', 'total', 'img', 'rarete'].some(k => !String(it[k] ?? '').trim()); };
 let cmBatchRun = false;
 async function cmBatch(manual) {
