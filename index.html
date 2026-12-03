@@ -4141,7 +4141,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v58';
+const APP_VERSION = 'v59';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -4601,9 +4601,23 @@ async function linkDevice() {
   if (r) sync.st.rev = Math.max(sync.st.rev || 0, r.meta.rev);
   sync.st.dirty = false; sync.saveSt();
 }
+// Pas connecté : on propose tout de suite de créer un compte (« Plus tard » : rappel dans 7 jours)
+let loginAsked = false;
+async function askLogin() {
+  if (loginAsked || Date.now() < (store.get('cc_login_later', 0) || 0)) return;
+  loginAsked = true;
+  const c = await ask({
+    title: 'Protège ta collection',
+    msg: 'Crée un compte gratuit (e-mail + mot de passe) : ta collection est enregistrée en ligne, se retrouve sur tous tes appareils et n’est plus perdue si le navigateur est vidé.',
+    buttons: [{ label: 'Plus tard', value: false }, { label: 'Créer un compte ou me connecter', value: true, primary: true }],
+  });
+  if (c !== true) { store.set('cc_login_later', Date.now() + 7 * 864e5); return; }
+  go('more');
+  setTimeout(() => { const el = $('syncEmail'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } }, 150);
+}
 async function onUser(user) {
   sync.user = user; if (sync.unsub) { sync.unsub(); sync.unsub = null; }
-  if (!user) { renderSync(); return; }
+  if (!user) { renderSync(); askLogin(); return; }
   try {
     if (sync.st.uid !== user.uid) {
       sync.st = { uid: user.uid, email: user.email, rev: 0, dirty: false }; sync.saveSt();
