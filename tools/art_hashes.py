@@ -62,6 +62,9 @@ def load():
     try:
         with open(OUT) as f:
             j = json.load(f)
+        # Fiches déjà présentes (dont les cartes JP ajoutées par jp_images.py, absentes de TCGdex) : conservées
+        for l, v in j.get('langs', {}).items():
+            OLDMETA[l] = {i: (n, im) for i, n, im in zip(v['ids'], v.get('n', []), v.get('img', []))}
         return {l: dict(zip(v['ids'], [base64.b64decode(v['h'])[i * 16:i * 16 + 16] for i in range(len(v['ids']))]))
                 for l, v in j.get('langs', {}).items()}
     except FileNotFoundError:
@@ -69,7 +72,7 @@ def load():
 
 
 # Fiches minimales embarquées (nom, chemin de l'image, extensions) : l'appli trouve la carte même sans l'API
-META, SETS = {}, {}
+META, SETS, OLDMETA = {}, {}, {}
 ASSETS = 'https://assets.tcgdex.net/'
 
 
@@ -77,7 +80,10 @@ def save(db):
     langs = {}
     for l, d in db.items():
         ids = sorted(d)
-        m = META.get(l, {})
+        m = dict(OLDMETA.get(l, {}))
+        for i, (n, im) in META.get(l, {}).items():
+            o = m.get(i, ('', ''))
+            m[i] = (n or o[0], im or o[1])   # image venue de vendor/jp/ gardée si TCGdex n'en a pas
         langs[l] = {'ids': ids, 'h': base64.b64encode(b''.join(d[i] for i in ids)).decode(),
                     'n': [m.get(i, ('', ''))[0] for i in ids], 'img': [m.get(i, ('', ''))[1] for i in ids],
                     'sets': SETS.get(l, {})}

@@ -1,0 +1,35 @@
+# Images des vieilles cartes japonaises absentes de TCGdex, via PokéWallet (secret POKEWALLET_KEY).
+# Compte gratuit : 100 requêtes/heure, 1 000/jour → 90 requêtes toutes les 2 heures, jusqu'à ce que tout soit fait.
+name: Images des cartes JP
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */2 * * *'
+  push:
+    paths: ['tools/jp_images.py', '.github/workflows/jp-images.yml']
+permissions:
+  contents: write
+concurrency:
+  group: vendor-data-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow numpy requests
+      - name: Téléchargement
+        env:
+          POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
+        run: python tools/jp_images.py --budget 90
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add vendor/hashes.json vendor/jp-state.json vendor/jp 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -m "Images des cartes JP ajoutées"
+          git pull --rebase -q && git push

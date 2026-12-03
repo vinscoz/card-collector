@@ -2496,15 +2496,32 @@ function jpCardVide(s, n, nameEn) {
     set: { id: s.id, name: `${s.name} (${s.id})`, printedTotal: s.cardCount?.official ?? '', code: s.id },
     images: { small: '' }, cardmarket: null, rarity: '', variants: null };
 }
+// Images des cartes JP absentes de TCGdex (vieilles extensions), récupérées par tools/jp_images.py
+// dans vendor/jp/ et listées dans vendor/hashes.json (img commençant par « vendor/ »).
+const jpImgUrl = img => /^vendor\//.test(img) ? new URL(img, location.href).href : '';
+function jpExtra(id) {
+  const g = (artDb || []).find(x => x.lang === 'ja');
+  const i = g ? g.ids.indexOf(id) : -1;
+  return i >= 0 && jpImgUrl(g.img[i] || '') ? { n: g.n[i] || '', img: jpImgUrl(g.img[i]) } : null;
+}
+function avecImageJp(c) {
+  if (c && !c.images?.small) {
+    const x = jpExtra(String(c.id).replace(/^tcgdex:ja:/, ''));
+    if (x) { c.images = { small: x.img }; if (c.vide && x.n && c.name === 'Carte japonaise') c.name = x.n; }
+  }
+  return c;
+}
+const jpConnue = c => !c.vide || !!c.images?.small;
 async function jpCardInSet(setId, n, nameEn = '') {
-  const s = await tcgdexJson('/sets/' + encodeURIComponent(setId), 'ja').catch(() => null);
+  const [s] = await Promise.all([tcgdexJson('/sets/' + encodeURIComponent(setId), 'ja').catch(() => null),
+    Promise.race([loadArtDb(), sleep(4000)])]);
   // Anciennes extensions (ADV, BW…) : connues de TCGdex sans la liste de leurs cartes. On propose quand même
   // « carte n° de cette extension », à compléter (nom) dans la fiche.
-  if (s && !(s.cards || []).length) return jpCardVide(s, n, nameEn);
+  if (s && !(s.cards || []).length) return avecImageJp(jpCardVide(s, n, nameEn));
   const b = (s?.cards || []).find(x => sansZerosJp(x.localId) === sansZerosJp(n));
   if (!b) return null;
   const full = await tcgdexJson('/cards/' + encodeURIComponent(b.id), 'ja').catch(() => null);
-  return full ? fromTcgdexJa(full) : null;
+  return full ? avecImageJp(fromTcgdexJa(full)) : null;
 }
 async function chercherJp(n, total, nameEn, ext = '') {
   if (!n) return [];
@@ -2518,10 +2535,10 @@ async function chercherJp(n, total, nameEn, ext = '') {
   // Extensions les plus récentes d'abord (la liste TCGdex va des plus anciennes aux plus récentes)
   cands = cands.slice().reverse().slice(0, 8);
   const list = (await Promise.all(cands.map(x => jpCardInSet(x.id, n, nameEn).catch(() => null)))).filter(Boolean);
-  list.sort((a, b) => !!a.vide - !!b.vide);   // cartes connues d'abord, extensions sans liste ensuite
+  list.sort((a, b) => !jpConnue(a) - !jpConnue(b));   // cartes connues d'abord, extensions sans liste ensuite
   if (nameEn) {
     const first = nameEn.toLowerCase().split(' ')[0], byName = list.filter(c => c.name.toLowerCase().includes(first));
-    if (byName.some(c => !c.vide)) return byName.filter(c => !c.vide);
+    if (byName.some(jpConnue)) return byName.filter(jpConnue);
     if (byName.length) return byName;
   }
   return list;
@@ -3108,7 +3125,7 @@ function carteEmbarquee(x, enName = '') {
   if (!nm && !img) return null;
   const c = { id: (ja ? 'tcgdex:ja:' : 'tcgdex:') + x.id, name: ja ? (enName || nm) : nm, number: num,
     set: { id: setId, name: ja ? `${st[0] || setId} (${setId})` : st[0], printedTotal: st[1] ?? '' },
-    images: { small: img ? 'https://assets.tcgdex.net/' + img + '/low.webp' : '' }, cardmarket: null, rarity: '', variants: null };
+    images: { small: jpImgUrl(img) || (img ? 'https://assets.tcgdex.net/' + img + '/low.webp' : '') }, cardmarket: null, rarity: '', variants: null };
   if (ja) { c.nameJp = nm; c.set.code = setId; }
   return c;
 }
@@ -3125,7 +3142,7 @@ async function cartesIllustration(ill, nomLu) {
   // Fiche complète par l'API ; si elle ne répond pas (certificat expiré, hors ligne…) : fiche embarquée
   const intl = ill.cands.find(x => x.lang !== 'ja' && x.g.n[x.i]), enName = intl ? intl.g.n[intl.i] : '';
   const cards = (await Promise.all(cands.slice(0, 8).map(x => tcgdexJson('/cards/' + encodeURIComponent(x.id), x.lang)
-    .then(c => x.lang === 'ja' ? fromTcgdexJa(c) : fromTcgdex(c)).catch(() => carteEmbarquee(x, enName))))).filter(Boolean);
+    .then(c => x.lang === 'ja' ? avecImageJp(fromTcgdexJa(c)) : fromTcgdex(c)).catch(() => carteEmbarquee(x, enName))))).filter(Boolean);
   langLue = latin ? langFromText(nomLu) : 'JP';
   return { cards, titre: 'Illustration reconnue' + (cards[0] ? ' : ' + cards[0].name : '') + note };
 }
@@ -4141,7 +4158,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v59';
+const APP_VERSION = 'v60';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -4722,7 +4739,16 @@ function renderSync() {
   refresh();
   checkBackup();
   syncStart();
+  remplirImagesJp().catch(() => {});
 })();
+// Cartes JP enregistrées sans image : on reprend celle ajoutée depuis dans vendor/jp/ (si elle existe)
+async function remplirImagesJp() {
+  const sans = items.filter(it => /^tcgdex:ja:/.test(it.cardId || '') && !safeImg(it.img));
+  if (!sans.length || !(await loadArtDb())) return;
+  let n = 0;
+  for (const it of sans) { const x = jpExtra(it.cardId.replace(/^tcgdex:ja:/, '')); if (x) { it.img = x.img; n++; } }
+  if (n) refresh();
+}
 // La liste des noms Pokémon n'est chargée qu'au premier scan / recherche (ensureSpecies dans le scanner et la photo)
 // L'outil de lecture (plusieurs Mo) n'est préparé que si l'on s'apprête à scanner
 ['btnScan', 'btnAddScan', 'btnPhoto'].forEach(id => ['pointerenter', 'focus', 'touchstart'].forEach(ev =>
