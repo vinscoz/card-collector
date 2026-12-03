@@ -387,6 +387,19 @@
   #scanVideo { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; top:0; left:0; }
   .scanhud { position:absolute; top:12px; left:50%; transform:translateX(-50%); max-width:calc(100% - 24px); margin:0; padding:6px 14px; border-radius:999px; background:rgba(0,0,0,.55); color:#fff; font-size:14px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
   .scanhud:empty { display:none; }
+  .scanver { font:600 11px var(--body, inherit); color:var(--muted); margin-left:6px; }
+  .stage.prep #liveCanvas, .stage.prep .scanbg { filter:grayscale(1) brightness(.35) blur(2px); }
+  .stage.prep .scanhud, .stage.prep .camctl { display:none; }
+  .scanprep { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:24px; text-align:center; color:#fff; }
+  .scanprep[hidden] { display:none; }
+  .scanprep b { font:800 20px var(--head); }
+  .scanprep span { font-size:15px; font-weight:600; }
+  .scanprep small { font-size:12px; opacity:.75; }
+  .scanprep progress { width:min(280px, 80%); height:8px; accent-color:var(--accent); }
+  .prepacts { display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+  .prepacts button { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.3); color:#fff; font-size:14px; }
+  .prepspin { width:34px; height:34px; border-radius:50%; border:3px solid rgba(255,255,255,.25); border-top-color:#fff; }
+  @media (prefers-reduced-motion: no-preference) { .prepspin { animation:prepspin .9s linear infinite; } @keyframes prepspin { to { transform:rotate(360deg); } } }
   .scanhud.ok { color:#4ade80; }
   .camctl { position:absolute; left:0; right:0; bottom:14px; display:flex; justify-content:center; align-items:center; gap:22px; pointer-events:none; }
   .camctl > * { pointer-events:auto; }
@@ -426,10 +439,21 @@
   .scanlast img { width:44px; aspect-ratio:63/88; object-fit:cover; border-radius:4px; background:var(--line); }
   .scanlast .pname { color:var(--ok); }
   .scanlast .sedit { grid-column:1 / -1; }
-  .scanlast .sedit > summary { cursor:pointer; font-weight:650; font-size:14px; color:var(--ok); padding:4px 0; }
-  .scanlast .sedit .pfields { padding-top:6px; display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
-  .scanlast .sedit label { display:flex; flex-direction:column; gap:3px; font-size:12px; font-weight:650; color:var(--muted); }
-  .scanlast .sedit select, .scanlast .sedit input { width:100%; padding:8px; font-size:15px; }
+  .sedit > summary { cursor:pointer; font-weight:650; font-size:14px; color:var(--accent); padding:4px 0; }
+  .scanlast .sedit > summary { color:var(--ok); }
+  .sedit .pfields { padding-top:6px; display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
+  .sedit label { display:flex; flex-direction:column; gap:3px; font-size:12px; font-weight:650; color:var(--muted); }
+  .sedit select, .sedit input { width:100%; padding:8px; font-size:15px; }
+  .pversion { margin-top:10px; padding-top:8px; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:8px; }
+  .pversion > b { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .vlist { display:grid; grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:8px; max-height:340px; overflow:auto; }
+  .vlist button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px; font-size:11px; font-weight:600; line-height:1.2; text-align:center; }
+  .vlist button img { width:100%; aspect-ratio:63/88; object-fit:cover; border-radius:4px; background:var(--line); }
+  .scanlast .vlist button, .scanlast .vjp button { grid-column:auto; }
+  .vlist button.actuelle { border-color:var(--ok); box-shadow:0 0 0 2px var(--ok); }
+  .vlist .vlang { font-weight:800; color:var(--accent); }
+  .vjp { display:grid; grid-template-columns:1fr 90px auto; gap:8px; align-items:end; }
+  .vjp button { padding:9px 12px; }
   .scanlast .cmlinks { justify-content:flex-start; margin-top:2px; }
   .scanlast .sprix { font:800 20px var(--head); color:var(--ok); white-space:nowrap; }
   .scanlast button { padding:6px 10px; }
@@ -746,7 +770,7 @@
 <!-- Scanner en direct -->
 <dialog id="dlgScan" aria-label="Scanner une carte">
   <div class="scanhead">
-    <h2>Scanner</h2>
+    <h2>Scanner <small id="scanVer" class="scanver"></small></h2>
     <details class="scanmore">
       <summary aria-label="Plus d'options" title="Plus d'options">•••</summary>
       <div class="scanmenu">
@@ -760,10 +784,21 @@
     <button id="btnScanClose" class="btnclose" type="button">✕ Fermer</button>
   </div>
   <div class="stage" id="camBox" hidden>
-    <video id="scanBg" class="scanbg" autoplay playsinline muted aria-hidden="true"></video>
+    <canvas id="scanBg" class="scanbg" width="48" height="64" aria-hidden="true"></canvas>
     <canvas id="liveCanvas"></canvas>
     <video id="scanVideo" autoplay playsinline muted></video>
     <p id="scanHud" class="scanhud" aria-hidden="true"></p>
+    <div id="scanPrep" class="scanprep" hidden aria-live="polite">
+      <div class="prepspin" aria-hidden="true"></div>
+      <b>Préparation du scanner</b>
+      <span id="scanPrepTxt">Téléchargement de la détection…</span>
+      <progress id="scanPrepBar" max="100"></progress>
+      <small>Une seule fois : ensuite c'est gardé sur le téléphone.</small>
+      <div class="prepacts">
+        <button id="btnPrepRetry" type="button" hidden>Réessayer</button>
+        <button id="btnPrepSkip" type="button">Scanner sans détection automatique</button>
+      </div>
+    </div>
     <div class="camctl">
       <button id="btnTorch" class="camround" type="button" aria-label="Lampe" aria-pressed="false" title="Lampe" hidden>🔦</button>
       <button id="btnResume" class="primary camnext" type="button" hidden>Carte suivante</button>
@@ -2691,7 +2726,8 @@ function parseNumero(text) {
   return ok ? { num: String(Number(ok[1])), total: String(Number(ok[2])) } : null;
 }
 const dims = src => ({ w: src.naturalWidth || src.videoWidth || src.width, h: src.naturalHeight || src.videoHeight || src.height });
-const guideRect = (w, h) => { const gh = h * 0.74, gw = gh * 63 / 88; return { gx: (w - gw) / 2, gy: (h - gh) / 2, gw, gh }; };
+// Cadre fixe assez petit pour garder la carte à distance de mise au point (un iPhone floute à moins de ≈ 15 cm)
+const guideRect = (w, h) => { const gh = Math.min(h * 0.62, w * 0.78 * 88 / 63), gw = gh * 63 / 88; return { gx: (w - gw) / 2, gy: (h - gh) / 2, gw, gh }; };
 // Niveaux de gris, contraste étiré, et seuil automatique (Otsu) pour les chiffres
 function prep(c, binarize) {
   const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -2847,8 +2883,36 @@ const detC = document.createElement('canvas');       // image réduite pour la d
 const warpSrcC = document.createElement('canvas');   // zone de la carte avant redressement
 let cvLoading = null;
 // Charge OpenCV puis attend la fin de l'initialisation WASM (selon le build : promesse ou onRuntimeInitialized)
+let cvEtat = 'pas chargée', cvProg = 0;
+const CV_TAILLE = 10872779;   // octets de vendor/opencv.js (la réponse peut être compressée : sa longueur ne sert pas)
+// Télécharge OpenCV en suivant la progression, puis l'exécute ; repli sur le chargement classique
+async function scriptCv() {
+  if (window.cv) return;
+  try {
+    const r = await fetchT(LIBS.cv, {}, 180000);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    let blob;
+    if (r.body && r.body.getReader) {
+      const rd = r.body.getReader(), parts = [];
+      let n = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; cvProg = Math.min(99, Math.round(n * 100 / CV_TAILLE)); }
+      blob = new Blob(parts, { type: 'text/javascript' });
+    } else blob = await r.blob();
+    cvProg = 100; cvEtat = 'initialisation…';
+    await new Promise((res, rej) => {
+      const sc = document.createElement('script'), u = URL.createObjectURL(blob);
+      sc.src = u; sc.onload = () => { URL.revokeObjectURL(u); res(); };
+      sc.onerror = () => { URL.revokeObjectURL(u); sc.remove(); rej(new Error('script illisible')); };
+      document.head.appendChild(sc);
+    });
+  } catch (e) {
+    if (window.cv) return;
+    await loadLib('cv');
+  }
+}
 function loadCv() {
-  return cvLoading ||= loadLib('cv').then(async () => {
+  if (!cvLoading) { cvEtat = 'téléchargement…'; cvProg = 0; }
+  return cvLoading ||= scriptCv().then(async () => {
     let m = window.cv;
     if (m instanceof Promise) m = await m;
     else if (!m.Mat) await new Promise((res, rej) => {
@@ -2856,7 +2920,8 @@ function loadCv() {
       m.onRuntimeInitialized = () => { clearTimeout(t); res(); };
     });
     window.cv = m;
-  }).catch(err => { cvLoading = null; throw err; });
+    cvEtat = 'prête';
+  }).catch(err => { cvLoading = null; cvEtat = 'erreur : ' + (err && err.message || err); throw err; });
 }
 const cvPret = () => !!(window.cv && window.cv.Mat);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -3372,6 +3437,20 @@ function panierSelects() {
     + colOptions().map(o => `<option value="${esc(o.value)}"${o.value === cur ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
   return { opts, cols };
 }
+// Volet « Modifier les infos » : champs + choix de la carte (autre version, extension japonaise)
+function voletHtml(l) {
+  return `<div class="pfields">${plineChamps(l)}</div>
+    <div class="pversion">
+      <b>Carte</b>
+      <button type="button" data-v="versions">Changer de carte, d'extension ou d'illustration (FR, EN, JP)…</button>
+      <div class="vlist" hidden></div>
+      <div class="vjp" hidden>
+        <label>Extension japonaise<select data-v="jpset"></select></label>
+        <label>N°<input data-v="jpnum" inputmode="numeric" placeholder="025"></label>
+        <button type="button" data-v="jpok">Choisir</button>
+      </div>
+    </div>`;
+}
 // Champs modifiables d'une ligne du panier
 function plineChamps(l) {
   const { opts, cols } = panierSelects();
@@ -3385,6 +3464,7 @@ function plineChamps(l) {
 }
 function renderPanier() {
   const box = $('panier');
+  const ouverts = new Set([...box.querySelectorAll('.pline')].filter(r => r.querySelector('details.sedit[open]')).map(r => Number(r.dataset.i)));
   (activeUI === 'photo' ? $('dlgPhoto') : $('dlgScan')).querySelector('details.tech').before(box);
   box.hidden = !panier.length;
   if (!panier.length) { box.innerHTML = ''; return; }
@@ -3409,9 +3489,9 @@ function renderPanier() {
         <div class="pname">${esc(panierNom(l))}</div>
         <div class="pfields">
           <span class="pqte"><button data-p="moins" aria-label="Retirer un exemplaire">−</button><span aria-label="Quantité">${qty(l)}</span><button data-p="plus" aria-label="Ajouter un exemplaire">+</button></span>
-          ${plineChamps(l)}
           <button data-p="retirer" class="danger">Retirer</button>
         </div>
+        <details class="sedit"${ouverts.has(i) ? ' open' : ''}><summary>Modifier les infos (langue, état, prix, version…)</summary>${voletHtml(l)}</details>
       </div>
     </div>`).join('')}
     <div class="bar" style="margin-top:8px">
@@ -3443,6 +3523,96 @@ function panierChange(e) {
 }
 $('panier').addEventListener('change', panierChange);
 $('scanLast').addEventListener('change', panierChange);
+
+/* Choix de la carte depuis le volet : autres versions du même dessin (FR, EN, JP), même Pokémon dans
+   d'autres extensions, ou extension japonaise + numéro. Tout vient de vendor/hashes.json (hors ligne). */
+const ligneDe = el => el.closest('#scanLast') ? ajoutCourant : panier[Number(el.closest('[data-i]')?.dataset.i)];
+const numLocal = id => sansZerosJp(String(id).slice(String(id).lastIndexOf('-') + 1));
+function entreesDe(l) {
+  if (!artDb) return [];
+  const ja = /^tcgdex:ja:/.test(l.cardId || ''), raw = String(l.cardId || '').replace(/^tcgdex:(ja:)?/, '');
+  for (const g of artDb) {
+    if ((g.lang === 'ja') !== ja) continue;
+    const i = g.ids.indexOf(raw);
+    if (i >= 0) return [{ g, i, lang: g.lang, id: raw }];
+  }
+  // Carte venue d'une autre base (pokemontcg.io) : même nom anglais et même numéro
+  const nm = norm(l.name), out = [];
+  for (const g of artDb) if (g.lang !== 'ja') g.n.forEach((n, i) => { if (norm(n) === nm && numLocal(g.ids[i]) === sansZerosJp(l.numero)) out.push({ g, i, lang: g.lang, id: g.ids[i] }); });
+  return out.slice(0, 3);
+}
+async function autresVersions(l) {
+  await loadArtDb();
+  if (!artDb) return [];
+  const vus = new Set(), res = [];
+  const add = (x, meme) => {
+    const k = x.lang + ':' + x.id; if (vus.has(k)) return;
+    vus.add(k);
+    const c = carteEmbarquee(x, l.name); if (c) { c._lang = x.lang; c._meme = meme; res.push(c); }
+  };
+  // 1. Même illustration, toutes langues (japonaise d'abord)
+  for (const e of entreesDe(l)) artProches(e.g.h.subarray(e.i * 16, e.i * 16 + 16), ART_MAX, 30).sort((a, b) => (b.lang === 'ja') - (a.lang === 'ja') || a.d - b.d).forEach(x => add(x, true));
+  // 2. Même Pokémon, autres extensions (nom anglais)
+  const nm = norm(String(l.name || '').split(' ')[0]);
+  if (nm) for (const g of artDb) if (g.lang !== 'ja') for (let i = g.ids.length - 1; i >= 0 && res.length < 60; i--) if (norm(String(g.n[i]).split(' ')[0]) === nm) add({ g, i, lang: g.lang, id: g.ids[i] }, false);
+  return res;
+}
+function remplacerCarte(l, c) {
+  const garder = { qte: l.qte, etat: l.etat, achat: l.achat, colId: l.colId };
+  const ancienne = l.lang;
+  const { nom, mots, cat, ...p } = presetOf(c);
+  Object.assign(l, p, { name: c.name, nomFr: frNameOf(c.name) || '', numero: String(c.number ?? ''), _auto: p.espere }, garder);
+  // Langue : JP pour une carte japonaise ; sinon on garde celle choisie (FR/EN…), sauf si c'était JP
+  l.lang = isJpCard(c) ? 'JP' : (ancienne && ancienne !== 'JP' ? ancienne : (c._lang === 'fr' ? 'FR' : 'EN'));
+  savePanier();
+  if (l === ajoutCourant) { afficherAjout(c, l); $('scanLast').querySelector('details.sedit').open = true; }
+  renderPanier();
+  // Fiche complète (prix, rareté, Cardmarket) en arrière-plan ; la fiche embarquée suffit en attendant
+  const id = String(c.id).replace(/^tcgdex:(ja:)?/, '');
+  tcgdexJson('/cards/' + encodeURIComponent(id), isJpCard(c) ? 'ja' : (c._lang || 'en'))
+    .then(full => {
+      const f = isJpCard(c) ? fromTcgdexJa(full) : fromTcgdex(full), q = presetOf(f);
+      if (l.cardId !== c.id) return;
+      Object.assign(l, { rarete: l.rarete || q.rarete, _fins: q._fins, _prix: q._prix, urlCm: q.urlCm });
+      if (l.espere === '' || l.espere == null) l.espere = l._auto = q.espere;
+      savePanier(); renderPanier();
+    }).catch(() => {});
+}
+async function voletClick(e) {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  const l = ligneDe(b); if (!l) return;
+  const box = b.closest('.pversion'), list = box.querySelector('.vlist'), jp = box.querySelector('.vjp');
+  if (b.dataset.v === 'versions') {
+    list.hidden = false; list.textContent = 'Recherche des versions…';
+    const cs = await autresVersions(l);
+    list._cs = cs;
+    list.innerHTML = cs.length ? cs.map((c, k) => `<button type="button" data-v="pick" data-k="${k}" class="${c.id === l.cardId ? 'actuelle' : ''}">
+        <img src="${esc(safeImg(c.images.small))}" alt="" loading="lazy">
+        <span class="vlang">${isJpCard(c) ? 'JP' : (c._lang === 'fr' ? 'FR' : 'EN')}${c._meme ? ' · même dessin' : ''}</span>
+        <span>${esc(c.set.name)} n°${esc(c.number)}</span></button>`).join('')
+      : 'Aucune autre version connue : choisis l’extension japonaise ci-dessous.';
+    // Extensions japonaises connues (les plus récentes d'abord)
+    const g = (artDb || []).find(x => x.lang === 'ja');
+    const sel = jp.querySelector('select');
+    if (g && !sel.options.length) sel.innerHTML = '<option value="">—</option>' + Object.entries(g.sets).reverse()
+      .map(([id, v]) => `<option value="${esc(id)}">${esc(v[0] || id)} (${esc(id)})${v[1] ? ' · ' + esc(v[1]) + ' cartes' : ''}</option>`).join('');
+    jp.hidden = false;
+    return;
+  }
+  if (b.dataset.v === 'pick') { const c = list._cs?.[Number(b.dataset.k)]; if (c) remplacerCarte(l, c); return; }
+  if (b.dataset.v === 'jpok') {
+    const setId = jp.querySelector('select').value, n = sansZerosJp(jp.querySelector('input').value.trim().split('/')[0]);
+    if (!setId || !n) { toast('Choisis une extension japonaise et un numéro.', 'err'); return; }
+    const g = artDb.find(x => x.lang === 'ja');
+    const i = g.ids.findIndex(id => id.slice(0, id.lastIndexOf('-')) === setId && numLocal(id) === n);
+    let c = i >= 0 ? carteEmbarquee({ g, i, lang: 'ja', id: g.ids[i] }, l.name) : null;
+    if (!c) c = await jpCardInSet(setId, n, l.name).catch(() => null);
+    if (!c) { toast(`Carte n°${n} introuvable dans ${setId}.`, 'err'); return; }
+    remplacerCarte(l, c);
+  }
+}
+$('panier').addEventListener('click', voletClick);
+$('scanLast').addEventListener('click', voletClick);
 $('panier').addEventListener('click', async e => {
   const b = e.target.closest('button[data-p]'); if (!b) return;
   const k = b.dataset.p, row = b.closest('[data-i]'), i = row ? Number(row.dataset.i) : -1, l = panier[i];
@@ -3506,8 +3676,8 @@ $('photoResults').addEventListener('click', onPickCard);
    12. Scanner en direct
    ===================================================================== */
 const CARD_THRESHOLD = 18;   // sensibilité de la détection de carte (plus bas = plus sensible)
-let camStream = null, liveRunning = false, forceRead = false, cardOK = false, keepCamOnClose = false;
-let drawToken = 0, rotDir = 'cw', torchOn = false;
+let camStream = null, liveRunning = false, liveId = 0, forceRead = false, cardOK = false, keepCamOnClose = false;
+let drawToken = 0, bgTick = 0, rotDir = 'cw', torchOn = false;
 const hud = { text: '', sub: '' };
 const setHud = (text, sub) => {
   hud.text = text; if (sub !== undefined) hud.sub = sub;
@@ -3552,8 +3722,8 @@ function afficherAjout(c, l) {
     <div><div class="pname">✓ ${esc(panierNom(l))}</div><div class="pmeta">${esc(meta)}</div><div class="cmlinks">${cmLinksHtml(c)}</div></div>
     <div class="sprix">${l.espere !== '' && l.espere != null ? eur(l.espere) : '—'}</div>
     <button data-undo type="button">Annuler</button>
-    <details class="sedit" data-i="0"><summary>Modifier les infos (langue, état, prix…)</summary>
-      <span class="pname" hidden></span><div class="pfields">${plineChamps(l)}</div></details>`;
+    <details class="sedit" data-i="0"><summary>Modifier les infos (langue, état, prix, version…)</summary>
+      <span class="pname" hidden></span>${voletHtml(l)}</details>`;
   box.hidden = false; box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
   $('scanResults').innerHTML = '';
   // Lien Cardmarket aussi quand la carte est choisie directement : fiche exacte dès qu'elle est trouvée
@@ -3666,7 +3836,12 @@ function startDraw() {
   const cv = $('liveCanvas'), v = $('scanVideo');
   const loop = () => {
     if (token !== drawToken) return;
-    if (v.videoWidth && !document.hidden && $('dlgScan').open) { drawFrame(v, cv); drawHud(cv.getContext('2d'), cv.width, cv.height); }
+    if (v.videoWidth && !document.hidden && $('dlgScan').open) {
+      drawFrame(v, cv);
+      // Fond flou des côtés : copie minuscule de l'image (pas de second lecteur vidéo, qui fige le flux sur iPhone)
+      if (!(++bgTick % 6)) { const bg = $('scanBg'); bg.getContext('2d').drawImage(cv, 0, 0, bg.width, bg.height); }
+      drawHud(cv.getContext('2d'), cv.width, cv.height);
+    }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
@@ -3687,7 +3862,36 @@ function setCamButtons(state) {   // 'off' | 'live' | 'paused'
 }
 const camTrack = () => camStream && camStream.getVideoTracks()[0];
 function torchSupported() { try { const t = camTrack(); return !!(t && t.getCapabilities && t.getCapabilities().torch); } catch { return false; } }
+const camNom = () => (camStream && camStream.getVideoTracks()[0]?.label) || '—';
+// iPhone à plusieurs objectifs : la caméra « triple » ou « double grand-angle » passe seule en mode macro
+// quand la carte est proche ; la caméra par défaut (grand-angle seul) reste floue en dessous de ≈ 15 cm.
+async function cameraMacro(stream) {
+  try {
+    const t = stream.getVideoTracks()[0], devs = await navigator.mediaDevices.enumerateDevices();
+    const v = devs.filter(d => d.kind === 'videoinput' && d.label);
+    const pref = [/triple/i, /dual wide|double.*grand|grand.*angle.*double/i, /dual|double/i];
+    let best = null;
+    for (const re of pref) { best = v.find(d => re.test(d.label) && !/front|avant|ultra/i.test(d.label)); if (best) break; }
+    if (!best || best.deviceId === t.getSettings().deviceId) return stream;
+    const s2 = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: best.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    stream.getTracks().forEach(x => x.stop());
+    return s2;
+  } catch (e) { return stream; }
+}
+// Caméra déjà ouverte : son flux est-il encore vivant ? (iOS le coupe quand l'appli passe en arrière-plan)
+const camVivante = () => !!camStream && camStream.getVideoTracks().some(t => t.readyState === 'live' && t.enabled);
+// Ouvre le scanner sur une caméra qui marche : réutilise le flux s'il vit encore, sinon le relance
+function assurerCam(reprendre) {
+  if (camStream && !camVivante()) stopCam();
+  if (!camStream) return startCam();
+  const v = $('scanVideo'); if (v.srcObject !== camStream) v.srcObject = camStream; v.play().catch(() => {});
+  setStep('stepCam', 'ok', 'Caméra : active');
+  startDraw();
+  if (reprendre || !scanCands.length) { liveRunning = false; resumeScan(); } else setCamButtons('paused');
+}
+let camStarting = false, camTimer = 0;
 async function startCam() {
+  if (camStarting) return;   // demande d'autorisation déjà en cours : pas de seconde demande (elle resterait figée)
   resetScanUI(false);
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     setStatus(window.isSecureContext
@@ -3702,19 +3906,28 @@ async function startCam() {
     { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
     { video: true, audio: false },
   ]) {
-    try { stream = await navigator.mediaDevices.getUserMedia(constraints); break; }
-    catch (err) { lastErr = err; if (['NotAllowedError', 'SecurityError', 'NotFoundError', 'NotReadableError'].includes(err.name)) break; }
+    camStarting = true;
+    try {
+      // Pas de réponse en 12 s (autorisation jamais affichée, caméra prise ailleurs) : on rend la main
+      stream = await Promise.race([navigator.mediaDevices.getUserMedia(constraints),
+        new Promise((_, ko) => { const t = setTimeout(() => { const e = new Error('la caméra ne répond pas'); e.name = 'TimeoutError'; ko(e); }, 12000); camTimer = t; })]);
+      clearTimeout(camTimer);
+      break;
+    }
+    catch (err) { lastErr = err; if (['NotAllowedError', 'SecurityError', 'NotFoundError', 'NotReadableError', 'TimeoutError'].includes(err.name)) break; }
+    finally { camStarting = false; }
   }
   if (!stream) {
-    setStatus(camErrorMessage(lastErr)); setStep('stepCam', 'bad', 'Caméra : erreur');
+    setCamButtons('off');
+    setStatus(lastErr && lastErr.name === 'TimeoutError' ? "La caméra ne répond pas. Ferme les autres applis qui l'utilisent, puis touche « Activer la caméra »." : camErrorMessage(lastErr)); setStep('stepCam', 'bad', 'Caméra : erreur');
     setDebug('Détail : ' + (lastErr ? lastErr.name + ' — ' + lastErr.message : '')); return;
   }
+  stream = await cameraMacro(stream);
   camStream = stream; torchOn = false; $('btnTorch').setAttribute('aria-pressed', false);
   // Mise au point continue si l'appareil le permet
   try { const t = camTrack(), caps = t.getCapabilities ? t.getCapabilities() : {}; if (caps.focusMode && caps.focusMode.includes('continuous')) await t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
   const v = $('scanVideo');
   v.srcObject = stream;
-  $('scanBg').srcObject = stream; $('scanBg').play().catch(() => {});
   try { await v.play(); } catch (e) { setDebug('Lecture vidéo : ' + e.message); }
   setCamButtons('live');
   setStep('stepCam', 'ok', 'Caméra : active');
@@ -3727,7 +3940,7 @@ async function startCam() {
 function stopCam() {
   liveRunning = false; drawToken++; attente = dernier = null;
   if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
-  $('scanVideo').srcObject = null; $('scanBg').srcObject = null;
+  $('scanVideo').srcObject = null;
   setCamButtons('off');
 }
 function pauseLive() { liveRunning = false; scan.quad = null; scan.stable = false; scan.cadre = false; setCamButtons('paused'); }
@@ -3739,32 +3952,65 @@ function resumeScan() {
 }
 function feedback() { try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} }
 
+// Voile « Préparation du scanner » : image grisée tant que la détection n'est pas prête (txt null : retiré)
+let sansAuto = false;
+function majPrep(txt, erreur = false) {
+  const on = txt != null;
+  $('camBox').classList.toggle('prep', on); $('scanPrep').hidden = !on;
+  if (!on) return;
+  if ($('scanPrepTxt').textContent !== txt) $('scanPrepTxt').textContent = txt;
+  const bar = $('scanPrepBar');
+  if (!erreur && cvProg > 0 && cvProg < 100) bar.value = cvProg; else bar.removeAttribute('value');
+  bar.hidden = erreur; $('btnPrepRetry').hidden = !erreur;
+}
+$('btnPrepRetry').onclick = () => { loadCv().catch(() => {}); };
+$('btnPrepSkip').onclick = () => { sansAuto = true; majPrep(null); };
 async function startLive() {
   if (liveRunning) return;
   liveRunning = true;
+  // Une seule boucle à la fois : une ancienne boucle (recherche encore en cours) s'arrête d'elle-même
+  const id = ++liveId, vivant = () => liveRunning && id === liveId;
   const history = [];
   let lastSig = null, still = 0;
   // Mode automatique : dernier contour vu, nombre d'images stables d'affilée, dernier échec de lecture { quad, t },
   // moment où la carte a été perdue, et mode affiché (pour ne changer le texte d'aide qu'au changement de mode)
-  let prevQuad = null, stables = 0, echec = null, perdue = 0, modeAffiche = null, artPrec = '', artBloque = '';
+  let prevQuad = null, stables = 0, echec = null, perdue = 0, modeAffiche = null, cvEssai = performance.now(), artPrec = '', artBloque = '';
   setHud('Préparation de la lecture…', '');
   // OpenCV se charge en parallèle : en attendant (ou s'il est bloqué), on reste sur l'ancien mode avec cadre fixe
   loadCv().catch(() => cvIndispo('Détection automatique indisponible : place la carte dans le cadre.'));
+  // Lecture (Tesseract) et détection (OpenCV) se téléchargent ensemble : progression affichée pendant l'attente
+  const tic = setInterval(() => { if (!cvPret() && !sansAuto) majPrep(`Téléchargement du scanner… ${cvProg} %`); }, 250);
   try { await loadWorkers(); }
-  catch (err) { setHud('Lecture indisponible'); setStatus('Erreur : ' + err.message); setStep('stepRead', 'bad', 'Lecture : indisponible'); liveRunning = false; return; }
+  catch (err) { clearInterval(tic); majPrep(null); setHud('Lecture indisponible'); setStatus('Erreur : ' + err.message); setStep('stepRead', 'bad', 'Lecture : indisponible'); liveRunning = false; return; }
+  clearInterval(tic);
   ensureSpecies(); loadArtDb();
   const v = $('scanVideo');
-  while (liveRunning) {
+  while (vivant()) {
     if (!v.videoWidth || document.hidden) { await sleep(150); continue; }
+    // Détection pas encore prête : scanner grisé avec la progression du téléchargement (ou l'erreur et « Réessayer »)
+    if (!cvPret() && !sansAuto) {
+      if (cvLoading) majPrep(cvProg < 100 ? `Téléchargement de la détection… ${cvProg} %` : 'Initialisation de la détection…');
+      else {
+        majPrep('Détection impossible à charger (' + cvEtat.replace(/^erreur : /, '') + '). Nouvel essai automatique…', true);
+        if (performance.now() - cvEssai > 10000) { cvEssai = performance.now(); loadCv().catch(() => {}); }
+      }
+      setDebug(`Détection : ${cvEtat} (${cvProg} %) | Caméra : ${camNom()} | ${APP_VERSION}`);
+      await sleep(200); continue;
+    }
+    majPrep(null);
     const t0 = performance.now();
     const pause = () => sleep(Math.max(20, 110 - (performance.now() - t0)));   // environ 9 détections par seconde au plus
     const f = drawFrame(v, frameC);
     const auto = scan.auto = cvPret();
-    if (auto !== modeAffiche) {
-      modeAffiche = auto;
-      setHud(auto ? 'Montre la carte à la caméra' : 'Place la carte dans le cadre', '');
+    // Détection pas encore prête (≈ 11 Mo au premier lancement) ou en échec : nouvel essai toutes les 10 s
+    if (!auto && !cvLoading && performance.now() - cvEssai > 10000) { cvEssai = performance.now(); loadCv().catch(() => {}); }
+    const mode = auto ? 'auto' : (cvLoading ? 'charge' : 'cadre');
+    if (mode !== modeAffiche) {
+      modeAffiche = mode;
+      setHud(auto ? 'Montre la carte à la caméra' : cvLoading ? 'Chargement de la détection… cadre la carte en attendant' : 'Place la carte dans le cadre', '');
       setStatus(auto ? 'Montre la carte à la caméra, où tu veux dans l\'image : elle est détectée, redressée et lue toute seule.'
         : 'Cadre la carte : le nom en haut et le numéro en bas à gauche, dans les repères blancs.');
+      setDebug(`Détection : ${cvEtat} | Caméra : ${camNom()} | ${APP_VERSION}`);
     }
     let det = null, quad = null, seuil = 0, sig = null;
     if (auto) {
@@ -3817,7 +4063,7 @@ async function startLive() {
       }
       if (!cardOK && !forceRead) {
         lastSig = null; still = 0;
-        setHud('Place la carte dans le cadre');
+        setHud(cvLoading ? 'Chargement de la détection… cadre la carte en attendant' : 'Place la carte dans le cadre');
         setStep('stepRead', 'wait', 'Numéro et nom : en attente de la carte');
         await sleep(120); continue;
       }
@@ -3848,7 +4094,7 @@ async function startLive() {
         n = rn.n; raw = rn.raw; nomLu = rm;
       }
     } catch (err) { setStatus('Erreur de lecture : ' + err.message); await sleep(300); continue; }
-    if (!liveRunning) return;
+    if (!vivant()) return;
     // La carte a pu bouger pendant la lecture : on redemande 3 images stables avant la suivante
     prevQuad = null; stables = 0;
     echec = null;
@@ -3861,14 +4107,14 @@ async function startLive() {
       setDebug(`Illustration : ${ill.cands.map(x => x.lang + ':' + x.id + ' (' + x.d + ')').join(', ')} | Zone nom : « ${nomLu || 'rien'} »`);
       if (!ok) { setHud('Illustration reconnue, vérification…'); setStep('stepRead', 'wait', 'Illustration : vérification'); continue; }
       try { resIll = await cartesIllustration(ill, nomLu); } catch (e) { resIll = null; }
-      if (!liveRunning) return;
+      if (!vivant()) return;
       if (!resIll || !resIll.cards.length) { artBloque = ill.cle; artDiag += ', mais fiche introuvable'; resIll = null; ill = null; }
       else info = resIll.cards[0].name;
     }
     if (!ill) {
     artPrec = '';
     langLue = langFromText(nomLu);
-    setDebug(`Zone numéro : « ${raw || 'rien'} » | Zone nom : « ${nomLu || 'rien'} »${nameEn ? ' → ' + nameEn : ''}` + debugCarte(lueSurCarte ? det : null, retournee, 'cadre fixe') + ` | Illustration : ${artDiag} | ${APP_VERSION}`);
+    setDebug(`Zone numéro : « ${raw || 'rien'} » | Zone nom : « ${nomLu || 'rien'} »${nameEn ? ' → ' + nameEn : ''}` + debugCarte(lueSurCarte ? det : null, retournee, 'cadre fixe') + ` | Illustration : ${artDiag} | Détection : ${cvEtat} | Caméra : ${camNom()} | ${APP_VERSION}`);
     setLecture(n, nomLu, nameEn, raw); remplirChamps(n, nameEn);
     if (!n && !nameEn) {
       if (quad) echec = { quad, t: performance.now() };
@@ -3893,7 +4139,7 @@ async function startLive() {
       let res = resIll, erreur = '';
       if (!res) try { res = await trouverCartes(n ? n.num : '', n ? n.total : '', nameEn, $('scanExt').value.trim()); }
       catch (err) { erreur = err.message; }
-      if (!liveRunning) return;
+      if (!vivant()) return;
       history.length = 0;
       if (res && res.cards.length === 1) {
         const c = res.cards[0];
@@ -3940,20 +4186,24 @@ function reopenScanner(next) {
   activeUI = 'scan'; $('scanContinu').checked = scanContinu();
   renderPanier();
   $('dlgScan').showModal();
-  if (next) resumeScan();
-  else if (!camStream) setCamButtons('off');
+  if (next || camStream) assurerCam(next);
+  else setCamButtons('off');
 }
 $('btnAddScan').onclick = () => {
   $('dlgAddChoice').close();
   // Scanner en direct partout, téléphone compris ; la photo reste le repli sans caméra utilisable (hors HTTPS…)
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return openPhoto(true);
   activeUI = 'scan'; $('scanContinu').checked = scanContinu();
-  if (!camStream) resetScanUI(false);
+  if (!camVivante()) resetScanUI(false);
   renderPanier();
   $('dlgScan').showModal();
-  if (!camStream) startCam();
+  assurerCam(true);
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden && camStream && !$('dlgScan').open) stopCam(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && camStream && !$('dlgScan').open) stopCam();
+  // Retour dans l'appli, scanner ouvert : flux coupé par le système, on le relance (sinon image figée)
+  else if (!document.hidden && $('dlgScan').open && camStream && !camVivante()) assurerCam(true);
+});
 
 /* =====================================================================
    13. Analyse de photo
@@ -4139,8 +4389,9 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v50';
+const APP_VERSION = 'v54';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
+$('scanVer').textContent = APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
 $('btnColsOpen').onclick = () => { renderColsDlg(); $('dlgCols').showModal(); };
