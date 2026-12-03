@@ -156,6 +156,8 @@
     background:linear-gradient(135deg, var(--hero-a), var(--hero-b)); box-shadow:0 10px 28px color-mix(in srgb, var(--hero-a) 30%, transparent); }
   .hero small { display:block; font-size:13px; font-weight:600; opacity:.8; }
   .hero .big { font:800 36px/1.1 var(--head); letter-spacing:.3px; margin:2px 0 10px; }
+  .hero .split { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .hero .side { text-align:right; padding-top:2px; } .hero .side b { display:block; font:700 18px/1.3 var(--head); margin-top:2px; }
   .hero .row { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:14px; }
   .hero .row span { opacity:.92; } .hero .row b { font-weight:700; }
   .hero .up { background:rgba(255,255,255,.18); padding:1px 8px; border-radius:999px; }
@@ -1280,8 +1282,9 @@ function renderTotals() {
     <div class="row"><span class="${t.benef >= 0 ? 'up' : 'neg'}">Bénéfice ${sg(t.benef)}</span><span><b>${listItems().length}</b> vendu${listItems().length > 1 ? 's' : ''}</span></div>`;
     return;
   }
-  $('hero').innerHTML = `<small>Valeur espérée${tab ? ' · ' + esc(tab) : ''}</small><div class="big">${eur(t.valeur)}</div>
-    <div class="row"><span class="up">${sg(t.pv)}</span><span><b>${t.nStock}</b> en stock</span><span>Investi <b>${eur(t.invStock)}</b></span></div>`;
+  $('hero').innerHTML = `<div class="split"><div><small>Investi${tab ? ' · ' + esc(tab) : ''}</small><div class="big">${eur(t.invStock)}</div></div>
+    <div class="side"><small>Valeur espérée</small><b>${eur(t.valeur)}</b></div></div>
+    <div class="row"><span class="up">${sg(t.pv)}</span></div>`;
 }
 // Historique : un relevé par collection et par jour (valeur espérée et investi en stock).
 // Un relevé ne compte que les articles rangés directement dans la collection ; le graphique additionne les sous-collections.
@@ -4231,7 +4234,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v63';
+const APP_VERSION = 'v64';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
