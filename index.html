@@ -444,7 +444,7 @@
   .vlist .vlang { font-weight:800; color:var(--accent); }
   .vjp { display:grid; grid-template-columns:1fr 90px auto; gap:8px; align-items:end; }
   .vjp button { padding:9px 12px; }
-  .scanlast .cmlinks { justify-content:flex-start; margin-top:2px; }
+  .scanlast .cmlinks, .pline .cmlinks { justify-content:flex-start; margin-top:2px; }
   .scanlast .sprix { font:800 20px var(--head); color:var(--ok); white-space:nowrap; }
   .scanlast .sacts { display:flex; gap:8px; }
   .scanlast .sacts button { padding:6px 12px; }
@@ -3402,7 +3402,7 @@ function addToPanier(c) {
     panier.push(l);
   }
   // La fiche Cardmarket exacte arrive un peu plus tard : le lien de la ligne est mis à jour sans faire attendre
-  c._cm.then(() => { l.urlCm = cmRefSearchUrl(c); savePanier(); });
+  c._cm.then(() => { l.urlCm = cmRefSearchUrl(c); savePanier(); renderPanier(); });
   savePanier(); renderPanier();
   return l;
 }
@@ -3446,6 +3446,13 @@ function plineChamps(l) {
           <label>Espéré (€)<input data-p="espere" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(l.espere ?? '')}"></label>
           <label>Collection<select data-p="colId">${cols(colById(l.colId) ? l.colId : '', 'Celle du lot')}</select></label>`;
 }
+// Liens Cardmarket d'une ligne : fiche de la carte (si connue) et recherche de toutes ses versions
+function plineLiens(l) {
+  const fiche = safeUrl(l.urlCm);
+  const nom = /^tcgdex:ja:/.test(l.cardId || '') ? String(l.name || '').split(' ')[0] : (frNameOf(l.name) || l.name);
+  return (fiche ? `<a href="${esc(fiche)}" target="_blank" rel="noopener">Fiche Cardmarket ↗</a>` : '')
+    + `<a href="${esc('https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(nom))}" target="_blank" rel="noopener">Toutes les versions ↗</a>`;
+}
 function renderPanier() {
   const box = $('panier');
   const ouverts = new Set([...box.querySelectorAll('.pline')].filter(r => r.querySelector('details.sedit[open]')).map(r => Number(r.dataset.i)));
@@ -3471,6 +3478,7 @@ function renderPanier() {
       <img src="${esc(safeImg(l.img))}" alt="" loading="lazy" decoding="async">
       <div>
         <div class="pname">${esc(panierNom(l))}</div>
+        <div class="cmlinks">${plineLiens(l)}</div>
         <div class="pfields">
           <span class="pqte"><button data-p="moins" aria-label="Retirer un exemplaire">−</button><span aria-label="Quantité">${qty(l)}</span><button data-p="plus" aria-label="Ajouter un exemplaire">+</button></span>
           <button data-p="retirer" class="danger">Retirer</button>
@@ -4379,7 +4387,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis. Rappel tous les 30 jours ou tous les 20 ajouts.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v55';
+const APP_VERSION = 'v56';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('scanVer').textContent = APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
