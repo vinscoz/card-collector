@@ -2702,7 +2702,8 @@ function parseNumero(text) {
   return ok ? { num: String(Number(ok[1])), total: String(Number(ok[2])) } : null;
 }
 const dims = src => ({ w: src.naturalWidth || src.videoWidth || src.width, h: src.naturalHeight || src.videoHeight || src.height });
-const guideRect = (w, h) => { const gh = h * 0.74, gw = gh * 63 / 88; return { gx: (w - gw) / 2, gy: (h - gh) / 2, gw, gh }; };
+// Cadre fixe assez petit pour garder la carte à distance de mise au point (un iPhone floute à moins de ≈ 15 cm)
+const guideRect = (w, h) => { const gh = Math.min(h * 0.62, w * 0.78 * 88 / 63), gw = gh * 63 / 88; return { gx: (w - gw) / 2, gy: (h - gh) / 2, gw, gh }; };
 // Niveaux de gris, contraste étiré, et seuil automatique (Otsu) pour les chiffres
 function prep(c, binarize) {
   const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -2858,7 +2859,9 @@ const detC = document.createElement('canvas');       // image réduite pour la d
 const warpSrcC = document.createElement('canvas');   // zone de la carte avant redressement
 let cvLoading = null;
 // Charge OpenCV puis attend la fin de l'initialisation WASM (selon le build : promesse ou onRuntimeInitialized)
+let cvEtat = 'pas chargée';
 function loadCv() {
+  if (!cvLoading) cvEtat = 'chargement…';
   return cvLoading ||= loadLib('cv').then(async () => {
     let m = window.cv;
     if (m instanceof Promise) m = await m;
@@ -2867,7 +2870,8 @@ function loadCv() {
       m.onRuntimeInitialized = () => { clearTimeout(t); res(); };
     });
     window.cv = m;
-  }).catch(err => { cvLoading = null; throw err; });
+    cvEtat = 'prête';
+  }).catch(err => { cvLoading = null; cvEtat = 'erreur : ' + (err && err.message || err); throw err; });
 }
 const cvPret = () => !!(window.cv && window.cv.Mat);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -3808,6 +3812,22 @@ function setCamButtons(state) {   // 'off' | 'live' | 'paused'
 }
 const camTrack = () => camStream && camStream.getVideoTracks()[0];
 function torchSupported() { try { const t = camTrack(); return !!(t && t.getCapabilities && t.getCapabilities().torch); } catch { return false; } }
+const camNom = () => (camStream && camStream.getVideoTracks()[0]?.label) || '—';
+// iPhone à plusieurs objectifs : la caméra « triple » ou « double grand-angle » passe seule en mode macro
+// quand la carte est proche ; la caméra par défaut (grand-angle seul) reste floue en dessous de ≈ 15 cm.
+async function cameraMacro(stream) {
+  try {
+    const t = stream.getVideoTracks()[0], devs = await navigator.mediaDevices.enumerateDevices();
+    const v = devs.filter(d => d.kind === 'videoinput' && d.label);
+    const pref = [/triple/i, /dual wide|double.*grand|grand.*angle.*double/i, /dual|double/i];
+    let best = null;
+    for (const re of pref) { best = v.find(d => re.test(d.label) && !/front|avant|ultra/i.test(d.label)); if (best) break; }
+    if (!best || best.deviceId === t.getSettings().deviceId) return stream;
+    const s2 = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: best.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    stream.getTracks().forEach(x => x.stop());
+    return s2;
+  } catch (e) { return stream; }
+}
 // Caméra déjà ouverte : son flux est-il encore vivant ? (iOS le coupe quand l'appli passe en arrière-plan)
 const camVivante = () => !!camStream && camStream.getVideoTracks().some(t => t.readyState === 'live' && t.enabled);
 // Ouvre le scanner sur une caméra qui marche : réutilise le flux s'il vit encore, sinon le relance
@@ -3852,6 +3872,7 @@ async function startCam() {
     setStatus(lastErr && lastErr.name === 'TimeoutError' ? "La caméra ne répond pas. Ferme les autres applis qui l'utilisent, puis touche « Activer la caméra »." : camErrorMessage(lastErr)); setStep('stepCam', 'bad', 'Caméra : erreur');
     setDebug('Détail : ' + (lastErr ? lastErr.name + ' — ' + lastErr.message : '')); return;
   }
+  stream = await cameraMacro(stream);
   camStream = stream; torchOn = false; $('btnTorch').setAttribute('aria-pressed', false);
   // Mise au point continue si l'appareil le permet
   try { const t = camTrack(), caps = t.getCapabilities ? t.getCapabilities() : {}; if (caps.focusMode && caps.focusMode.includes('continuous')) await t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
@@ -3890,7 +3911,7 @@ async function startLive() {
   let lastSig = null, still = 0;
   // Mode automatique : dernier contour vu, nombre d'images stables d'affilée, dernier échec de lecture { quad, t },
   // moment où la carte a été perdue, et mode affiché (pour ne changer le texte d'aide qu'au changement de mode)
-  let prevQuad = null, stables = 0, echec = null, perdue = 0, modeAffiche = null, artPrec = '', artBloque = '';
+  let prevQuad = null, stables = 0, echec = null, perdue = 0, modeAffiche = null, cvEssai = performance.now(), artPrec = '', artBloque = '';
   setHud('Préparation de la lecture…', '');
   // OpenCV se charge en parallèle : en attendant (ou s'il est bloqué), on reste sur l'ancien mode avec cadre fixe
   loadCv().catch(() => cvIndispo('Détection automatique indisponible : place la carte dans le cadre.'));
@@ -3904,11 +3925,15 @@ async function startLive() {
     const pause = () => sleep(Math.max(20, 110 - (performance.now() - t0)));   // environ 9 détections par seconde au plus
     const f = drawFrame(v, frameC);
     const auto = scan.auto = cvPret();
-    if (auto !== modeAffiche) {
-      modeAffiche = auto;
-      setHud(auto ? 'Montre la carte à la caméra' : 'Place la carte dans le cadre', '');
+    // Détection pas encore prête (≈ 11 Mo au premier lancement) ou en échec : nouvel essai toutes les 10 s
+    if (!auto && !cvLoading && performance.now() - cvEssai > 10000) { cvEssai = performance.now(); loadCv().catch(() => {}); }
+    const mode = auto ? 'auto' : (cvLoading ? 'charge' : 'cadre');
+    if (mode !== modeAffiche) {
+      modeAffiche = mode;
+      setHud(auto ? 'Montre la carte à la caméra' : cvLoading ? 'Chargement de la détection… cadre la carte en attendant' : 'Place la carte dans le cadre', '');
       setStatus(auto ? 'Montre la carte à la caméra, où tu veux dans l\'image : elle est détectée, redressée et lue toute seule.'
         : 'Cadre la carte : le nom en haut et le numéro en bas à gauche, dans les repères blancs.');
+      setDebug(`Détection : ${cvEtat} | Caméra : ${camNom()} | ${APP_VERSION}`);
     }
     let det = null, quad = null, seuil = 0, sig = null;
     if (auto) {
@@ -3961,7 +3986,7 @@ async function startLive() {
       }
       if (!cardOK && !forceRead) {
         lastSig = null; still = 0;
-        setHud('Place la carte dans le cadre');
+        setHud(cvLoading ? 'Chargement de la détection… cadre la carte en attendant' : 'Place la carte dans le cadre');
         setStep('stepRead', 'wait', 'Numéro et nom : en attente de la carte');
         await sleep(120); continue;
       }
@@ -4012,7 +4037,7 @@ async function startLive() {
     if (!ill) {
     artPrec = '';
     langLue = langFromText(nomLu);
-    setDebug(`Zone numéro : « ${raw || 'rien'} » | Zone nom : « ${nomLu || 'rien'} »${nameEn ? ' → ' + nameEn : ''}` + debugCarte(lueSurCarte ? det : null, retournee, 'cadre fixe') + ` | Illustration : ${artDiag} | ${APP_VERSION}`);
+    setDebug(`Zone numéro : « ${raw || 'rien'} » | Zone nom : « ${nomLu || 'rien'} »${nameEn ? ' → ' + nameEn : ''}` + debugCarte(lueSurCarte ? det : null, retournee, 'cadre fixe') + ` | Illustration : ${artDiag} | Détection : ${cvEtat} | Caméra : ${camNom()} | ${APP_VERSION}`);
     setLecture(n, nomLu, nameEn, raw); remplirChamps(n, nameEn);
     if (!n && !nameEn) {
       if (quad) echec = { quad, t: performance.now() };
@@ -4287,7 +4312,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v52';
+const APP_VERSION = 'v53';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');

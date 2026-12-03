@@ -1,6 +1,6 @@
 /* Service worker : appli utilisable hors ligne.
    Changer VERSION à chaque mise à jour des fichiers pour renouveler le cache. */
-const VERSION = 'v52';
+const VERSION = 'v53';
 const CACHE = 'collection-pokemon-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'vendor/fonts/barlow-latin-500-normal.woff2', 'vendor/fonts/barlow-latin-600-normal.woff2',
@@ -15,7 +15,11 @@ self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     await c.addAll(SHELL.map(url));
-    await Promise.allSettled(HEAVY.map(p => c.add(url(p))));
+    // Gros fichiers : repris de l'ancienne version s'ils y sont (pas de nouveau téléchargement de ≈ 15 Mo à chaque mise à jour)
+    await Promise.allSettled(HEAVY.map(async p => {
+      const old = await caches.match(url(p), { ignoreSearch: true });
+      return old ? c.put(url(p), old) : c.add(url(p));
+    }));
     await self.skipWaiting();
   })());
 });
