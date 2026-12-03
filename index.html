@@ -426,10 +426,21 @@
   .scanlast img { width:44px; aspect-ratio:63/88; object-fit:cover; border-radius:4px; background:var(--line); }
   .scanlast .pname { color:var(--ok); }
   .scanlast .sedit { grid-column:1 / -1; }
-  .scanlast .sedit > summary { cursor:pointer; font-weight:650; font-size:14px; color:var(--ok); padding:4px 0; }
-  .scanlast .sedit .pfields { padding-top:6px; display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
-  .scanlast .sedit label { display:flex; flex-direction:column; gap:3px; font-size:12px; font-weight:650; color:var(--muted); }
-  .scanlast .sedit select, .scanlast .sedit input { width:100%; padding:8px; font-size:15px; }
+  .sedit > summary { cursor:pointer; font-weight:650; font-size:14px; color:var(--accent); padding:4px 0; }
+  .scanlast .sedit > summary { color:var(--ok); }
+  .sedit .pfields { padding-top:6px; display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
+  .sedit label { display:flex; flex-direction:column; gap:3px; font-size:12px; font-weight:650; color:var(--muted); }
+  .sedit select, .sedit input { width:100%; padding:8px; font-size:15px; }
+  .pversion { margin-top:10px; padding-top:8px; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:8px; }
+  .pversion > b { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .vlist { display:grid; grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:8px; max-height:340px; overflow:auto; }
+  .vlist button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px; font-size:11px; font-weight:600; line-height:1.2; text-align:center; }
+  .vlist button img { width:100%; aspect-ratio:63/88; object-fit:cover; border-radius:4px; background:var(--line); }
+  .scanlast .vlist button, .scanlast .vjp button { grid-column:auto; }
+  .vlist button.actuelle { border-color:var(--ok); box-shadow:0 0 0 2px var(--ok); }
+  .vlist .vlang { font-weight:800; color:var(--accent); }
+  .vjp { display:grid; grid-template-columns:1fr 90px auto; gap:8px; align-items:end; }
+  .vjp button { padding:9px 12px; }
   .scanlast .cmlinks { justify-content:flex-start; margin-top:2px; }
   .scanlast .sprix { font:800 20px var(--head); color:var(--ok); white-space:nowrap; }
   .scanlast button { padding:6px 10px; }
@@ -3372,6 +3383,20 @@ function panierSelects() {
     + colOptions().map(o => `<option value="${esc(o.value)}"${o.value === cur ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
   return { opts, cols };
 }
+// Volet « Modifier les infos » : champs + choix de la carte (autre version, extension japonaise)
+function voletHtml(l) {
+  return `<div class="pfields">${plineChamps(l)}</div>
+    <div class="pversion">
+      <b>Carte</b>
+      <button type="button" data-v="versions">Changer de carte, d'extension ou d'illustration (FR, EN, JP)…</button>
+      <div class="vlist" hidden></div>
+      <div class="vjp" hidden>
+        <label>Extension japonaise<select data-v="jpset"></select></label>
+        <label>N°<input data-v="jpnum" inputmode="numeric" placeholder="025"></label>
+        <button type="button" data-v="jpok">Choisir</button>
+      </div>
+    </div>`;
+}
 // Champs modifiables d'une ligne du panier
 function plineChamps(l) {
   const { opts, cols } = panierSelects();
@@ -3385,6 +3410,7 @@ function plineChamps(l) {
 }
 function renderPanier() {
   const box = $('panier');
+  const ouverts = new Set([...box.querySelectorAll('.pline')].filter(r => r.querySelector('details.sedit[open]')).map(r => Number(r.dataset.i)));
   (activeUI === 'photo' ? $('dlgPhoto') : $('dlgScan')).querySelector('details.tech').before(box);
   box.hidden = !panier.length;
   if (!panier.length) { box.innerHTML = ''; return; }
@@ -3409,9 +3435,9 @@ function renderPanier() {
         <div class="pname">${esc(panierNom(l))}</div>
         <div class="pfields">
           <span class="pqte"><button data-p="moins" aria-label="Retirer un exemplaire">−</button><span aria-label="Quantité">${qty(l)}</span><button data-p="plus" aria-label="Ajouter un exemplaire">+</button></span>
-          ${plineChamps(l)}
           <button data-p="retirer" class="danger">Retirer</button>
         </div>
+        <details class="sedit"${ouverts.has(i) ? ' open' : ''}><summary>Modifier les infos (langue, état, prix, version…)</summary>${voletHtml(l)}</details>
       </div>
     </div>`).join('')}
     <div class="bar" style="margin-top:8px">
@@ -3443,6 +3469,96 @@ function panierChange(e) {
 }
 $('panier').addEventListener('change', panierChange);
 $('scanLast').addEventListener('change', panierChange);
+
+/* Choix de la carte depuis le volet : autres versions du même dessin (FR, EN, JP), même Pokémon dans
+   d'autres extensions, ou extension japonaise + numéro. Tout vient de vendor/hashes.json (hors ligne). */
+const ligneDe = el => el.closest('#scanLast') ? ajoutCourant : panier[Number(el.closest('[data-i]')?.dataset.i)];
+const numLocal = id => sansZerosJp(String(id).slice(String(id).lastIndexOf('-') + 1));
+function entreesDe(l) {
+  if (!artDb) return [];
+  const ja = /^tcgdex:ja:/.test(l.cardId || ''), raw = String(l.cardId || '').replace(/^tcgdex:(ja:)?/, '');
+  for (const g of artDb) {
+    if ((g.lang === 'ja') !== ja) continue;
+    const i = g.ids.indexOf(raw);
+    if (i >= 0) return [{ g, i, lang: g.lang, id: raw }];
+  }
+  // Carte venue d'une autre base (pokemontcg.io) : même nom anglais et même numéro
+  const nm = norm(l.name), out = [];
+  for (const g of artDb) if (g.lang !== 'ja') g.n.forEach((n, i) => { if (norm(n) === nm && numLocal(g.ids[i]) === sansZerosJp(l.numero)) out.push({ g, i, lang: g.lang, id: g.ids[i] }); });
+  return out.slice(0, 3);
+}
+async function autresVersions(l) {
+  await loadArtDb();
+  if (!artDb) return [];
+  const vus = new Set(), res = [];
+  const add = (x, meme) => {
+    const k = x.lang + ':' + x.id; if (vus.has(k)) return;
+    vus.add(k);
+    const c = carteEmbarquee(x, l.name); if (c) { c._lang = x.lang; c._meme = meme; res.push(c); }
+  };
+  // 1. Même illustration, toutes langues (japonaise d'abord)
+  for (const e of entreesDe(l)) artProches(e.g.h.subarray(e.i * 16, e.i * 16 + 16), ART_MAX, 30).sort((a, b) => (b.lang === 'ja') - (a.lang === 'ja') || a.d - b.d).forEach(x => add(x, true));
+  // 2. Même Pokémon, autres extensions (nom anglais)
+  const nm = norm(String(l.name || '').split(' ')[0]);
+  if (nm) for (const g of artDb) if (g.lang !== 'ja') for (let i = g.ids.length - 1; i >= 0 && res.length < 60; i--) if (norm(String(g.n[i]).split(' ')[0]) === nm) add({ g, i, lang: g.lang, id: g.ids[i] }, false);
+  return res;
+}
+function remplacerCarte(l, c) {
+  const garder = { qte: l.qte, etat: l.etat, achat: l.achat, colId: l.colId };
+  const ancienne = l.lang;
+  const { nom, mots, cat, ...p } = presetOf(c);
+  Object.assign(l, p, { name: c.name, nomFr: frNameOf(c.name) || '', numero: String(c.number ?? ''), _auto: p.espere }, garder);
+  // Langue : JP pour une carte japonaise ; sinon on garde celle choisie (FR/EN…), sauf si c'était JP
+  l.lang = isJpCard(c) ? 'JP' : (ancienne && ancienne !== 'JP' ? ancienne : (c._lang === 'fr' ? 'FR' : 'EN'));
+  savePanier();
+  if (l === ajoutCourant) { afficherAjout(c, l); $('scanLast').querySelector('details.sedit').open = true; }
+  renderPanier();
+  // Fiche complète (prix, rareté, Cardmarket) en arrière-plan ; la fiche embarquée suffit en attendant
+  const id = String(c.id).replace(/^tcgdex:(ja:)?/, '');
+  tcgdexJson('/cards/' + encodeURIComponent(id), isJpCard(c) ? 'ja' : (c._lang || 'en'))
+    .then(full => {
+      const f = isJpCard(c) ? fromTcgdexJa(full) : fromTcgdex(full), q = presetOf(f);
+      if (l.cardId !== c.id) return;
+      Object.assign(l, { rarete: l.rarete || q.rarete, _fins: q._fins, _prix: q._prix, urlCm: q.urlCm });
+      if (l.espere === '' || l.espere == null) l.espere = l._auto = q.espere;
+      savePanier(); renderPanier();
+    }).catch(() => {});
+}
+async function voletClick(e) {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  const l = ligneDe(b); if (!l) return;
+  const box = b.closest('.pversion'), list = box.querySelector('.vlist'), jp = box.querySelector('.vjp');
+  if (b.dataset.v === 'versions') {
+    list.hidden = false; list.textContent = 'Recherche des versions…';
+    const cs = await autresVersions(l);
+    list._cs = cs;
+    list.innerHTML = cs.length ? cs.map((c, k) => `<button type="button" data-v="pick" data-k="${k}" class="${c.id === l.cardId ? 'actuelle' : ''}">
+        <img src="${esc(safeImg(c.images.small))}" alt="" loading="lazy">
+        <span class="vlang">${isJpCard(c) ? 'JP' : (c._lang === 'fr' ? 'FR' : 'EN')}${c._meme ? ' · même dessin' : ''}</span>
+        <span>${esc(c.set.name)} n°${esc(c.number)}</span></button>`).join('')
+      : 'Aucune autre version connue : choisis l’extension japonaise ci-dessous.';
+    // Extensions japonaises connues (les plus récentes d'abord)
+    const g = (artDb || []).find(x => x.lang === 'ja');
+    const sel = jp.querySelector('select');
+    if (g && !sel.options.length) sel.innerHTML = '<option value="">—</option>' + Object.entries(g.sets).reverse()
+      .map(([id, v]) => `<option value="${esc(id)}">${esc(v[0] || id)} (${esc(id)})${v[1] ? ' · ' + esc(v[1]) + ' cartes' : ''}</option>`).join('');
+    jp.hidden = false;
+    return;
+  }
+  if (b.dataset.v === 'pick') { const c = list._cs?.[Number(b.dataset.k)]; if (c) remplacerCarte(l, c); return; }
+  if (b.dataset.v === 'jpok') {
+    const setId = jp.querySelector('select').value, n = sansZerosJp(jp.querySelector('input').value.trim().split('/')[0]);
+    if (!setId || !n) { toast('Choisis une extension japonaise et un numéro.', 'err'); return; }
+    const g = artDb.find(x => x.lang === 'ja');
+    const i = g.ids.findIndex(id => id.slice(0, id.lastIndexOf('-')) === setId && numLocal(id) === n);
+    let c = i >= 0 ? carteEmbarquee({ g, i, lang: 'ja', id: g.ids[i] }, l.name) : null;
+    if (!c) c = await jpCardInSet(setId, n, l.name).catch(() => null);
+    if (!c) { toast(`Carte n°${n} introuvable dans ${setId}.`, 'err'); return; }
+    remplacerCarte(l, c);
+  }
+}
+$('panier').addEventListener('click', voletClick);
+$('scanLast').addEventListener('click', voletClick);
 $('panier').addEventListener('click', async e => {
   const b = e.target.closest('button[data-p]'); if (!b) return;
   const k = b.dataset.p, row = b.closest('[data-i]'), i = row ? Number(row.dataset.i) : -1, l = panier[i];
@@ -3552,8 +3668,8 @@ function afficherAjout(c, l) {
     <div><div class="pname">✓ ${esc(panierNom(l))}</div><div class="pmeta">${esc(meta)}</div><div class="cmlinks">${cmLinksHtml(c)}</div></div>
     <div class="sprix">${l.espere !== '' && l.espere != null ? eur(l.espere) : '—'}</div>
     <button data-undo type="button">Annuler</button>
-    <details class="sedit" data-i="0"><summary>Modifier les infos (langue, état, prix…)</summary>
-      <span class="pname" hidden></span><div class="pfields">${plineChamps(l)}</div></details>`;
+    <details class="sedit" data-i="0"><summary>Modifier les infos (langue, état, prix, version…)</summary>
+      <span class="pname" hidden></span>${voletHtml(l)}</details>`;
   box.hidden = false; box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
   $('scanResults').innerHTML = '';
   // Lien Cardmarket aussi quand la carte est choisie directement : fiche exacte dès qu'elle est trouvée
@@ -3687,7 +3803,20 @@ function setCamButtons(state) {   // 'off' | 'live' | 'paused'
 }
 const camTrack = () => camStream && camStream.getVideoTracks()[0];
 function torchSupported() { try { const t = camTrack(); return !!(t && t.getCapabilities && t.getCapabilities().torch); } catch { return false; } }
+// Caméra déjà ouverte : son flux est-il encore vivant ? (iOS le coupe quand l'appli passe en arrière-plan)
+const camVivante = () => !!camStream && camStream.getVideoTracks().some(t => t.readyState === 'live' && t.enabled);
+// Ouvre le scanner sur une caméra qui marche : réutilise le flux s'il vit encore, sinon le relance
+function assurerCam(reprendre) {
+  if (camStream && !camVivante()) stopCam();
+  if (!camStream) return startCam();
+  for (const id of ['scanVideo', 'scanBg']) { const v = $(id); if (v.srcObject !== camStream) v.srcObject = camStream; v.play().catch(() => {}); }
+  setStep('stepCam', 'ok', 'Caméra : active');
+  startDraw();
+  if (reprendre || !scanCands.length) resumeScan(); else setCamButtons('paused');
+}
+let camStarting = false;
 async function startCam() {
+  if (camStarting) return;   // demande d'autorisation déjà en cours : pas de seconde demande (elle resterait figée)
   resetScanUI(false);
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     setStatus(window.isSecureContext
@@ -3702,11 +3831,19 @@ async function startCam() {
     { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
     { video: true, audio: false },
   ]) {
-    try { stream = await navigator.mediaDevices.getUserMedia(constraints); break; }
-    catch (err) { lastErr = err; if (['NotAllowedError', 'SecurityError', 'NotFoundError', 'NotReadableError'].includes(err.name)) break; }
+    camStarting = true;
+    try {
+      // Pas de réponse en 12 s (autorisation jamais affichée, caméra prise ailleurs) : on rend la main
+      stream = await Promise.race([navigator.mediaDevices.getUserMedia(constraints),
+        sleep(12000).then(() => { const e = new Error("la caméra ne répond pas"); e.name = 'TimeoutError'; throw e; })]);
+      break;
+    }
+    catch (err) { lastErr = err; if (['NotAllowedError', 'SecurityError', 'NotFoundError', 'NotReadableError', 'TimeoutError'].includes(err.name)) break; }
+    finally { camStarting = false; }
   }
   if (!stream) {
-    setStatus(camErrorMessage(lastErr)); setStep('stepCam', 'bad', 'Caméra : erreur');
+    setCamButtons('off');
+    setStatus(lastErr && lastErr.name === 'TimeoutError' ? "La caméra ne répond pas. Ferme les autres applis qui l'utilisent, puis touche « Activer la caméra »." : camErrorMessage(lastErr)); setStep('stepCam', 'bad', 'Caméra : erreur');
     setDebug('Détail : ' + (lastErr ? lastErr.name + ' — ' + lastErr.message : '')); return;
   }
   camStream = stream; torchOn = false; $('btnTorch').setAttribute('aria-pressed', false);
@@ -3940,20 +4077,24 @@ function reopenScanner(next) {
   activeUI = 'scan'; $('scanContinu').checked = scanContinu();
   renderPanier();
   $('dlgScan').showModal();
-  if (next) resumeScan();
-  else if (!camStream) setCamButtons('off');
+  if (next || camStream) assurerCam(next);
+  else setCamButtons('off');
 }
 $('btnAddScan').onclick = () => {
   $('dlgAddChoice').close();
   // Scanner en direct partout, téléphone compris ; la photo reste le repli sans caméra utilisable (hors HTTPS…)
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return openPhoto(true);
   activeUI = 'scan'; $('scanContinu').checked = scanContinu();
-  if (!camStream) resetScanUI(false);
+  if (!camVivante()) resetScanUI(false);
   renderPanier();
   $('dlgScan').showModal();
-  if (!camStream) startCam();
+  assurerCam(true);
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden && camStream && !$('dlgScan').open) stopCam(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && camStream && !$('dlgScan').open) stopCam();
+  // Retour dans l'appli, scanner ouvert : flux coupé par le système, on le relance (sinon image figée)
+  else if (!document.hidden && $('dlgScan').open && camStream && !camVivante()) assurerCam(true);
+});
 
 /* =====================================================================
    13. Analyse de photo
@@ -4139,7 +4280,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v50';
+const APP_VERSION = 'v51';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
