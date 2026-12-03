@@ -115,8 +115,6 @@
   .vtop .ibtn svg.i { width:24px; height:24px; }
   .ibtn[aria-pressed="true"] { background:var(--accent-soft); color:var(--accent); border-color:transparent; }
   .badge { position:absolute; top:-5px; right:-5px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--accent); color:var(--accent-ink); font-size:11px; line-height:18px; font-weight:700; }
-  .addbtn { display:none; }
-  @media (min-width:900px) { .addbtn { display:inline-flex; align-items:center; gap:6px; } }
   /* ---------- Marque (nom + logo) ---------- */
   .brand { display:flex; align-items:center; justify-content:center; gap:12px; margin:10px 0 16px; }
   @media (min-width:900px) {
@@ -224,7 +222,7 @@
   /* ---------- Feuilles / dialogues ---------- */
   dialog { border:1px solid var(--line); border-radius:20px; padding:18px; width:min(620px, 95vw); max-height:92vh; overflow-y:auto;
     background:var(--surface); color:var(--ink); overscroll-behavior:contain; -webkit-overflow-scrolling:touch; box-shadow:0 24px 60px rgba(0,0,0,.3); }
-  dialog::backdrop { background:rgba(8,12,24,.5); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
+  dialog::backdrop { background:rgba(8,12,24,.55); }
   @media (max-width:720px) {
     dialog:not(#dlgScan):not(#dlgAsk) { width:100%; max-width:100%; margin:auto 0 0; border-radius:22px 22px 0 0; border-bottom:0; max-height:92dvh;
       padding:10px 16px calc(18px + env(safe-area-inset-bottom)); }
@@ -319,11 +317,6 @@
   .ptrow .pt-txt b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ptrow .pt-pr { font:700 16px var(--head); white-space:nowrap; }
   .ptrow.bad { cursor:default; }
-  .pterr { background:var(--ko-soft); color:var(--ko); border-radius:12px; padding:10px 12px; margin:0 0 10px; font-size:14px; }
-  .pterr summary { cursor:pointer; font-weight:700; }
-  .pterr ul { margin:8px 0 0; padding:0; list-style:none; }
-  .pterr li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-top:1px solid color-mix(in srgb, var(--ko) 20%, transparent); }
-  .pterr li button { padding:5px 10px; font-size:13px; flex:none; }
   .ptbar { position:sticky; z-index:20; bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px); display:flex; gap:8px; align-items:center; margin-top:12px;
     padding:10px; border-radius:16px; background:var(--surface); border:1px solid var(--line); box-shadow:0 10px 30px rgba(10,15,30,.15); }
   .ptbar .grow { flex:1; }
@@ -438,9 +431,7 @@
   .scanlast { display:grid; grid-template-columns:44px 1fr auto auto; gap:10px; align-items:center; margin-top:8px; padding:8px 10px; border-radius:12px; background:var(--ok-soft); border:1px solid var(--ok); }
   .scanlast img { width:44px; aspect-ratio:63/88; object-fit:cover; border-radius:4px; background:var(--line); }
   .scanlast .pname { color:var(--ok); }
-  .scanlast .sedit { grid-column:1 / -1; }
   .sedit > summary { cursor:pointer; font-weight:650; font-size:14px; color:var(--accent); padding:4px 0; }
-  .scanlast .sedit > summary { color:var(--ok); }
   .sedit .pfields { padding-top:6px; display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
   .sedit label { display:flex; flex-direction:column; gap:3px; font-size:12px; font-weight:650; color:var(--muted); }
   .sedit select, .sedit input { width:100%; padding:8px; font-size:15px; }
@@ -449,14 +440,14 @@
   .vlist { display:grid; grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:8px; max-height:340px; overflow:auto; }
   .vlist button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px; font-size:11px; font-weight:600; line-height:1.2; text-align:center; }
   .vlist button img { width:100%; aspect-ratio:63/88; object-fit:cover; border-radius:4px; background:var(--line); }
-  .scanlast .vlist button, .scanlast .vjp button { grid-column:auto; }
   .vlist button.actuelle { border-color:var(--ok); box-shadow:0 0 0 2px var(--ok); }
   .vlist .vlang { font-weight:800; color:var(--accent); }
   .vjp { display:grid; grid-template-columns:1fr 90px auto; gap:8px; align-items:end; }
   .vjp button { padding:9px 12px; }
   .scanlast .cmlinks { justify-content:flex-start; margin-top:2px; }
   .scanlast .sprix { font:800 20px var(--head); color:var(--ok); white-space:nowrap; }
-  .scanlast button { padding:6px 10px; }
+  .scanlast .sacts { display:flex; gap:8px; }
+  .scanlast .sacts button { padding:6px 12px; }
   @media (prefers-reduced-motion: no-preference) { .scanlast.flash { animation:flash .5s ease-out; } @keyframes flash { from { transform:scale(1.03); } } }
   .panier { margin-top:10px; border:1px solid var(--line); border-radius:12px; padding:8px 10px; background:var(--surface-2); }
   .panier h3 { margin:0 0 6px; font-size:13px; }
@@ -496,7 +487,8 @@
     #scanStatus { font-size:14px; margin:6px 0; }
     .results { grid-template-columns:repeat(2, 1fr); gap:8px; }
     .scanlast { grid-template-columns:40px 1fr auto; }
-    .scanlast button { grid-column:1 / -1; }
+    .scanlast .sacts { grid-column:1 / -1; }
+    .scanlast .sacts button { flex:1; }
   }
   @media (max-width:380px) { form.item-form, .item-form-sub { grid-template-columns:1fr; } }
 </style>
@@ -517,13 +509,11 @@
   <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
-  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 5v12M6 11l6 6 6-6M5 20h14"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5Z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
   <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
-  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 </svg>
 
 <nav class="nav" id="nav" aria-label="Navigation principale">
@@ -646,7 +636,6 @@
     <button data-go="csv"><svg class="i"><use href="#i-dl"/></svg>Exporter tout en CSV</button>
     <button data-go="xlsxF"><svg class="i"><use href="#i-dl"/></svg>Exporter la vue filtrée (.xlsx)</button>
     <button data-go="csvF"><svg class="i"><use href="#i-dl"/></svg>Exporter la vue filtrée (.csv)</button>
-    <button data-go="ptF"><svg class="i"><use href="#i-tag"/></svg>Vente en lot Cardmarket (PowerTools)<span class="go">›</span></button>
   </div>
   <h3>Sauvegarde</h3>
   <div class="group">
@@ -884,8 +873,6 @@
   <p class="hint">Une clé gratuite (dev.pokemontcg.io) évite les blocages quand tu scannes beaucoup de cartes.</p>
   <p class="hint" id="namesInfo"></p>
   <button id="btnReloadNames">Recharger la liste des Pokémon</button>
-  <h3>Sauvegarde</h3>
-  <p class="hint" id="backupInfo"></p>
   <h3>Plateformes de vente</h3>
   <p class="hint">Proposées quand tu marques un article vendu.</p>
   <div id="platBody"></div>
@@ -902,7 +889,6 @@
   <div class="add-row"><input id="addCol" placeholder="Nouvelle collection…" aria-label="Nom de la nouvelle collection"><button id="btnAddCol">Ajouter</button></div>
 </dialog>
 
-<!-- Question / confirmation -->
 <!-- Choix du mode d'ajout -->
 <dialog id="dlgAddChoice" aria-label="Ajouter une carte">
   <div class="dhead"><h2>Ajouter une carte</h2></div>
@@ -914,6 +900,7 @@
   <div class="actions" style="margin-top:12px"><button id="btnAddChoiceClose">Annuler</button></div>
 </dialog>
 
+<!-- Question / confirmation -->
 <dialog id="dlgAsk">
   <form id="askForm">
     <div class="dhead"><h2 id="askTitle"></h2></div>
@@ -1352,7 +1339,7 @@ function visibleItems() {
   return list.sort(cmp);
 }
 const initial = s => (String(s || '?').trim().match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase();
-const artHtml = (it, cls = 'ph') => { const img = safeImg(it.img); return img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="${cls}">${esc(initial(it.nom))}</span>`; };
+const artHtml = (it, cls = 'ph') => { const img = safeImg(it.img); return img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : `<span class="${cls}">${esc(initial(it.nom))}</span>`; };
 const subOf = it => [it.ext || it.sousType || it.cat, it.lang, it.etat].filter(Boolean).join(' · ');
 // Tuile d'un article (grille ou ligne) : toucher ouvre la fiche, ou coche en mode sélection
 function itemHtml(it) {
@@ -1848,8 +1835,6 @@ function renderLists() {
       <button data-pf-del="${i}" class="danger">Supprimer</button>
     </div>`).join('') + `
     <div class="add-row"><input id="add-plat" placeholder="Nouvelle plateforme…" aria-label="Nouvelle plateforme"><button id="btnAddPlat">Ajouter</button></div>`;
-  const lb = prefs.lastBackup ? `Dernière sauvegarde : ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')}` : 'Aucune sauvegarde pour le moment';
-  $('backupInfo').textContent = `${lb} · ${prefs.addsSince || 0} ajout(s) depuis. Stockage : ${useIdb ? 'IndexedDB' : 'localStorage (secours)'}. Un rappel s'affiche tous les 30 jours ou tous les 20 ajouts.`;
   const sl = $('setLang');
   sl.innerHTML = lists.langues.map(l => `<option>${esc(l)}</option>`).join('');
   sl.value = lists.langues.includes(prefs.scanLang) ? prefs.scanLang : (lists.langues[0] || '');
@@ -2152,7 +2137,7 @@ function renderPt() {
   const list = ptFiltered().map(it => ({ it, r: ptRow(it) }));
   const bad = list.filter(x => x.r.miss), ok = list.filter(x => x.r.row);
   const pl = n => n > 1 ? 's' : '';
-  const art = it => `<span class="pt-art">${safeImg(it.img) ? `<img src="${esc(safeImg(it.img))}" alt="" loading="lazy">` : ''}</span>`;
+  const art = it => `<span class="pt-art">${safeImg(it.img) ? `<img src="${esc(safeImg(it.img))}" alt="" loading="lazy" decoding="async">` : ''}</span>`;
   const info = it => esc([it.lang, it.etat, it.ext].filter(Boolean).join(' · ')) + (qty(it) > 1 ? ' · ×' + qty(it) : '');
   const autres = sellItems().filter(it => !isSold(it) && !isFrais(it) && !/carte/i.test(it.cat || '')).length;
   $('ptSummary').innerHTML = `<div class="s ${ok.length ? 'ok' : 'zero'}"><b>${ok.length}</b><span>prête${pl(ok.length)} à exporter</span></div>
@@ -2211,7 +2196,6 @@ document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
     import: () => $('fileImport').click(), xlsx: () => exportXlsx(), csv: () => exportCsv(), backup, restore: () => $('fileRestore').click(),
     xlsxF: () => { const l = filteredForExport(); if (l) exportXlsx(l); },
     csvF: () => { const l = filteredForExport(); if (l) exportCsv(l); },
-    ptF: () => go('sell', 'pt'),
   })[b.dataset.go]();
 });
 document.addEventListener('click', e => { for (const id of ['menuFile', 'menuCol']) if (!e.target.closest('#' + id)) $(id).open = false; });
@@ -3232,7 +3216,7 @@ function afficherCartes(cards, titre) {
     const owned = items.filter(x => x.cardId === c.id).length;
     const where = owned && collections.length > 1 ? ' : ' + ownedWhere(c.id) : '';
     return `<div class="pick">
-      <img src="${esc(c.images?.small || '')}" alt="${esc(c.name)}" loading="lazy">
+      <img src="${esc(c.images?.small || '')}" alt="${esc(c.name)}" loading="lazy" decoding="async">
       <div class="pname">${esc(c.name)}</div>
       <div class="pmeta">${esc(c.set?.name || '')}<br>n°${esc(c.number)}/${esc(c.set?.printedTotal || '')}${cardRarete(c) ? '<br>' + esc(cardRarete(c)) : ''}</div>
       ${tend ? `<div class="pmeta">Tendance ${eur(tend)}</div>` : ''}
@@ -3427,7 +3411,7 @@ function panierResume() {
   const total = panier.reduce((s, l) => s + qty(l), 0), valeur = panier.reduce((s, l) => s + num(l.espere) * qty(l), 0);
   return total ? `Panier : ${total} carte${total > 1 ? 's' : ''}${valeur ? ' · ' + eur(valeur) : ''}` : '';
 }
-// Listes déroulantes du panier (partagées avec le volet « Modifier » du scanner)
+// Listes déroulantes du panier
 function panierSelects() {
   const opts = (vals, cur, vide) => {
     const all = [...new Set(vals)]; if (cur && !all.includes(cur)) all.push(cur);
@@ -3484,7 +3468,7 @@ function renderPanier() {
       <label>Statut<select data-p="statut">${opts(statuts, d.statut)}</select></label>
     </div>
     ${panier.map((l, i) => `<div class="pline" data-i="${i}">
-      <img src="${esc(safeImg(l.img))}" alt="" loading="lazy">
+      <img src="${esc(safeImg(l.img))}" alt="" loading="lazy" decoding="async">
       <div>
         <div class="pname">${esc(panierNom(l))}</div>
         <div class="pfields">
@@ -3503,8 +3487,7 @@ function panierChange(e) {
   const k = e.target.dataset.p, row = e.target.closest('[data-i]');
   if (!k) return;
   if (!row) { panierDest[k] = e.target.value; savePanier(); return; }
-  const duScan = e.currentTarget === $('scanLast');
-  const l = duScan ? ajoutCourant : panier[Number(row.dataset.i)]; if (!l) return;
+  const l = panier[Number(row.dataset.i)]; if (!l) return;
   const v = e.target.value;
   l[k] = (k === 'achat' || k === 'espere') ? (v === '' ? '' : Math.max(0, Number(v) || 0)) : v;
   if (k === 'lang') row.querySelector('.pname').textContent = panierNom(l);
@@ -3514,19 +3497,13 @@ function panierChange(e) {
     row.querySelector('[data-p="espere"]').value = l.espere;
   }
   savePanier();
-  // Volet du scanner modifié : le bandeau et le panier en dessous suivent
-  if (duScan) {
-    $('scanLast').querySelector('div > .pname').textContent = '✓ ' + panierNom(l);
-    $('scanLast').querySelector('.sprix').textContent = l.espere !== '' && l.espere != null ? eur(l.espere) : '—';
-    renderPanier();
-  }
+  if (l === ajoutCourant) majBandeau();
 }
 $('panier').addEventListener('change', panierChange);
-$('scanLast').addEventListener('change', panierChange);
 
 /* Choix de la carte depuis le volet : autres versions du même dessin (FR, EN, JP), même Pokémon dans
    d'autres extensions, ou extension japonaise + numéro. Tout vient de vendor/hashes.json (hors ligne). */
-const ligneDe = el => el.closest('#scanLast') ? ajoutCourant : panier[Number(el.closest('[data-i]')?.dataset.i)];
+const ligneDe = el => panier[Number(el.closest('[data-i]')?.dataset.i)];
 const numLocal = id => sansZerosJp(String(id).slice(String(id).lastIndexOf('-') + 1));
 function entreesDe(l) {
   if (!artDb) return [];
@@ -3565,8 +3542,7 @@ function remplacerCarte(l, c) {
   // Langue : JP pour une carte japonaise ; sinon on garde celle choisie (FR/EN…), sauf si c'était JP
   l.lang = isJpCard(c) ? 'JP' : (ancienne && ancienne !== 'JP' ? ancienne : (c._lang === 'fr' ? 'FR' : 'EN'));
   savePanier();
-  if (l === ajoutCourant) { afficherAjout(c, l); $('scanLast').querySelector('details.sedit').open = true; }
-  renderPanier();
+  renderPanier(); majBandeau();
   // Fiche complète (prix, rareté, Cardmarket) en arrière-plan ; la fiche embarquée suffit en attendant
   const id = String(c.id).replace(/^tcgdex:(ja:)?/, '');
   tcgdexJson('/cards/' + encodeURIComponent(id), isJpCard(c) ? 'ja' : (c._lang || 'en'))
@@ -3575,7 +3551,7 @@ function remplacerCarte(l, c) {
       if (l.cardId !== c.id) return;
       Object.assign(l, { rarete: l.rarete || q.rarete, _fins: q._fins, _prix: q._prix, urlCm: q.urlCm });
       if (l.espere === '' || l.espere == null) l.espere = l._auto = q.espere;
-      savePanier(); renderPanier();
+      savePanier(); renderPanier(); majBandeau();
     }).catch(() => {});
 }
 async function voletClick(e) {
@@ -3587,7 +3563,7 @@ async function voletClick(e) {
     const cs = await autresVersions(l);
     list._cs = cs;
     list.innerHTML = cs.length ? cs.map((c, k) => `<button type="button" data-v="pick" data-k="${k}" class="${c.id === l.cardId ? 'actuelle' : ''}">
-        <img src="${esc(safeImg(c.images.small))}" alt="" loading="lazy">
+        <img src="${esc(safeImg(c.images.small))}" alt="" loading="lazy" decoding="async">
         <span class="vlang">${isJpCard(c) ? 'JP' : (c._lang === 'fr' ? 'FR' : 'EN')}${c._meme ? ' · même dessin' : ''}</span>
         <span>${esc(c.set.name)} n°${esc(c.number)}</span></button>`).join('')
       : 'Aucune autre version connue : choisis l’extension japonaise ci-dessous.';
@@ -3612,7 +3588,6 @@ async function voletClick(e) {
   }
 }
 $('panier').addEventListener('click', voletClick);
-$('scanLast').addEventListener('click', voletClick);
 $('panier').addEventListener('click', async e => {
   const b = e.target.closest('button[data-p]'); if (!b) return;
   const k = b.dataset.p, row = b.closest('[data-i]'), i = row ? Number(row.dataset.i) : -1, l = panier[i];
@@ -3626,7 +3601,7 @@ $('panier').addEventListener('click', async e => {
   else if (k === 'plus') l.qte = qty(l) + 1;
   else if (k === 'moins') l.qte = Math.max(1, qty(l) - 1);
   else if (k === 'retirer') panier.splice(i, 1);
-  savePanier(); renderPanier();
+  savePanier(); renderPanier(); majBandeau();
   $('panier').querySelector(`[data-i="${i}"] [data-p="${k}"]`)?.focus();   // le panneau est redessiné : on rend le focus au bouton
 });
 // Crée tous les articles du panier d'un coup ; un seul toast, dont « Annuler » retire le lot et remet le panier
@@ -3721,9 +3696,7 @@ function afficherAjout(c, l) {
   box.innerHTML = `<img src="${esc(safeImg(l.img))}" alt="">
     <div><div class="pname">✓ ${esc(panierNom(l))}</div><div class="pmeta">${esc(meta)}</div><div class="cmlinks">${cmLinksHtml(c)}</div></div>
     <div class="sprix">${l.espere !== '' && l.espere != null ? eur(l.espere) : '—'}</div>
-    <button data-undo type="button">Annuler</button>
-    <details class="sedit" data-i="0"><summary>Modifier les infos (langue, état, prix, version…)</summary>
-      <span class="pname" hidden></span>${voletHtml(l)}</details>`;
+    <div class="sacts"><button data-edit type="button">Modifier</button><button data-undo type="button">Annuler</button></div>`;
   box.hidden = false; box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
   $('scanResults').innerHTML = '';
   // Lien Cardmarket aussi quand la carte est choisie directement : fiche exacte dès qu'elle est trouvée
@@ -3732,14 +3705,29 @@ function afficherAjout(c, l) {
     if (id && cm && ajoutCourant === l) cm.innerHTML = cmLinksHtml(c);
   }).catch(() => {});
   setStep('stepFound', 'ok', 'Ajoutée au panier');
-  setStatus('Ajoutée. Retire la carte et montre la suivante ; valide le panier en bas quand tu as fini.');
+  setStatus('');
+}
+// Nom et prix du bandeau, après une modification de la ligne dans le panier
+function majBandeau() {
+  const l = ajoutCourant, box = $('scanLast'); if (!l || box.hidden) return;
+  if (!panier.includes(l)) { ajoutCourant = null; box.hidden = true; return; }   // ligne retirée du panier
+  box.querySelector('div > .pname').textContent = '✓ ' + panierNom(l);
+  box.querySelector('.sprix').textContent = l.espere !== '' && l.espere != null ? eur(l.espere) : '—';
+  box.querySelector('img').src = safeImg(l.img);
 }
 $('scanLast').addEventListener('click', e => {
+  // « Modifier » : ouvre la ligne de la carte dans le panier (un seul endroit pour modifier)
+  if (e.target.closest('button[data-edit]')) {
+    const row = $('panier').querySelector(`.pline[data-i="${panier.indexOf(ajoutCourant)}"]`); if (!row) return;
+    row.querySelector('details.sedit').open = true;
+    row.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   if (!e.target.closest('button[data-undo]')) return;
   const l = ajoutCourant, i = panier.indexOf(l);
   ajoutCourant = null; $('scanLast').hidden = true;
   if (i >= 0) { if (qty(l) > 1) l.qte = qty(l) - 1; else panier.splice(i, 1); savePanier(); renderPanier(); }
-  setStatus('Ajout annulé. Corrige les champs ci-dessous si la carte était mal lue, ou montre la suivante.');
+  setStatus('Ajout annulé. Mal lue ? Cherche-la à la main ci-dessous, ou montre la suivante.');
   setHud('Ajout annulé', panierResume());
 });
 // Toast discret, une seule fois, quand OpenCV n'a pas pu être chargé
@@ -3834,12 +3822,15 @@ function drawHud(ctx, W, H) {
 function startDraw() {
   const token = ++drawToken;
   const cv = $('liveCanvas'), v = $('scanVideo');
-  const loop = () => {
+  let prec = 0;
+  const loop = t => {
     if (token !== drawToken) return;
-    if (v.videoWidth && !document.hidden && $('dlgScan').open) {
+    // 30 images/s au plus (débit de la caméra) : deux fois moins de travail sur les écrans 60 Hz et plus
+    if (t - prec >= 30 && v.videoWidth && !document.hidden && $('dlgScan').open) {
+      prec = t;
       drawFrame(v, cv);
       // Fond flou des côtés : copie minuscule de l'image (pas de second lecteur vidéo, qui fige le flux sur iPhone)
-      if (!(++bgTick % 6)) { const bg = $('scanBg'); bg.getContext('2d').drawImage(cv, 0, 0, bg.width, bg.height); }
+      if (!(++bgTick % 15)) { const bg = $('scanBg'); bg.getContext('2d').drawImage(cv, 0, 0, bg.width, bg.height); }
       drawHud(cv.getContext('2d'), cv.width, cv.height);
     }
     requestAnimationFrame(loop);
@@ -3895,8 +3886,8 @@ async function startCam() {
   resetScanUI(false);
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     setStatus(window.isSecureContext
-      ? "Ce navigateur ne permet pas d'utiliser la caméra. Essaie Chrome, Edge ou Safari récent, ou utilise Photo."
-      : "La caméra ne marche que si l'appli est ouverte en HTTPS (hébergée sur GitHub Pages ou Netlify), pas depuis un fichier. En attendant, utilise Photo.");
+      ? "Ce navigateur ne permet pas d'utiliser la caméra. Essaie Safari ou Chrome récent, ou « Analyser une photo »."
+      : "La caméra ne marche que si l'appli est ouverte en HTTPS (https://vinscoz.github.io/card-collector/), pas depuis un fichier. En attendant, utilise « Analyser une photo ».");
     setStep('stepCam', 'bad', 'Caméra : non disponible'); return;
   }
   setStatus("Demande d'accès à la caméra…");
@@ -4008,8 +3999,8 @@ async function startLive() {
     if (mode !== modeAffiche) {
       modeAffiche = mode;
       setHud(auto ? 'Montre la carte à la caméra' : cvLoading ? 'Chargement de la détection… cadre la carte en attendant' : 'Place la carte dans le cadre', '');
-      setStatus(auto ? 'Montre la carte à la caméra, où tu veux dans l\'image : elle est détectée, redressée et lue toute seule.'
-        : 'Cadre la carte : le nom en haut et le numéro en bas à gauche, dans les repères blancs.');
+      // Consigne déjà dans la pastille sur l'image ; texte sous la caméra seulement pour le cadre fixe
+      setStatus(auto ? '' : 'Place la carte dans le cadre pointillé, le nom en haut.');
       setDebug(`Détection : ${cvEtat} | Caméra : ${camNom()} | ${APP_VERSION}`);
     }
     let det = null, quad = null, seuil = 0, sig = null;
@@ -4179,7 +4170,7 @@ $('btnTorch').onclick = async () => {
 $('btnScanClose').onclick = () => $('dlgScan').close();
 // Menu « ••• » : se referme après un choix (sauf la case Scan continu)
 $('dlgScan').querySelector('.scanmenu').addEventListener('click', e => { if (e.target.closest('button')) e.target.closest('details').open = false; });
-$('btnScanPhoto').onclick = () => { $('dlgScan').close(); openPhoto(true); };
+$('btnScanPhoto').onclick = () => { $('dlgScan').close(); openPhoto(); };
 $('scanContinu').onchange = e => { prefs.scanContinu = e.target.checked; save(); if (!e.target.checked) attente = null; };
 $('dlgScan').addEventListener('close', () => { if (keepCamOnClose) { keepCamOnClose = false; return; } stopCam(); });
 function reopenScanner(next) {
@@ -4192,7 +4183,7 @@ function reopenScanner(next) {
 $('btnAddScan').onclick = () => {
   $('dlgAddChoice').close();
   // Scanner en direct partout, téléphone compris ; la photo reste le repli sans caméra utilisable (hors HTTPS…)
-  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return openPhoto(true);
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return openPhoto();
   activeUI = 'scan'; $('scanContinu').checked = scanContinu();
   if (!camVivante()) resetScanUI(false);
   renderPanier();
@@ -4208,12 +4199,11 @@ document.addEventListener('visibilitychange', () => {
 /* =====================================================================
    13. Analyse de photo
    ===================================================================== */
-function openPhoto(scanMode) {
+function openPhoto() {
   activeUI = 'photo'; setStatus(''); $('photoResults').innerHTML = ''; renderPanier();
-  $('photoTitle').textContent = scanMode ? 'Scanner une carte' : 'Analyser une photo';
-  $('dlgPhoto').showModal();
+    $('dlgPhoto').showModal();
 }
-$('btnPhoto').onclick = () => { $('dlgAddChoice').close(); openPhoto(false); };
+$('btnPhoto').onclick = () => { $('dlgAddChoice').close(); openPhoto(); };
 $('btnTakePhoto').onclick = () => $('scanCam').click();
 $('btnPickPhoto').onclick = () => $('scanFile').click();
 $('btnPhotoClose').onclick = () => $('dlgPhoto').close();
@@ -4386,10 +4376,10 @@ function renderView() {
   if (view === 'sell') renderSell();
   else if (view === 'stats') { renderChart(); renderCatBars(); }
   else if (view === 'more') {
-    $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
+    $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis. Rappel tous les 30 jours ou tous les 20 ajouts.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v54';
+const APP_VERSION = 'v55';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('scanVer').textContent = APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
@@ -4627,7 +4617,7 @@ $('btnVtClose').onclick = () => $('dlgVinted').close();
 function renderVinted() {
   const list = sellItems().filter(it => !isSold(it) && !isFrais(it)).sort((a, b) => num(b.espere) - num(a.espere));
   $('vtList').innerHTML = list.length ? list.slice(0, 300).map(it => `<div class="ptrow">
-      <span class="pt-art">${safeImg(it.img) ? `<img src="${esc(safeImg(it.img))}" alt="" loading="lazy">` : ''}</span>
+      <span class="pt-art">${safeImg(it.img) ? `<img src="${esc(safeImg(it.img))}" alt="" loading="lazy" decoding="async">` : ''}</span>
       <span class="pt-txt"><b>${esc(it.nom)}</b><span class="hint">${esc(subOf(it))}${hasEspere(it) ? ' · ' + eur(it.espere) : ''}</span></span>
       <button class="fixbtn" data-vt="${esc(it.id)}">Annonce</button></div>`).join('')
     : '<div class="empty">Aucun article non vendu dans cette collection.</div>';
