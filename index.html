@@ -635,6 +635,7 @@
   </div>
   <h3>Sauvegarde en ligne</h3>
   <div id="syncBox"></div>
+  <div class="bar" style="margin:6px 0 12px"><button id="btnSecours" type="button">Retrouver une copie de secours de cet appareil</button></div>
   <h3>Sauvegarde</h3>
   <div class="group">
     <button data-go="backup"><svg class="i"><use href="#i-save"/></svg>Sauvegarder (fichier .json)</button>
@@ -4234,7 +4235,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v64';
+const APP_VERSION = 'v65';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -4597,7 +4598,34 @@ function cloudData() {
   return s;
 }
 // Applique des données venues d'en ligne en gardant les réglages de cet appareil
+// Copies de secours locales : la collection de l'appareil est gardée avant d'être remplacée par celle en ligne
+const SECOURS_KEY = 'cc_secours';
+async function keepSecours(why) {
+  if (!items.length) return;
+  try {
+    const l = (await idb.get(SECOURS_KEY)) || [];
+    l.unshift({ at: Date.now(), why, n: items.length, data: snapshot() });
+    await idb.set(SECOURS_KEY, l.slice(0, 5));
+  } catch (e) {}
+}
+async function restoreSecours() {
+  let l = []; try { l = (await idb.get(SECOURS_KEY)) || []; } catch (e) {}
+  if (!l.length) return toast('Aucune copie de secours sur cet appareil.');
+  const v = await ask({
+    title: 'Copies de secours de cet appareil',
+    msg: 'Collection telle qu’elle était sur cet appareil juste avant d’être remplacée par la synchro. Elle remplacera la collection actuelle (et sera envoyée en ligne si tu es connecté).',
+    select: { options: l.map((c, i) => ({ value: String(i), label: `${new Date(c.at).toLocaleString('fr-FR')} · ${c.n} article(s)` })), value: '0' },
+    buttons: [{ label: 'Annuler', value: null }, { label: 'Restaurer', value: true, primary: true }],
+  });
+  if (v == null) return;
+  const c = l[+v]; if (!c) return;
+  await keepSecours('avant restauration');
+  applyState(c.data); refresh();
+  if (sync.user) { sync.st.dirty = true; sync.saveSt(); push(true); }
+  toast(`${c.n} article(s) restauré(s).`);
+}
 function applyCloud(v) {
+  if (items.length && (v.items || []).length < items.length) keepSecours('synchro');
   const keep = Object.fromEntries(LOCAL_PREFS.filter(k => k in prefs).map(k => [k, prefs[k]]));
   applyState({ ...v, prefs: { ...(v.prefs || {}), ...keep } });
   sync.quiet = true;
@@ -4646,6 +4674,10 @@ async function push(force = false) {
       const r = await pull(meta);
       if (r) applyCloud(mergeData(cloudData(), r.data));
     }
+    if (!items.length && meta && (meta.n == null || meta.n > 0)) {   // appareil vide : on n'écrase jamais la collection en ligne
+      const r = await pull(meta);
+      if (r && r.data.items && r.data.items.length) { applyCloud(r.data); sync.st.rev = meta.rev; sync.st.dirty = false; sync.saveSt(); return; }
+    }
     const out = JSON.stringify(cloudData());
     const rev = Math.max(Date.now(), (meta?.rev || 0) + 1), n = Math.max(1, Math.ceil(out.length / PART));
     await f.runTransaction(f.db, async t => {
@@ -4653,7 +4685,7 @@ async function push(force = false) {
       if ((cur.exists() ? cur.data().rev : 0) !== (meta?.rev || 0)) throw new Error('conflit');
       for (let i = 0; i < n; i++) t.set(partRef(i), { rev, s: out.slice(i * PART, (i + 1) * PART) });
       for (let i = n; i < (meta?.parts || 0); i++) t.delete(partRef(i));
-      t.set(metaRef(), { rev, parts: n, size: out.length, dev: devId, email: sync.user.email || '', at: f.serverTimestamp() });
+      t.set(metaRef(), { rev, parts: n, n: items.length, size: out.length, dev: devId, email: sync.user.email || '', at: f.serverTimestamp() });
     });
     sync.lastJson = out; sync.st.rev = rev; sync.st.dirty = false; sync.saveSt();
     sync.at = Date.now(); sync.err = '';
@@ -4677,6 +4709,7 @@ async function linkDevice() {
   const local = cloudData(), hasLocal = local.items.length > 0;
   if (!r) { await push(true); toast('Collection enregistrée en ligne.'); }
   else if (!hasLocal) applyCloud(r.data);
+  else if (!(r.data.items || []).length) { sync.st.rev = r.meta.rev; await push(true); }   // rien en ligne : on garde l'appareil
   else if (JSON.stringify(r.data) !== JSON.stringify(local)) {
     const c = await ask({
       title: 'Collection déjà en ligne',
@@ -4731,6 +4764,7 @@ async function onUser(user) {
   } catch (e) { sync.err = 'synchro impossible pour le moment'; }
   renderSync();
 }
+$('btnSecours').onclick = () => restoreSecours();
 async function syncStart() {
   if (!FIREBASE_CONFIG) return renderSync();
   try {

@@ -7,13 +7,13 @@
    "limits": {
     "hourly": {
      "limit": 100,
-     "used": 102,
+     "used": 108,
      "remaining": 0
     },
     "daily": {
      "limit": 1000,
-     "used": 102,
-     "remaining": 898
+     "used": 108,
+     "remaining": 892
     }
    }
   }
@@ -26,13 +26,13 @@
    "limits": {
     "hourly": {
      "limit": 100,
-     "used": 103,
+     "used": 109,
      "remaining": 0
     },
     "daily": {
      "limit": 1000,
-     "used": 103,
-     "remaining": 897
+     "used": 109,
+     "remaining": 891
     }
    }
   }
@@ -45,13 +45,13 @@
    "limits": {
     "hourly": {
      "limit": 100,
-     "used": 104,
+     "used": 110,
      "remaining": 0
     },
     "daily": {
      "limit": 1000,
-     "used": 104,
-     "remaining": 896
+     "used": 110,
+     "remaining": 890
     }
    }
   }
@@ -64,13 +64,13 @@
    "limits": {
     "hourly": {
      "limit": 100,
-     "used": 104,
+     "used": 110,
      "remaining": 0
     },
     "daily": {
      "limit": 1000,
-     "used": 104,
-     "remaining": 896
+     "used": 110,
+     "remaining": 890
     }
    }
   }
@@ -83,13 +83,13 @@
    "limits": {
     "hourly": {
      "limit": 100,
-     "used": 106,
+     "used": 112,
      "remaining": 0
     },
     "daily": {
      "limit": 1000,
-     "used": 106,
-     "remaining": 894
+     "used": 112,
+     "remaining": 888
     }
    }
   }
