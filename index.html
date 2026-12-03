@@ -381,8 +381,9 @@
   .btnclose { margin-left:14px; background:#dc2626; border-color:#dc2626; color:#fff; font-weight:700; }
   .btnclose:hover { background:#b91c1c; }
   .camfab { display:block; width:100%; font:700 19px var(--head); padding:18px; border-radius:14px; margin:8px 0; }
-  .stage { position:relative; background:#000; border-radius:16px; overflow:hidden; }
-  #liveCanvas { display:block; width:100%; height:auto; max-height:78vh; object-fit:contain; margin:0 auto; background:#000; }
+  .stage { position:relative; background:#000; border-radius:16px; overflow:hidden; isolation:isolate; }
+  .scanbg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:blur(28px) brightness(.6) saturate(1.2); transform:scale(1.15); z-index:-1; pointer-events:none; }
+  #liveCanvas { display:block; width:100%; height:auto; max-height:78vh; object-fit:contain; margin:0 auto; background:transparent; }
   #scanVideo { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; top:0; left:0; }
   .scanhud { position:absolute; top:12px; left:50%; transform:translateX(-50%); max-width:calc(100% - 24px); margin:0; padding:6px 14px; border-radius:999px; background:rgba(0,0,0,.55); color:#fff; font-size:14px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
   .scanhud:empty { display:none; }
@@ -391,8 +392,6 @@
   .camctl > * { pointer-events:auto; }
   .camround { width:48px; height:48px; padding:0; border-radius:50%; border:0; background:rgba(0,0,0,.5); color:#fff; font-size:20px; }
   .camround[aria-pressed="true"] { background:#facc15; }
-  .shutter { width:68px; height:68px; padding:0; border-radius:50%; border:4px solid #fff; background:rgba(255,255,255,.25); box-shadow:inset 0 0 0 4px rgba(0,0,0,.35); }
-  .shutter:active { background:rgba(255,255,255,.6); }
   .camnext { font-size:16px; padding:12px 20px; border-radius:999px; }
   .fold { margin-top:10px; border:1px solid var(--line); border-radius:12px; background:var(--surface-2); }
   .fold > summary { cursor:pointer; padding:10px 12px; font-weight:650; font-size:14px; color:var(--muted); }
@@ -426,6 +425,11 @@
   .scanlast { display:grid; grid-template-columns:44px 1fr auto auto; gap:10px; align-items:center; margin-top:8px; padding:8px 10px; border-radius:12px; background:var(--ok-soft); border:1px solid var(--ok); }
   .scanlast img { width:44px; aspect-ratio:63/88; object-fit:cover; border-radius:4px; background:var(--line); }
   .scanlast .pname { color:var(--ok); }
+  .scanlast .sedit { grid-column:1 / -1; }
+  .scanlast .sedit > summary { cursor:pointer; font-weight:650; font-size:14px; color:var(--ok); padding:4px 0; }
+  .scanlast .sedit .pfields { padding-top:6px; display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
+  .scanlast .sedit label { display:flex; flex-direction:column; gap:3px; font-size:12px; font-weight:650; color:var(--muted); }
+  .scanlast .sedit select, .scanlast .sedit input { width:100%; padding:8px; font-size:15px; }
   .scanlast .cmlinks { justify-content:flex-start; margin-top:2px; }
   .scanlast .sprix { font:800 20px var(--head); color:var(--ok); white-space:nowrap; }
   .scanlast button { padding:6px 10px; }
@@ -748,6 +752,7 @@
       <div class="scanmenu">
         <label class="chk continu" title="La carte reconnue est ajoutée au panier toute seule et le scan continue"><input type="checkbox" id="scanContinu"> Scan continu</label>
         <button id="btnScanPhoto" type="button">Analyser une photo</button>
+        <button id="btnForce" type="button" hidden>Lire maintenant</button>
         <button id="btnRotate" type="button" hidden>Pivoter l'image</button>
         <button id="btnCamStop" type="button" hidden>Arrêter la caméra</button>
       </div>
@@ -755,12 +760,12 @@
     <button id="btnScanClose" class="btnclose" type="button">✕ Fermer</button>
   </div>
   <div class="stage" id="camBox" hidden>
+    <video id="scanBg" class="scanbg" autoplay playsinline muted aria-hidden="true"></video>
     <canvas id="liveCanvas"></canvas>
     <video id="scanVideo" autoplay playsinline muted></video>
     <p id="scanHud" class="scanhud" aria-hidden="true"></p>
     <div class="camctl">
       <button id="btnTorch" class="camround" type="button" aria-label="Lampe" aria-pressed="false" title="Lampe" hidden>🔦</button>
-      <button id="btnForce" class="shutter" type="button" aria-label="Lire maintenant" title="Lire maintenant" hidden></button>
       <button id="btnResume" class="primary camnext" type="button" hidden>Carte suivante</button>
     </div>
   </div>
@@ -3357,23 +3362,39 @@ function panierResume() {
   const total = panier.reduce((s, l) => s + qty(l), 0), valeur = panier.reduce((s, l) => s + num(l.espere) * qty(l), 0);
   return total ? `Panier : ${total} carte${total > 1 ? 's' : ''}${valeur ? ' · ' + eur(valeur) : ''}` : '';
 }
-function renderPanier() {
-  const box = $('panier');
-  (activeUI === 'photo' ? $('dlgPhoto') : $('dlgScan')).querySelector('details.tech').before(box);
-  box.hidden = !panier.length;
-  if (!panier.length) { box.innerHTML = ''; return; }
-  const d = panierDest;
-  // Un statut « vendu » n'est pas proposé : il lui faudrait un prix et une date de vente
-  const statuts = lists.statuts.filter(s => s.type !== 'vendu').map(s => s.nom);
-  if (!colById(d.colId)) d.colId = targetCol();
-  if (!lists.cats.includes(d.cat)) d.cat = lists.cats.find(isCards) || lists.cats[0] || 'Cartes';
-  if (!statuts.includes(d.statut)) d.statut = firstOfType('stock') || statuts[0] || 'En stock';
+// Listes déroulantes du panier (partagées avec le volet « Modifier » du scanner)
+function panierSelects() {
   const opts = (vals, cur, vide) => {
     const all = [...new Set(vals)]; if (cur && !all.includes(cur)) all.push(cur);
     return (vide != null ? `<option value="">${esc(vide)}</option>` : '') + all.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
   };
   const cols = (cur, vide) => (vide ? `<option value="">${esc(vide)}</option>` : '')
     + colOptions().map(o => `<option value="${esc(o.value)}"${o.value === cur ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+  return { opts, cols };
+}
+// Champs modifiables d'une ligne du panier
+function plineChamps(l) {
+  const { opts, cols } = panierSelects();
+  return `<label>Langue<select data-p="lang">${opts(lists.langues, l.lang, '—')}</select></label>
+          <label>État<select data-p="etat">${opts(lists.etats, l.etat, '—')}</select></label>
+          <label>Rareté<select data-p="rarete">${opts(lists.raretes, l.rarete, '—')}</select></label>
+          <label>Finition<select data-p="finition">${opts([...(l._fins || []), ...lists.finitions], l.finition, (l._fins || []).length > 1 ? '— à choisir' : '—')}</select></label>
+          <label>Achat (€)<input data-p="achat" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(l.achat ?? '')}"></label>
+          <label>Espéré (€)<input data-p="espere" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(l.espere ?? '')}"></label>
+          <label>Collection<select data-p="colId">${cols(colById(l.colId) ? l.colId : '', 'Celle du lot')}</select></label>`;
+}
+function renderPanier() {
+  const box = $('panier');
+  (activeUI === 'photo' ? $('dlgPhoto') : $('dlgScan')).querySelector('details.tech').before(box);
+  box.hidden = !panier.length;
+  if (!panier.length) { box.innerHTML = ''; return; }
+  const d = panierDest;
+  const { opts, cols } = panierSelects();
+  // Un statut « vendu » n'est pas proposé : il lui faudrait un prix et une date de vente
+  const statuts = lists.statuts.filter(s => s.type !== 'vendu').map(s => s.nom);
+  if (!colById(d.colId)) d.colId = targetCol();
+  if (!lists.cats.includes(d.cat)) d.cat = lists.cats.find(isCards) || lists.cats[0] || 'Cartes';
+  if (!statuts.includes(d.statut)) d.statut = firstOfType('stock') || statuts[0] || 'En stock';
   const total = panier.reduce((s, l) => s + qty(l), 0);
   const valeur = panier.reduce((s, l) => s + num(l.espere) * qty(l), 0);
   box.innerHTML = `<h3>Panier : ${panier.length} ligne${panier.length > 1 ? 's' : ''}, ${total} carte${total > 1 ? 's' : ''}${valeur ? ' · valeur ' + eur(valeur) : ''}</h3>
@@ -3388,13 +3409,7 @@ function renderPanier() {
         <div class="pname">${esc(panierNom(l))}</div>
         <div class="pfields">
           <span class="pqte"><button data-p="moins" aria-label="Retirer un exemplaire">−</button><span aria-label="Quantité">${qty(l)}</span><button data-p="plus" aria-label="Ajouter un exemplaire">+</button></span>
-          <label>Langue<select data-p="lang">${opts(lists.langues, l.lang, '—')}</select></label>
-          <label>État<select data-p="etat">${opts(lists.etats, l.etat, '—')}</select></label>
-          <label>Rareté<select data-p="rarete">${opts(lists.raretes, l.rarete, '—')}</select></label>
-          <label>Finition<select data-p="finition">${opts([...(l._fins || []), ...lists.finitions], l.finition, (l._fins || []).length > 1 ? '— à choisir' : '—')}</select></label>
-          <label>Achat (€)<input data-p="achat" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(l.achat ?? '')}"></label>
-          <label>Espéré (€)<input data-p="espere" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(l.espere ?? '')}"></label>
-          <label>Collection<select data-p="colId">${cols(colById(l.colId) ? l.colId : '', 'Celle du lot')}</select></label>
+          ${plineChamps(l)}
           <button data-p="retirer" class="danger">Retirer</button>
         </div>
       </div>
@@ -3404,11 +3419,12 @@ function renderPanier() {
       <button class="danger" data-p="vider">Vider le panier</button>
     </div>`;
 }
-$('panier').addEventListener('change', e => {
+function panierChange(e) {
   const k = e.target.dataset.p, row = e.target.closest('[data-i]');
   if (!k) return;
   if (!row) { panierDest[k] = e.target.value; savePanier(); return; }
-  const l = panier[Number(row.dataset.i)]; if (!l) return;
+  const duScan = e.currentTarget === $('scanLast');
+  const l = duScan ? ajoutCourant : panier[Number(row.dataset.i)]; if (!l) return;
   const v = e.target.value;
   l[k] = (k === 'achat' || k === 'espere') ? (v === '' ? '' : Math.max(0, Number(v) || 0)) : v;
   if (k === 'lang') row.querySelector('.pname').textContent = panierNom(l);
@@ -3418,7 +3434,15 @@ $('panier').addEventListener('change', e => {
     row.querySelector('[data-p="espere"]').value = l.espere;
   }
   savePanier();
-});
+  // Volet du scanner modifié : le bandeau et le panier en dessous suivent
+  if (duScan) {
+    $('scanLast').querySelector('div > .pname').textContent = '✓ ' + panierNom(l);
+    $('scanLast').querySelector('.sprix').textContent = l.espere !== '' && l.espere != null ? eur(l.espere) : '—';
+    renderPanier();
+  }
+}
+$('panier').addEventListener('change', panierChange);
+$('scanLast').addEventListener('change', panierChange);
 $('panier').addEventListener('click', async e => {
   const b = e.target.closest('button[data-p]'); if (!b) return;
   const k = b.dataset.p, row = b.closest('[data-i]'), i = row ? Number(row.dataset.i) : -1, l = panier[i];
@@ -3527,7 +3551,9 @@ function afficherAjout(c, l) {
   box.innerHTML = `<img src="${esc(safeImg(l.img))}" alt="">
     <div><div class="pname">✓ ${esc(panierNom(l))}</div><div class="pmeta">${esc(meta)}</div><div class="cmlinks">${cmLinksHtml(c)}</div></div>
     <div class="sprix">${l.espere !== '' && l.espere != null ? eur(l.espere) : '—'}</div>
-    <button data-undo type="button">Annuler</button>`;
+    <button data-undo type="button">Annuler</button>
+    <details class="sedit" data-i="0"><summary>Modifier les infos (langue, état, prix…)</summary>
+      <span class="pname" hidden></span><div class="pfields">${plineChamps(l)}</div></details>`;
   box.hidden = false; box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
   $('scanResults').innerHTML = '';
   // Lien Cardmarket aussi quand la carte est choisie directement : fiche exacte dès qu'elle est trouvée
@@ -3688,6 +3714,7 @@ async function startCam() {
   try { const t = camTrack(), caps = t.getCapabilities ? t.getCapabilities() : {}; if (caps.focusMode && caps.focusMode.includes('continuous')) await t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
   const v = $('scanVideo');
   v.srcObject = stream;
+  $('scanBg').srcObject = stream; $('scanBg').play().catch(() => {});
   try { await v.play(); } catch (e) { setDebug('Lecture vidéo : ' + e.message); }
   setCamButtons('live');
   setStep('stepCam', 'ok', 'Caméra : active');
@@ -3700,7 +3727,7 @@ async function startCam() {
 function stopCam() {
   liveRunning = false; drawToken++; attente = dernier = null;
   if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
-  $('scanVideo').srcObject = null;
+  $('scanVideo').srcObject = null; $('scanBg').srcObject = null;
   setCamButtons('off');
 }
 function pauseLive() { liveRunning = false; scan.quad = null; scan.stable = false; scan.cadre = false; setCamButtons('paused'); }
@@ -4112,7 +4139,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v49';
+const APP_VERSION = 'v50';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
