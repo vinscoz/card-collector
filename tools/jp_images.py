@@ -142,7 +142,8 @@ def main():
             else:
                 st['none'].append(sid)
         # 3. Images manquantes, extension par extension
-        for sid, tid in st['map'].items():
+        # vieilles extensions (sans aucune carte dans TCGdex) d'abord
+        for sid, tid in sorted(st['map'].items(), key=lambda kv: kv[1] not in empty):
             if tid not in empty and tid not in missing:
                 continue
             want = None if tid in empty else missing[tid]          # None = toute l'extension
