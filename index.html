@@ -426,6 +426,7 @@
   .scanlast { display:grid; grid-template-columns:44px 1fr auto auto; gap:10px; align-items:center; margin-top:8px; padding:8px 10px; border-radius:12px; background:var(--ok-soft); border:1px solid var(--ok); }
   .scanlast img { width:44px; aspect-ratio:63/88; object-fit:cover; border-radius:4px; background:var(--line); }
   .scanlast .pname { color:var(--ok); }
+  .scanlast .cmlinks { justify-content:flex-start; margin-top:2px; }
   .scanlast .sprix { font:800 20px var(--head); color:var(--ok); white-space:nowrap; }
   .scanlast button { padding:6px 10px; }
   @media (prefers-reduced-motion: no-preference) { .scanlast.flash { animation:flash .5s ease-out; } @keyframes flash { from { transform:scale(1.03); } } }
@@ -3524,11 +3525,16 @@ function afficherAjout(c, l) {
   const meta = [cardRarete(c), qty(l) > 1 ? `${qty(l)} exemplaires au panier` : 'ajoutée au panier', owned ? `déjà ${owned} dans ta collection` : ''].filter(Boolean).join(' · ');
   const box = $('scanLast');
   box.innerHTML = `<img src="${esc(safeImg(l.img))}" alt="">
-    <div><div class="pname">✓ ${esc(panierNom(l))}</div><div class="pmeta">${esc(meta)}</div></div>
+    <div><div class="pname">✓ ${esc(panierNom(l))}</div><div class="pmeta">${esc(meta)}</div><div class="cmlinks">${cmLinksHtml(c)}</div></div>
     <div class="sprix">${l.espere !== '' && l.espere != null ? eur(l.espere) : '—'}</div>
     <button data-undo type="button">Annuler</button>`;
   box.hidden = false; box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
   $('scanResults').innerHTML = '';
+  // Lien Cardmarket aussi quand la carte est choisie directement : fiche exacte dès qu'elle est trouvée
+  if (!(Number(c.cardmarket?.idProduct) > 0)) findIdProduct(c).then(id => {
+    const cm = box.querySelector('.cmlinks');
+    if (id && cm && ajoutCourant === l) cm.innerHTML = cmLinksHtml(c);
+  }).catch(() => {});
   setStep('stepFound', 'ok', 'Ajoutée au panier');
   setStatus('Ajoutée. Retire la carte et montre la suivante ; valide le panier en bas quand tu as fini.');
 }
@@ -4106,7 +4112,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v48';
+const APP_VERSION = 'v49';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
