@@ -1,0 +1,97 @@
+{
+ "search:Elite Trainer Box": {
+  "status": 429,
+  "sample": {
+   "error": "Rate limit exceeded",
+   "message": "Hourly limit exceeded",
+   "limits": {
+    "hourly": {
+     "limit": 100,
+     "used": 102,
+     "remaining": 0
+    },
+    "daily": {
+     "limit": 1000,
+     "used": 102,
+     "remaining": 898
+    }
+   }
+  }
+ },
+ "search:Booster Box": {
+  "status": 429,
+  "sample": {
+   "error": "Rate limit exceeded",
+   "message": "Hourly limit exceeded",
+   "limits": {
+    "hourly": {
+     "limit": 100,
+     "used": 103,
+     "remaining": 0
+    },
+    "daily": {
+     "limit": 1000,
+     "used": 103,
+     "remaining": 897
+    }
+   }
+  }
+ },
+ "search:Booster Bundle": {
+  "status": 429,
+  "sample": {
+   "error": "Rate limit exceeded",
+   "message": "Hourly limit exceeded",
+   "limits": {
+    "hourly": {
+     "limit": 100,
+     "used": 104,
+     "remaining": 0
+    },
+    "daily": {
+     "limit": 1000,
+     "used": 104,
+     "remaining": 896
+    }
+   }
+  }
+ },
+ "search:Prismatic Evolutions": {
+  "status": 429,
+  "sample": {
+   "error": "Rate limit exceeded",
+   "message": "Hourly limit exceeded",
+   "limits": {
+    "hourly": {
+     "limit": 100,
+     "used": 104,
+     "remaining": 0
+    },
+    "daily": {
+     "limit": 1000,
+     "used": 104,
+     "remaining": 896
+    }
+   }
+  }
+ },
+ "search:Display": {
+  "status": 429,
+  "sample": {
+   "error": "Rate limit exceeded",
+   "message": "Hourly limit exceeded",
+   "limits": {
+    "hourly": {
+     "limit": 100,
+     "used": 106,
+     "remaining": 0
+    },
+    "daily": {
+     "limit": 1000,
+     "used": 106,
+     "remaining": 894
+    }
+   }
+  }
+ }
+}
