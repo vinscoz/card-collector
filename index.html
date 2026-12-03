@@ -167,6 +167,7 @@
   .tabs button small { color:var(--muted); font-weight:500; margin-left:2px; }
   .tabs button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
   .tabs button[aria-pressed="true"] small { color:inherit; opacity:.7; }
+  .tabs .soldtab { margin-left:auto; }
   .count { color:var(--muted); font-size:13px; margin:0 2px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .count button { border:0; background:none; padding:4px 6px; color:var(--accent); font-size:13px; }
 
@@ -663,10 +664,11 @@
     <label class="field full">Trier par
       <select id="fSort">
         <option value="recent">Ajouts récents</option>
-        <option value="prix-desc">Prix espéré, du plus cher</option>
-        <option value="prix-asc">Prix espéré, du moins cher</option>
+        <option value="prix-desc">Prix, du plus cher</option>
+        <option value="prix-asc">Prix, du moins cher</option>
         <option value="gain-desc">Plus-value, de la plus forte</option>
         <option value="date-desc">Date d'achat, récente d'abord</option>
+        <option value="vente-desc" hidden>Date de vente, récente d'abord</option>
         <option value="nom">Nom, de A à Z</option>
       </select>
     </label>
@@ -677,9 +679,9 @@
     <select id="fEtat" aria-label="État" hidden></select>
     <select id="fRar" aria-label="Rareté" hidden></select>
     <select id="fFin" aria-label="Finition" hidden></select>
-    <input type="number" id="fMin" placeholder="Prix min (€)" aria-label="Prix espéré minimum (€)" min="0" step="1" inputmode="decimal">
-    <input type="number" id="fMax" placeholder="Prix max (€)" aria-label="Prix espéré maximum (€)" min="0" step="1" inputmode="decimal">
-    <label class="chk full"><input type="checkbox" id="fNoPrice"> Seulement sans prix espéré</label>
+    <input type="number" id="fMin" placeholder="Prix min (€)" aria-label="Prix minimum (€)" min="0" step="1" inputmode="decimal">
+    <input type="number" id="fMax" placeholder="Prix max (€)" aria-label="Prix maximum (€)" min="0" step="1" inputmode="decimal">
+    <label class="chk full"><input type="checkbox" id="fNoPrice"> Seulement sans prix</label>
   </div>
   <div class="actions"><button id="btnFReset">Réinitialiser</button><button class="primary" id="btnFApply">Voir les résultats</button></div>
 </dialog>
@@ -1231,15 +1233,23 @@ function computeTotals(list = items) {
 }
 // Onglets par catégorie : prefs.tab = catégorie affichée ('' = Tout)
 const activeTab = () => lists.cats.includes(prefs.tab) ? prefs.tab : '';
-function tabItems() { const t = activeTab(), l = scopeItems(); return t ? l.filter(it => it.cat === t) : l; }
+// Onglet « Vendu » (prefs.sold) : les articles vendus sont rangés à part, hors de la liste principale.
+const soldView = () => !!prefs.sold;
+function tabItems() { const t = soldView() ? '' : activeTab(), l = scopeItems(); return t ? l.filter(it => it.cat === t) : l; }
+// Articles de la liste affichée : vendus dans l'onglet « Vendu », les autres ailleurs (les totaux gardent tout)
+function listItems() { const sv = soldView(); return tabItems().filter(it => isSold(it) === sv); }
 function renderTabs() {
-  const l = scopeItems(), t = activeTab();
-  $('tabs').innerHTML = [['', 'Tout', l.length], ...lists.cats.map(c => [c, c, l.filter(it => it.cat === c).length])]
-    .map(([v, label, n]) => `<button data-tab="${esc(v)}" aria-pressed="${v === t}">${esc(label)} <small>${n}</small></button>`).join('');
+  const l = scopeItems(), sv = soldView(), t = sv ? null : activeTab(), rest = l.filter(it => !isSold(it));
+  $('tabs').innerHTML = [['', 'Tout', rest.length], ...lists.cats.map(c => [c, c, rest.filter(it => it.cat === c).length])]
+    .map(([v, label, n]) => `<button data-tab="${esc(v)}" aria-pressed="${v === t}">${esc(label)} <small>${n}</small></button>`).join('')
+    + `<button data-tab="" data-sold="1" class="soldtab" aria-pressed="${sv}">Vendu <small>${l.length - rest.length}</small></button>`;
 }
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-tab]'); if (!b) return;
-  prefs.tab = b.dataset.tab; shown = PAGE; refresh();
+  const sv = !!b.dataset.sold;
+  if (sv !== soldView()) { prefs.sold = sv; $('fStatut').value = ''; }
+  if (!sv) prefs.tab = b.dataset.tab;
+  shown = PAGE; refresh();
 });
 function renderTotals() {
   const t = computeTotals(tabItems());
@@ -1250,6 +1260,11 @@ function renderTotals() {
     ['Plus-value espérée', sg(t.pv), cls(t.pv)], ['Encaissé', eur(t.encaisseNet), ''], ['Bénéfice', sg(t.benef), cls(t.benef)],
   ].map(([l, v, c]) => `<div class="tot"><small>${l}</small><b class="${c}">${v}</b></div>`).join('');
   const tab = activeTab();
+  if (soldView()) {
+    $('hero').innerHTML = `<small>Ventes</small><div class="big">${eur(t.encaisseNet)}</div>
+    <div class="row"><span class="${t.benef >= 0 ? 'up' : 'neg'}">Bénéfice ${sg(t.benef)}</span><span><b>${listItems().length}</b> vendu${listItems().length > 1 ? 's' : ''}</span></div>`;
+    return;
+  }
   $('hero').innerHTML = `<small>Valeur espérée${tab ? ' · ' + esc(tab) : ''}</small><div class="big">${eur(t.valeur)}</div>
     <div class="row"><span class="up">${sg(t.pv)}</span><span><b>${t.nStock}</b> en stock</span><span>Investi <b>${eur(t.invStock)}</b></span>${t.encaisseNet ? `<span>Encaissé <b>${eur(t.encaisseNet)}</b></span>` : ''}</div>`;
 }
@@ -1279,8 +1294,13 @@ function fillFilter(sel, vals, label) {
   sel.value = vals.includes(cur) ? cur : '';
 }
 function renderFilters() {
-  const t = activeTab(), base = tabItems(), cards = !t || isCards(t), autres = !t || !isCards(t);
-  fillFilter($('fStatut'), lists.statuts.map(s => s.nom), 'Tous statuts');
+  const t = soldView() ? '' : activeTab(), base = listItems(), cards = !t || isCards(t), autres = !t || !isCards(t);
+  // Statuts de la vue : jamais « vendu » dans la liste principale (onglet Vendu à part)
+  const sts = lists.statuts.filter(s => (s.type === 'vendu') === soldView()).map(s => s.nom);
+  fillFilter($('fStatut'), sts, 'Tous statuts');
+  $('fStatut').hidden = sts.length < 2;
+  const ds = $('fSort').querySelector('[value="vente-desc"]'); ds.hidden = !soldView();
+  if (ds.hidden && $('fSort').value === 'vente-desc') $('fSort').value = 'recent';
   fillFilter($('fLang'), lists.langues, 'Toutes langues');
   const exts = [...new Set(base.map(it => (it.ext || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
   fillFilter($('fExt'), exts, 'Toutes extensions');
@@ -1302,16 +1322,19 @@ function visibleItems() {
   const s = norm($('search').value), st = $('fStatut').value, lg = $('fLang').value, sort = $('fSort').value;
   const ext = $('fExt').value, noPrice = $('fNoPrice').checked, rar = $('fRar').value, fin = $('fFin').value, et = $('fEtat').value, sous = $('fSous').value;
   const min = $('fMin').value === '' ? null : Number($('fMin').value), max = $('fMax').value === '' ? null : Number($('fMax').value);
-  const list = tabItems().filter(it =>
+  // Prix filtré/trié : prix de vente dans l'onglet Vendu, prix espéré ailleurs
+  const sv = soldView(), hasP = sv ? hasVendu : hasEspere, pr = it => num(sv ? it.vendu : it.espere);
+  const list = listItems().filter(it =>
     (!s || norm(it.nom + ' ' + (it.mots || '') + ' ' + (it.ext || '')).includes(s)) &&
     (!et || (it.etat || '') === et) && (!sous || (it.sousType || '') === sous) && (!st || statut(it) === st) && (!lg || it.lang === lg) && (!ext || (it.ext || '') === ext) &&
     (!rar || (it.rarete || '') === rar) && (!fin || (it.finition || '') === fin) &&
-    (!noPrice || !hasEspere(it)) &&
-    (min == null || (hasEspere(it) && num(it.espere) >= min)) && (max == null || (hasEspere(it) && num(it.espere) <= max)));
+    (!noPrice || !hasP(it)) &&
+    (min == null || (hasP(it) && pr(it) >= min)) && (max == null || (hasP(it) && pr(it) <= max)));
   const cmp = {
     recent: (a, b) => (b.created || 0) - (a.created || 0),
-    'prix-desc': (a, b) => num(b.espere) - num(a.espere),
-    'prix-asc': (a, b) => num(a.espere) - num(b.espere),
+    'prix-desc': (a, b) => pr(b) - pr(a),
+    'prix-asc': (a, b) => pr(a) - pr(b),
+    'vente-desc': (a, b) => String(b.dateVente || '').localeCompare(String(a.dateVente || '')),
     'gain-desc': (a, b) => gain(b) - gain(a),
     'date-desc': (a, b) => String(b.date || '').localeCompare(String(a.date || '')),
     nom: (a, b) => a.nom.localeCompare(b.nom, 'fr'),
@@ -1327,7 +1350,7 @@ function itemHtml(it) {
   const unit = sold && hasVendu(it) ? num(it.vendu) : (hasEspere(it) ? num(it.espere) : (frais ? num(it.achat) : null));
   const sel = selecting && selected.has(it.id);
   const showG = !frais && (sold || (hasEspere(it) && (it.achat !== '' && it.achat != null)));
-  return `<button type="button" class="tile${sold ? ' sold' : ''}${sel ? ' sel' : ''}" data-open="${esc(it.id)}"${selecting ? ` aria-pressed="${sel}"` : ''}>
+  return `<button type="button" class="tile${sold && !soldView() ? ' sold' : ''}${sel ? ' sel' : ''}" data-open="${esc(it.id)}"${selecting ? ` aria-pressed="${sel}"` : ''}>
     <span class="art">${artHtml(it)}${q > 1 ? `<span class="qb">×${q}</span>` : ''}${sold ? '<span class="sb">Vendu</span>' : ''}</span>
     ${selecting ? `<span class="ck">${sel ? '✓' : ''}</span>` : ''}
     <span class="body"><span class="nm">${esc(it.nom)}</span><span class="sub">${esc(subOf(it))}</span>
@@ -1349,7 +1372,7 @@ function renderSelBar() {
 const layout = () => prefs.layout || (items.filter(it => safeImg(it.img)).length * 2 >= items.length ? 'grid' : 'rows');
 const activeFilters = () => FILTER_IDS.filter(id => $(id).value !== '').length + ($('fNoPrice').checked ? 1 : 0);
 function renderList() {
-  const list = visibleItems(), base = tabItems();
+  const list = visibleItems(), base = listItems();
   const nf = activeFilters(), filtered = list.length !== base.length || nf;
   const vis = new Set(list.map(it => it.id));
   for (const id of [...selected]) if (!vis.has(id)) selected.delete(id);
@@ -1363,8 +1386,10 @@ function renderList() {
   $('count').textContent = base.length ? `${list.length} article${list.length > 1 ? 's' : ''}${list.length !== base.length ? ' sur ' + base.length : ''}` : '';
   if (!items.length) {
     $('list').innerHTML = '<div class="empty" style="grid-column:1/-1">Ta collection est vide.<br>Touche « Ajouter » pour scanner, analyser une photo ou saisir une carte, ou importe ton fichier Excel depuis « Plus ».</div>';
+  } else if (!base.length && soldView()) {
+    $('list').innerHTML = '<div class="empty" style="grid-column:1/-1">Aucune vente ici.<br>Ouvre une carte et touche « Marquer vendu » : elle sera rangée dans cet onglet.</div>';
   } else if (!base.length && scopeItems().length) {
-    $('list').innerHTML = `<div class="empty" style="grid-column:1/-1">Aucun article dans « ${esc(activeTab())} ».</div>`;
+    $('list').innerHTML = `<div class="empty" style="grid-column:1/-1">${activeTab() ? `Aucun article dans « ${esc(activeTab())} ».` : 'Tous les articles de cette collection sont vendus (onglet « Vendu »).'}</div>`;
   } else if (!base.length) {
     $('list').innerHTML = `<div class="empty" style="grid-column:1/-1">La collection « ${esc(colPath(prefs.activeCol))} » est vide.</div>`;
   } else if (!list.length) {
@@ -4158,7 +4183,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v60';
+const APP_VERSION = 'v61';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -4507,7 +4532,7 @@ const FB_VER = '11.10.0';
 const SYNC_KEY = 'cc_sync';                 // { uid, email, rev, dirty } : état de la synchro sur cet appareil
 const PART = 400000;                        // découpage en morceaux (1 Mo max par document Firestore)
 // Réglages propres à l'appareil : jamais envoyés ni écrasés par la synchro
-const LOCAL_PREFS = ['activeCol', 'colOpen', 'lastCol', 'tab', 'layout', 'lastBackup', 'addsSince', 'sellCol'];
+const LOCAL_PREFS = ['activeCol', 'colOpen', 'lastCol', 'tab', 'sold', 'layout', 'lastBackup', 'addsSince', 'sellCol'];
 const sync = {
   fb: null, user: null, unsub: null, timer: null, busy: false, quiet: false, lastJson: '', at: 0, err: '',
   st: store.get(SYNC_KEY, {}) || {},
