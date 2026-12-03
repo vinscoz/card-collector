@@ -624,6 +624,8 @@
     <button data-go="csvF"><svg class="i"><use href="#i-dl"/></svg>Exporter la vue filtrée (.csv)</button>
     <button data-go="ptF"><svg class="i"><use href="#i-tag"/></svg>Vente en lot Cardmarket (PowerTools)<span class="go">›</span></button>
   </div>
+  <h3>Sauvegarde en ligne</h3>
+  <div id="syncBox"></div>
   <h3>Sauvegarde</h3>
   <div class="group">
     <button data-go="backup"><svg class="i"><use href="#i-save"/></svg>Sauvegarder (fichier .json)</button>
@@ -1068,7 +1070,7 @@ async function persist() {
   }
   if (!store.set(KEY, data)) toast("Impossible d'enregistrer : la mémoire du navigateur est pleine. Fais une sauvegarde.", 'err');
 }
-function save() { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 150); }
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 150); try { syncTouch(); } catch {} }
 // Écrit tout de suite si la page se ferme pendant le délai
 window.addEventListener('pagehide', () => { if (saveTimer) { clearTimeout(saveTimer); persist(); } });
 
@@ -4139,7 +4141,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v50';
+const APP_VERSION = 'v58';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -4469,6 +4471,226 @@ if ((location.protocol === 'https:' || location.hostname === 'localhost') && 'se
 }
 
 /* =====================================================================
+   15b. Sauvegarde en ligne (Firebase) : un compte par personne, synchro auto entre appareils.
+   La collection reste d'abord enregistrée sur l'appareil (fonctionne hors ligne) ; une copie
+   est envoyée en ligne quelques secondes après chaque modification, et les modifications
+   faites sur un autre appareil arrivent toutes seules.
+   ===================================================================== */
+// Configuration du projet Firebase (pas secrète : la sécurité vient des règles Firestore).
+// null = sauvegarde en ligne pas encore activée.
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyDG4ojlH5eFkqDHUN2u_1gHzX2OYxYSROk',
+  authDomain: 'card-collector-8bcb0.firebaseapp.com',
+  projectId: 'card-collector-8bcb0',
+  storageBucket: 'card-collector-8bcb0.firebasestorage.app',
+  messagingSenderId: '982552852263',
+  appId: '1:982552852263:web:c94fc5b841206dd4e71b02',
+};
+const FB_VER = '11.10.0';
+const SYNC_KEY = 'cc_sync';                 // { uid, email, rev, dirty } : état de la synchro sur cet appareil
+const PART = 400000;                        // découpage en morceaux (1 Mo max par document Firestore)
+// Réglages propres à l'appareil : jamais envoyés ni écrasés par la synchro
+const LOCAL_PREFS = ['activeCol', 'colOpen', 'lastCol', 'tab', 'layout', 'lastBackup', 'addsSince', 'sellCol'];
+const sync = {
+  fb: null, user: null, unsub: null, timer: null, busy: false, quiet: false, lastJson: '', at: 0, err: '',
+  st: store.get(SYNC_KEY, {}) || {},
+  saveSt() { store.set(SYNC_KEY, this.st); },
+};
+const devId = (() => { let d = localStorage.getItem('cc_dev'); if (!d) localStorage.setItem('cc_dev', d = uid()); return d; })();
+// Données partagées entre appareils (sans les réglages propres à l'appareil)
+function cloudData() {
+  const s = snapshot();
+  for (const k of LOCAL_PREFS) delete s.prefs[k];
+  return s;
+}
+// Applique des données venues d'en ligne en gardant les réglages de cet appareil
+function applyCloud(v) {
+  const keep = Object.fromEntries(LOCAL_PREFS.filter(k => k in prefs).map(k => [k, prefs[k]]));
+  applyState({ ...v, prefs: { ...(v.prefs || {}), ...keep } });
+  sync.quiet = true;
+  try { refresh(); try { renderColsDlg(); } catch {} } finally { sync.quiet = false; }
+  sync.lastJson = JSON.stringify(cloudData());
+}
+// Fusion de deux collections : rien n'est perdu (même id : la version « a » l'emporte)
+function mergeData(a, b) {
+  const by = (x, y, key) => { const m = new Map(); for (const o of y || []) m.set(key(o), o); for (const o of x || []) m.set(key(o), o); return [...m.values()]; };
+  const lists = { ...(b.lists || {}) };
+  for (const [k, l] of Object.entries(a.lists || {})) lists[k] = Array.isArray(l) ? [...new Set([...(lists[k] || []), ...l])] : l;
+  return {
+    version: 3, lists, prefs: { ...(b.prefs || {}), ...(a.prefs || {}) },
+    items: by(a.items, b.items, o => o.id || JSON.stringify(o)),
+    collections: by(a.collections, b.collections, o => o.id),
+    history: by(a.history, b.history, o => o.d + '|' + o.col),
+  };
+}
+async function fbLoad() {
+  if (sync.fb) return sync.fb;
+  const base = `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-`;
+  const [app, auth, fs] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(base + n + '.js')));
+  const a = app.initializeApp(FIREBASE_CONFIG);
+  return sync.fb = { ...auth, ...fs, auth: auth.getAuth(a), db: fs.getFirestore(a) };
+}
+const metaRef = () => sync.fb.doc(sync.fb.db, 'users', sync.user.uid);
+const partRef = i => sync.fb.doc(sync.fb.db, 'users', sync.user.uid, 'parts', String(i));
+// Lit la collection en ligne : null si ce compte n'a encore rien enregistré
+async function pull(meta) {
+  const f = sync.fb;
+  if (!meta) { const m = await f.getDoc(metaRef()); meta = m.exists() ? m.data() : null; }
+  if (!meta || !meta.parts) return null;
+  const parts = await Promise.all(Array.from({ length: meta.parts }, (_, i) => f.getDoc(partRef(i))));
+  if (parts.some(p => !p.exists() || p.data().rev !== meta.rev)) throw new Error('lecture incomplète');
+  return { meta, data: JSON.parse(parts.map(p => p.data().s).join('')) };
+}
+// Envoie la collection ; si un autre appareil a écrit entre-temps, on fusionne d'abord
+async function push(force = false) {
+  if (!sync.user || sync.busy || !navigator.onLine) return;
+  const json = JSON.stringify(cloudData());
+  if (!force && json === sync.lastJson && !sync.st.dirty) return;
+  sync.busy = true;
+  try {
+    const f = sync.fb, m = await f.getDoc(metaRef()), meta = m.exists() ? m.data() : null;
+    if (meta && meta.rev > (sync.st.rev || 0)) {   // modifié ailleurs pendant qu'on modifiait ici : fusion
+      const r = await pull(meta);
+      if (r) applyCloud(mergeData(cloudData(), r.data));
+    }
+    const out = JSON.stringify(cloudData());
+    const rev = Math.max(Date.now(), (meta?.rev || 0) + 1), n = Math.max(1, Math.ceil(out.length / PART));
+    await f.runTransaction(f.db, async t => {
+      const cur = await t.get(metaRef());
+      if ((cur.exists() ? cur.data().rev : 0) !== (meta?.rev || 0)) throw new Error('conflit');
+      for (let i = 0; i < n; i++) t.set(partRef(i), { rev, s: out.slice(i * PART, (i + 1) * PART) });
+      for (let i = n; i < (meta?.parts || 0); i++) t.delete(partRef(i));
+      t.set(metaRef(), { rev, parts: n, size: out.length, dev: devId, email: sync.user.email || '', at: f.serverTimestamp() });
+    });
+    sync.lastJson = out; sync.st.rev = rev; sync.st.dirty = false; sync.saveSt();
+    sync.at = Date.now(); sync.err = '';
+  } catch (e) {
+    sync.err = navigator.onLine ? 'échec de l’envoi, nouvel essai bientôt' : 'hors ligne';
+    clearTimeout(sync.timer); sync.timer = setTimeout(() => push(), 30000);
+  } finally { sync.busy = false; renderSync(); }
+}
+// Appelée à chaque enregistrement local
+function syncTouch() {
+  if (sync.quiet || !sync.user) return;
+  clearTimeout(sync.timer);
+  sync.timer = setTimeout(() => {
+    if (JSON.stringify(cloudData()) === sync.lastJson) return;
+    sync.st.dirty = true; sync.saveSt(); push();
+  }, 2500);
+}
+// Première connexion de ce compte sur cet appareil : on choisit quoi garder
+async function linkDevice() {
+  const r = await pull();
+  const local = cloudData(), hasLocal = local.items.length > 0;
+  if (!r) { await push(true); toast('Collection enregistrée en ligne.'); }
+  else if (!hasLocal) applyCloud(r.data);
+  else if (JSON.stringify(r.data) !== JSON.stringify(local)) {
+    const c = await ask({
+      title: 'Collection déjà en ligne',
+      msg: `Ce compte a déjà une collection en ligne (${r.data.items.length} article(s)), et cet appareil en a une aussi (${local.items.length} article(s)).\nQue veux-tu faire ?`,
+      buttons: [
+        { label: 'Garder seulement celle en ligne', value: 'cloud' },
+        { label: 'Garder seulement celle de cet appareil', value: 'local' },
+        { label: 'Réunir les deux', value: 'merge', primary: true },
+      ],
+    });
+    if (c === 'local') { sync.st.rev = r.meta.rev; await push(true); }
+    else if (c === 'cloud') applyCloud(r.data);
+    else { applyCloud(mergeData(local, r.data)); sync.st.rev = r.meta.rev; await push(true); }
+  }
+  if (r) sync.st.rev = Math.max(sync.st.rev || 0, r.meta.rev);
+  sync.st.dirty = false; sync.saveSt();
+}
+async function onUser(user) {
+  sync.user = user; if (sync.unsub) { sync.unsub(); sync.unsub = null; }
+  if (!user) { renderSync(); return; }
+  try {
+    if (sync.st.uid !== user.uid) {
+      sync.st = { uid: user.uid, email: user.email, rev: 0, dirty: false }; sync.saveSt();
+      await linkDevice();
+    } else if (sync.st.dirty) await push(true);
+    else sync.lastJson = JSON.stringify(cloudData());
+    sync.at = Date.now();
+    // Écoute en direct : les modifications des autres appareils arrivent toutes seules
+    sync.unsub = sync.fb.onSnapshot(metaRef(), async snap => {
+      const m = snap.exists() ? snap.data() : null;
+      if (!m || m.rev <= (sync.st.rev || 0) || sync.busy) return;
+      if (sync.st.dirty) return push();
+      try {
+        const r = await pull(m);
+        if (r && !sync.st.dirty) { applyCloud(r.data); sync.st.rev = m.rev; sync.saveSt(); sync.at = Date.now(); renderSync(); }
+      } catch {}
+    }, () => {});
+  } catch (e) { sync.err = 'synchro impossible pour le moment'; }
+  renderSync();
+}
+async function syncStart() {
+  if (!FIREBASE_CONFIG) return renderSync();
+  try {
+    const f = await fbLoad();
+    f.onAuthStateChanged(f.auth, u => onUser(u));
+  } catch (e) {   // hors ligne au démarrage : on réessaie au retour du réseau
+    sync.err = 'hors ligne'; renderSync();
+    window.addEventListener('online', syncStart, { once: true });
+  }
+}
+window.addEventListener('online', () => { if (sync.user && sync.st.dirty) push(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && sync.user && sync.timer) { clearTimeout(sync.timer); syncTouch(); } });
+
+const AUTH_ERR = {
+  'auth/invalid-credential': 'E-mail ou mot de passe incorrect.', 'auth/wrong-password': 'Mot de passe incorrect.',
+  'auth/user-not-found': 'Aucun compte avec cet e-mail.', 'auth/email-already-in-use': 'Un compte existe déjà avec cet e-mail : connecte-toi.',
+  'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).', 'auth/invalid-email': 'Adresse e-mail invalide.',
+  'auth/too-many-requests': 'Trop d’essais : réessaie dans quelques minutes.', 'auth/network-request-failed': 'Pas de connexion internet.',
+};
+const authMsg = e => AUTH_ERR[e && e.code] || 'Erreur : ' + ((e && e.message) || e);
+function renderSync() {
+  const box = $('syncBox'); if (!box) return;
+  if (!FIREBASE_CONFIG) { box.innerHTML = '<p class="hint">Sauvegarde en ligne pas encore activée.</p>'; return; }
+  if (!sync.user) {
+    box.innerHTML = `<p class="hint">Connecte-toi pour enregistrer ta collection en ligne : elle se retrouve sur tous tes appareils et ne disparaît plus si le navigateur est vidé.${sync.err ? ' (' + esc(sync.err) + ')' : ''}</p>
+      <form id="syncForm" class="bar">
+        <input id="syncEmail" type="email" autocomplete="username" placeholder="E-mail" required style="flex:1;min-width:180px">
+        <input id="syncPass" type="password" autocomplete="current-password" placeholder="Mot de passe" required minlength="6" style="flex:1;min-width:140px">
+        <button class="primary" type="submit">Se connecter</button>
+        <button type="button" id="syncNew">Créer un compte</button>
+        <button type="button" id="syncForgot">Mot de passe oublié</button>
+      </form>`;
+    const run = async fn => {
+      const em = $('syncEmail').value.trim(), pw = $('syncPass').value;
+      if (!em || !pw) return toast('Remplis l’e-mail et le mot de passe.', 'err');
+      try { const f = await fbLoad(); await fn(f, em, pw); } catch (e) { toast(authMsg(e), 'err', null, 7000); }
+    };
+    $('syncForm').onsubmit = ev => { ev.preventDefault(); run((f, em, pw) => f.signInWithEmailAndPassword(f.auth, em, pw)); };
+    $('syncNew').onclick = () => run((f, em, pw) => f.createUserWithEmailAndPassword(f.auth, em, pw).then(() => toast('Compte créé.')));
+    $('syncForgot').onclick = async () => {
+      const em = $('syncEmail').value.trim(); if (!em) return toast('Écris d’abord ton e-mail.', 'err');
+      try { const f = await fbLoad(); await f.sendPasswordResetEmail(f.auth, em); toast('E-mail de réinitialisation envoyé.'); } catch (e) { toast(authMsg(e), 'err'); }
+    };
+    return;
+  }
+  const when = sync.at ? new Date(sync.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const state = sync.err ? '⚠️ ' + sync.err : sync.st.dirty || sync.busy ? 'Envoi en cours…' : `✓ Synchronisé${when ? ' à ' + when : ''}`;
+  box.innerHTML = `<p class="hint">Connecté : <b>${esc(sync.user.email || '')}</b> · ${esc(state)}</p>
+    <div class="bar"><button id="syncNow">Synchroniser maintenant</button><button id="syncOut">Se déconnecter</button></div>`;
+  $('syncNow').onclick = async () => { sync.err = ''; await push(true); if (!sync.err) toast('Collection synchronisée.'); };
+  $('syncOut').onclick = async () => {
+    const c = await ask({
+      title: 'Se déconnecter',
+      msg: 'Ta collection reste enregistrée en ligne. Veux-tu aussi la garder sur cet appareil ?',
+      buttons: [{ label: 'Annuler', value: null }, { label: 'Effacer de cet appareil', value: 'wipe', danger: true }, { label: 'Garder sur cet appareil', value: 'keep', primary: true }],
+    });
+    if (!c) return;
+    if (sync.st.dirty) await push(true);
+    clearTimeout(sync.timer); if (sync.unsub) { sync.unsub(); sync.unsub = null; }
+    await sync.fb.signOut(sync.fb.auth); sync.user = null;
+    sync.st = {}; sync.saveSt(); sync.lastJson = '';
+    if (c === 'wipe') { applyState(null); refresh(); }
+    toast('Déconnecté.');
+  };
+}
+
+/* =====================================================================
    16. Démarrage
    ===================================================================== */
 (async () => {
@@ -4485,6 +4707,7 @@ if ((location.protocol === 'https:' || location.hostname === 'localhost') && 'se
   await loadPanier();
   refresh();
   checkBackup();
+  syncStart();
 })();
 // La liste des noms Pokémon n'est chargée qu'au premier scan / recherche (ensureSpecies dans le scanner et la photo)
 // L'outil de lecture (plusieurs Mo) n'est préparé que si l'on s'apprête à scanner
