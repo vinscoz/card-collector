@@ -261,6 +261,12 @@
   .iart { aspect-ratio:63/88; border-radius:10px; overflow:hidden; background:var(--surface-2); display:grid; place-items:center; }
   .iart img { width:100%; height:100%; object-fit:cover; }
   .iart .ph { font:800 44px var(--head); color:var(--accent); opacity:.55; }
+  img.fit { object-fit:contain !important; background:#fff; }
+  .imgpick { grid-column:1 / -1; display:flex; gap:12px; align-items:center; }
+  .imgpick .iprev { width:64px; aspect-ratio:1; border-radius:8px; overflow:hidden; background:var(--surface-2); display:grid; place-items:center; flex:none; color:var(--muted); font-size:22px; }
+  .imgpick .iprev img { width:100%; height:100%; object-fit:contain; background:#fff; }
+  .imgpick .ibtns { display:flex; flex-wrap:wrap; gap:6px; }
+  .imgpick .ibtns button { padding:6px 10px; font-size:14px; }
   .ihead h2 { margin:0 0 2px; font:800 22px/1.15 var(--head); }
   .ibig { font:800 30px var(--head); margin-top:8px; }
   .ibig small { display:block; font:600 13px var(--body); color:var(--muted); }
@@ -705,6 +711,15 @@
     <label id="lblEtat">État <select name="etat"></select></label>
     <label id="lblSous" hidden>Sous-type <select name="sousType"></select></label>
     <label>Statut <select name="statut"></select></label>
+    <div class="imgpick" id="imgPick">
+      <span class="iprev" id="imgPrev"></span>
+      <div class="ibtns">
+        <button type="button" id="imgPhoto">📷 Photo</button>
+        <button type="button" id="imgUrl">🔗 Lien d'image</button>
+        <button type="button" id="imgDel" hidden>Retirer</button>
+        <input type="file" id="imgFile" accept="image/*" hidden>
+      </div>
+    </div>
     <div class="pair" id="pairRar">
       <label>Rareté <select name="rarete"></select></label>
       <label>Finition <select name="finition"></select></label>
@@ -1342,7 +1357,7 @@ function visibleItems() {
   return list.sort(cmp);
 }
 const initial = s => (String(s || '?').trim().match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase();
-const artHtml = (it, cls = 'ph') => { const img = safeImg(it.img); return img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="${cls}">${esc(initial(it.nom))}</span>`; };
+const artHtml = (it, cls = 'ph') => { const img = safeImg(it.img); return img ? `<img src="${esc(img)}" alt="" loading="lazy"${it.cat && !isCards(it.cat) ? ' class="fit"' : ''}>` : `<span class="${cls}">${esc(initial(it.nom))}</span>`; };
 const subOf = it => [it.ext || it.sousType || it.cat, it.lang, it.etat].filter(Boolean).join(' · ');
 // Tuile d'un article (grille ou ligne) : toucher ouvre la fiche, ou coche en mode sélection
 function itemHtml(it) {
@@ -1617,6 +1632,38 @@ function syncCatFields(cur) {
   fillSelect(f.elements.sousType, cards ? [] : sousList(cat), cur);
 }
 $('form').elements.cat.addEventListener('change', () => syncCatFields(''));
+// Image de l'article (utile surtout pour le scellé, sans image dans les bases de cartes) :
+// photo prise / choisie (réduite à 480 px, JPEG, stockée dans l'article) ou lien d'image.
+function imgPrev() {
+  const v = safeImg($('form').elements.img.value);
+  $('imgPrev').innerHTML = v ? `<img src="${esc(v)}" alt="">` : '🖼️';
+  $('imgDel').hidden = !v;
+}
+$('imgPhoto').onclick = () => $('imgFile').click();
+$('imgFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const k = Math.min(1, 480 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close?.();
+    $('form').elements.img.value = c.toDataURL('image/jpeg', 0.72);
+    imgPrev();
+  } catch (err) { toast('Image illisible.'); }
+};
+$('imgUrl').onclick = async () => {
+  const f = $('form'), cur = f.elements.img.value.startsWith('data:') ? '' : f.elements.img.value;
+  const v = await ask({ title: "Lien d'image", msg: "Colle l'adresse d'une image (clic droit / appui long sur une photo du produit > Copier l'adresse de l'image).", input: cur,
+    buttons: [{ label: 'Annuler', value: null }, { label: 'OK', value: true, primary: true }] });
+  if (v == null) return;
+  const u = safeImg(v);
+  if (!u && v.trim()) return toast('Adresse non valide (https://… attendu).');
+  f.elements.img.value = u; imgPrev();
+};
+$('imgDel').onclick = () => { $('form').elements.img.value = ''; imgPrev(); };
 function openForm(it = null, preset = null) {
   editId = it ? it.id : null;
   $('dlgTitle').textContent = it ? 'Modifier la carte' : 'Ajouter une carte';
@@ -1641,6 +1688,7 @@ function openForm(it = null, preset = null) {
     : '';
   for (const k of ['nom', 'achat', 'espere', 'date', 'vendu', 'dateVente', 'fraisVente', 'ext', 'urlCm', 'urlEb', 'mots', 'img', 'cardId', 'total', 'numero']) f.elements[k].value = src[k] ?? '';
   if (!f.elements.numero.value) f.elements.numero.value = numOf(src);
+  imgPrev();
   if (!f.elements.total.value && f.elements.ext.value) syncTotal(false);
   f.elements.qte.value = qty(src);
   if (!it && !src.date) f.elements.date.value = today();
@@ -4183,7 +4231,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v61';
+const APP_VERSION = 'v62';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
