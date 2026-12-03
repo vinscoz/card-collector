@@ -1,0 +1,30 @@
+# Test à la main : PokéWallet a-t-il le scellé avec images ? Résultat dans vendor/sealed-probe.json.
+name: Test scellé PokéWallet
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/sealed_probe.py', '.github/workflows/sealed-probe.yml']
+permissions:
+  contents: write
+concurrency:
+  group: vendor-data-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install requests
+      - env:
+          POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
+        run: python tools/sealed_probe.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add vendor/sealed-probe.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Test scellé PokéWallet"
+          git pull --rebase -q && git push
