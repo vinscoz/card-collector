@@ -4478,7 +4478,14 @@ if ((location.protocol === 'https:' || location.hostname === 'localhost') && 'se
    ===================================================================== */
 // Configuration du projet Firebase (pas secrète : la sécurité vient des règles Firestore).
 // null = sauvegarde en ligne pas encore activée.
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyDG4ojlH5eFkqDHUN2u_1gHzX2OYxYSROk',
+  authDomain: 'card-collector-8bcb0.firebaseapp.com',
+  projectId: 'card-collector-8bcb0',
+  storageBucket: 'card-collector-8bcb0.firebasestorage.app',
+  messagingSenderId: '982552852263',
+  appId: '1:982552852263:web:c94fc5b841206dd4e71b02',
+};
 const FB_VER = '11.10.0';
 const SYNC_KEY = 'cc_sync';                 // { uid, email, rev, dirty } : état de la synchro sur cet appareil
 const PART = 400000;                        // découpage en morceaux (1 Mo max par document Firestore)
