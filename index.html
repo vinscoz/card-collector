@@ -387,6 +387,19 @@
   #scanVideo { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; top:0; left:0; }
   .scanhud { position:absolute; top:12px; left:50%; transform:translateX(-50%); max-width:calc(100% - 24px); margin:0; padding:6px 14px; border-radius:999px; background:rgba(0,0,0,.55); color:#fff; font-size:14px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
   .scanhud:empty { display:none; }
+  .scanver { font:600 11px var(--body, inherit); color:var(--muted); margin-left:6px; }
+  .stage.prep #liveCanvas, .stage.prep .scanbg { filter:grayscale(1) brightness(.35) blur(2px); }
+  .stage.prep .scanhud, .stage.prep .camctl { display:none; }
+  .scanprep { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:24px; text-align:center; color:#fff; }
+  .scanprep[hidden] { display:none; }
+  .scanprep b { font:800 20px var(--head); }
+  .scanprep span { font-size:15px; font-weight:600; }
+  .scanprep small { font-size:12px; opacity:.75; }
+  .scanprep progress { width:min(280px, 80%); height:8px; accent-color:var(--accent); }
+  .prepacts { display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+  .prepacts button { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.3); color:#fff; font-size:14px; }
+  .prepspin { width:34px; height:34px; border-radius:50%; border:3px solid rgba(255,255,255,.25); border-top-color:#fff; }
+  @media (prefers-reduced-motion: no-preference) { .prepspin { animation:prepspin .9s linear infinite; } @keyframes prepspin { to { transform:rotate(360deg); } } }
   .scanhud.ok { color:#4ade80; }
   .camctl { position:absolute; left:0; right:0; bottom:14px; display:flex; justify-content:center; align-items:center; gap:22px; pointer-events:none; }
   .camctl > * { pointer-events:auto; }
@@ -757,7 +770,7 @@
 <!-- Scanner en direct -->
 <dialog id="dlgScan" aria-label="Scanner une carte">
   <div class="scanhead">
-    <h2>Scanner</h2>
+    <h2>Scanner <small id="scanVer" class="scanver"></small></h2>
     <details class="scanmore">
       <summary aria-label="Plus d'options" title="Plus d'options">•••</summary>
       <div class="scanmenu">
@@ -775,6 +788,17 @@
     <canvas id="liveCanvas"></canvas>
     <video id="scanVideo" autoplay playsinline muted></video>
     <p id="scanHud" class="scanhud" aria-hidden="true"></p>
+    <div id="scanPrep" class="scanprep" hidden aria-live="polite">
+      <div class="prepspin" aria-hidden="true"></div>
+      <b>Préparation du scanner</b>
+      <span id="scanPrepTxt">Téléchargement de la détection…</span>
+      <progress id="scanPrepBar" max="100"></progress>
+      <small>Une seule fois : ensuite c'est gardé sur le téléphone.</small>
+      <div class="prepacts">
+        <button id="btnPrepRetry" type="button" hidden>Réessayer</button>
+        <button id="btnPrepSkip" type="button">Scanner sans détection automatique</button>
+      </div>
+    </div>
     <div class="camctl">
       <button id="btnTorch" class="camround" type="button" aria-label="Lampe" aria-pressed="false" title="Lampe" hidden>🔦</button>
       <button id="btnResume" class="primary camnext" type="button" hidden>Carte suivante</button>
@@ -2859,10 +2883,36 @@ const detC = document.createElement('canvas');       // image réduite pour la d
 const warpSrcC = document.createElement('canvas');   // zone de la carte avant redressement
 let cvLoading = null;
 // Charge OpenCV puis attend la fin de l'initialisation WASM (selon le build : promesse ou onRuntimeInitialized)
-let cvEtat = 'pas chargée';
+let cvEtat = 'pas chargée', cvProg = 0;
+const CV_TAILLE = 10872779;   // octets de vendor/opencv.js (la réponse peut être compressée : sa longueur ne sert pas)
+// Télécharge OpenCV en suivant la progression, puis l'exécute ; repli sur le chargement classique
+async function scriptCv() {
+  if (window.cv) return;
+  try {
+    const r = await fetchT(LIBS.cv, {}, 180000);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    let blob;
+    if (r.body && r.body.getReader) {
+      const rd = r.body.getReader(), parts = [];
+      let n = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; cvProg = Math.min(99, Math.round(n * 100 / CV_TAILLE)); }
+      blob = new Blob(parts, { type: 'text/javascript' });
+    } else blob = await r.blob();
+    cvProg = 100; cvEtat = 'initialisation…';
+    await new Promise((res, rej) => {
+      const sc = document.createElement('script'), u = URL.createObjectURL(blob);
+      sc.src = u; sc.onload = () => { URL.revokeObjectURL(u); res(); };
+      sc.onerror = () => { URL.revokeObjectURL(u); sc.remove(); rej(new Error('script illisible')); };
+      document.head.appendChild(sc);
+    });
+  } catch (e) {
+    if (window.cv) return;
+    await loadLib('cv');
+  }
+}
 function loadCv() {
-  if (!cvLoading) cvEtat = 'chargement…';
-  return cvLoading ||= loadLib('cv').then(async () => {
+  if (!cvLoading) { cvEtat = 'téléchargement…'; cvProg = 0; }
+  return cvLoading ||= scriptCv().then(async () => {
     let m = window.cv;
     if (m instanceof Promise) m = await m;
     else if (!m.Mat) await new Promise((res, rej) => {
@@ -3902,6 +3952,19 @@ function resumeScan() {
 }
 function feedback() { try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} }
 
+// Voile « Préparation du scanner » : image grisée tant que la détection n'est pas prête (txt null : retiré)
+let sansAuto = false;
+function majPrep(txt, erreur = false) {
+  const on = txt != null;
+  $('camBox').classList.toggle('prep', on); $('scanPrep').hidden = !on;
+  if (!on) return;
+  if ($('scanPrepTxt').textContent !== txt) $('scanPrepTxt').textContent = txt;
+  const bar = $('scanPrepBar');
+  if (!erreur && cvProg > 0 && cvProg < 100) bar.value = cvProg; else bar.removeAttribute('value');
+  bar.hidden = erreur; $('btnPrepRetry').hidden = !erreur;
+}
+$('btnPrepRetry').onclick = () => { loadCv().catch(() => {}); };
+$('btnPrepSkip').onclick = () => { sansAuto = true; majPrep(null); };
 async function startLive() {
   if (liveRunning) return;
   liveRunning = true;
@@ -3915,12 +3978,26 @@ async function startLive() {
   setHud('Préparation de la lecture…', '');
   // OpenCV se charge en parallèle : en attendant (ou s'il est bloqué), on reste sur l'ancien mode avec cadre fixe
   loadCv().catch(() => cvIndispo('Détection automatique indisponible : place la carte dans le cadre.'));
+  // Lecture (Tesseract) et détection (OpenCV) se téléchargent ensemble : progression affichée pendant l'attente
+  const tic = setInterval(() => { if (!cvPret() && !sansAuto) majPrep(`Téléchargement du scanner… ${cvProg} %`); }, 250);
   try { await loadWorkers(); }
-  catch (err) { setHud('Lecture indisponible'); setStatus('Erreur : ' + err.message); setStep('stepRead', 'bad', 'Lecture : indisponible'); liveRunning = false; return; }
+  catch (err) { clearInterval(tic); majPrep(null); setHud('Lecture indisponible'); setStatus('Erreur : ' + err.message); setStep('stepRead', 'bad', 'Lecture : indisponible'); liveRunning = false; return; }
+  clearInterval(tic);
   ensureSpecies(); loadArtDb();
   const v = $('scanVideo');
   while (vivant()) {
     if (!v.videoWidth || document.hidden) { await sleep(150); continue; }
+    // Détection pas encore prête : scanner grisé avec la progression du téléchargement (ou l'erreur et « Réessayer »)
+    if (!cvPret() && !sansAuto) {
+      if (cvLoading) majPrep(cvProg < 100 ? `Téléchargement de la détection… ${cvProg} %` : 'Initialisation de la détection…');
+      else {
+        majPrep('Détection impossible à charger (' + cvEtat.replace(/^erreur : /, '') + '). Nouvel essai automatique…', true);
+        if (performance.now() - cvEssai > 10000) { cvEssai = performance.now(); loadCv().catch(() => {}); }
+      }
+      setDebug(`Détection : ${cvEtat} (${cvProg} %) | Caméra : ${camNom()} | ${APP_VERSION}`);
+      await sleep(200); continue;
+    }
+    majPrep(null);
     const t0 = performance.now();
     const pause = () => sleep(Math.max(20, 110 - (performance.now() - t0)));   // environ 9 détections par seconde au plus
     const f = drawFrame(v, frameC);
@@ -4312,8 +4389,9 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v53';
+const APP_VERSION = 'v54';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
+$('scanVer').textContent = APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
 $('btnColsOpen').onclick = () => { renderColsDlg(); $('dlgCols').showModal(); };
