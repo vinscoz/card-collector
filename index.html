@@ -3056,7 +3056,8 @@ function loadArtDb() {
   if (artDbP) return artDbP;
   artDbP = fetch('vendor/hashes.json').then(r => r.ok ? r.json() : null).then(j => {
     if (!j || !j.langs) return null;
-    artDb = Object.entries(j.langs).map(([lang, v]) => ({ lang, ids: v.ids, h: Uint8Array.from(atob(v.h), ch => ch.charCodeAt(0)) }));
+    artDb = Object.entries(j.langs).map(([lang, v]) => ({ lang, ids: v.ids, n: v.n || [], img: v.img || [], sets: v.sets || {},
+      h: Uint8Array.from(atob(v.h), ch => ch.charCodeAt(0)) }));
     artDiag = 'base chargée (' + artDb.reduce((t, g) => t + g.ids.length, 0) + ' cartes)';
     return artDb;
   }).catch(e => { artDbP = null; artDiag = 'base illisible : ' + (e && e.message || e); return null; });
@@ -3070,7 +3071,7 @@ function artProches(hash, max = ART_MAX, lim = 12) {
     for (let i = 0, o = 0; i < g.ids.length; i++, o += 16) {
       let d = 0;
       for (let k = 0; k < 16 && d <= max; k++) d += POP8[h[o + k] ^ hash[k]];
-      if (d <= max) res.push({ lang: g.lang, id: g.ids[i], d });
+      if (d <= max) res.push({ lang: g.lang, id: g.ids[i], d, g, i });
     }
   }
   return res.sort((a, b) => a.d - b.d).slice(0, lim);
@@ -3086,10 +3087,22 @@ function reconnaitreIllustration(carte) {
     if (m.length) plusProche = Math.min(plusProche, m[0].d);
     if (m.length && m[0].d <= ART_MAX && (!best || m[0].d < best.m[0].d)) best = { c, m: artProches(artHash(c)) };
   }
-  artDiag = `aucune assez proche (meilleure à ${plusProche} bits, seuil ${ART_MAX})`;
+  artDiag = best ? `reconnue à ${best.m[0].d} bits` : `aucune assez proche (meilleure à ${plusProche} bits, seuil ${ART_MAX})`;
   if (!best) return null;
   const d = best.m[0].d, cands = best.m.filter(x => x.d <= d + ART_ECART);
   return { carte: best.c, cands, d, sur: d <= ART_SUR, cle: cands.map(x => x.lang + ':' + x.id).sort().join('|') };
+}
+// Carte construite depuis vendor/hashes.json seul (nom, extension, numéro, image), sans prix
+function carteEmbarquee(x, enName = '') {
+  const g = x.g, i = x.i, nm = g.n[i] || '', img = g.img[i] || '', ja = x.lang === 'ja';
+  const k = x.id.lastIndexOf('-'), setId = x.id.slice(0, k), local = x.id.slice(k + 1);
+  const st = g.sets[setId] || ['', ''], num = /^\d+$/.test(local) ? String(Number(local)) : local;
+  if (!nm && !img) return null;
+  const c = { id: (ja ? 'tcgdex:ja:' : 'tcgdex:') + x.id, name: ja ? (enName || nm) : nm, number: num,
+    set: { id: setId, name: ja ? `${st[0] || setId} (${setId})` : st[0], printedTotal: st[1] ?? '' },
+    images: { small: img ? 'https://assets.tcgdex.net/' + img + '/low.webp' : '' }, cardmarket: null, rarity: '', variants: null };
+  if (ja) { c.nameJp = nm; c.set.code = setId; }
+  return c;
 }
 // Fiches des cartes reconnues. nomLu en alphabet latin : versions FR/EN ; sinon versions japonaises d'abord.
 async function cartesIllustration(ill, nomLu) {
@@ -3101,8 +3114,10 @@ async function cartesIllustration(ill, nomLu) {
     if (!latin) note = ' (absente de la base japonaise : version anglaise du même dessin)';
   }
   if (cands.some(x => x.lang === 'ja')) await Promise.race([ensureSpecies().catch(() => {}), sleep(4000)]);
+  // Fiche complète par l'API ; si elle ne répond pas (certificat expiré, hors ligne…) : fiche embarquée
+  const intl = ill.cands.find(x => x.lang !== 'ja' && x.g.n[x.i]), enName = intl ? intl.g.n[intl.i] : '';
   const cards = (await Promise.all(cands.slice(0, 8).map(x => tcgdexJson('/cards/' + encodeURIComponent(x.id), x.lang)
-    .then(c => x.lang === 'ja' ? fromTcgdexJa(c) : fromTcgdex(c)).catch(() => null)))).filter(Boolean);
+    .then(c => x.lang === 'ja' ? fromTcgdexJa(c) : fromTcgdex(c)).catch(() => carteEmbarquee(x, enName))))).filter(Boolean);
   langLue = latin ? langFromText(nomLu) : 'JP';
   return { cards, titre: 'Illustration reconnue' + (cards[0] ? ' : ' + cards[0].name : '') + note };
 }
@@ -3814,7 +3829,7 @@ async function startLive() {
       if (!ok) { setHud('Illustration reconnue, vérification…'); setStep('stepRead', 'wait', 'Illustration : vérification'); continue; }
       try { resIll = await cartesIllustration(ill, nomLu); } catch (e) { resIll = null; }
       if (!liveRunning) return;
-      if (!resIll || !resIll.cards.length) { artBloque = ill.cle; resIll = null; ill = null; }
+      if (!resIll || !resIll.cards.length) { artBloque = ill.cle; artDiag += ', mais fiche introuvable'; resIll = null; ill = null; }
       else info = resIll.cards[0].name;
     }
     if (!ill) {
@@ -4091,7 +4106,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v46';
+const APP_VERSION = 'v48';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');

@@ -68,11 +68,19 @@ def load():
         return {}
 
 
+# Fiches minimales embarquées (nom, chemin de l'image, extensions) : l'appli trouve la carte même sans l'API
+META, SETS = {}, {}
+ASSETS = 'https://assets.tcgdex.net/'
+
+
 def save(db):
     langs = {}
     for l, d in db.items():
         ids = sorted(d)
-        langs[l] = {'ids': ids, 'h': base64.b64encode(b''.join(d[i] for i in ids)).decode()}
+        m = META.get(l, {})
+        langs[l] = {'ids': ids, 'h': base64.b64encode(b''.join(d[i] for i in ids)).decode(),
+                    'n': [m.get(i, ('', ''))[0] for i in ids], 'img': [m.get(i, ('', ''))[1] for i in ids],
+                    'sets': SETS.get(l, {})}
     with open(OUT, 'w') as f:
         json.dump({'v': 1, 'date': time.strftime('%Y-%m-%d'), 'langs': langs}, f, separators=(',', ':'))
 
@@ -81,6 +89,9 @@ def build():
     db = load()
     for lang in ('en', 'fr', 'ja'):
         cards = json.loads(get(API + lang + '/cards'))
+        META[lang] = {c['id']: (c.get('name') or '', (c.get('image') or '').replace(ASSETS, '')) for c in cards}
+        SETS[lang] = {x['id']: [x.get('name') or '', (x.get('cardCount') or {}).get('official') or '']
+                      for x in json.loads(get(API + lang + '/sets'))}
         d = db.setdefault(lang, {})
         skip = set(db.get('en', {})) if lang == 'fr' else set()   # même id = même carte, illustration identique
         todo = [c for c in cards if c.get('image') and c['id'] not in d and c['id'] not in skip]
