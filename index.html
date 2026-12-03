@@ -771,7 +771,7 @@
     <button id="btnScanClose" class="btnclose" type="button">✕ Fermer</button>
   </div>
   <div class="stage" id="camBox" hidden>
-    <video id="scanBg" class="scanbg" autoplay playsinline muted aria-hidden="true"></video>
+    <canvas id="scanBg" class="scanbg" width="48" height="64" aria-hidden="true"></canvas>
     <canvas id="liveCanvas"></canvas>
     <video id="scanVideo" autoplay playsinline muted></video>
     <p id="scanHud" class="scanhud" aria-hidden="true"></p>
@@ -3622,8 +3622,8 @@ $('photoResults').addEventListener('click', onPickCard);
    12. Scanner en direct
    ===================================================================== */
 const CARD_THRESHOLD = 18;   // sensibilité de la détection de carte (plus bas = plus sensible)
-let camStream = null, liveRunning = false, forceRead = false, cardOK = false, keepCamOnClose = false;
-let drawToken = 0, rotDir = 'cw', torchOn = false;
+let camStream = null, liveRunning = false, liveId = 0, forceRead = false, cardOK = false, keepCamOnClose = false;
+let drawToken = 0, bgTick = 0, rotDir = 'cw', torchOn = false;
 const hud = { text: '', sub: '' };
 const setHud = (text, sub) => {
   hud.text = text; if (sub !== undefined) hud.sub = sub;
@@ -3782,7 +3782,12 @@ function startDraw() {
   const cv = $('liveCanvas'), v = $('scanVideo');
   const loop = () => {
     if (token !== drawToken) return;
-    if (v.videoWidth && !document.hidden && $('dlgScan').open) { drawFrame(v, cv); drawHud(cv.getContext('2d'), cv.width, cv.height); }
+    if (v.videoWidth && !document.hidden && $('dlgScan').open) {
+      drawFrame(v, cv);
+      // Fond flou des côtés : copie minuscule de l'image (pas de second lecteur vidéo, qui fige le flux sur iPhone)
+      if (!(++bgTick % 6)) { const bg = $('scanBg'); bg.getContext('2d').drawImage(cv, 0, 0, bg.width, bg.height); }
+      drawHud(cv.getContext('2d'), cv.width, cv.height);
+    }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
@@ -3809,12 +3814,12 @@ const camVivante = () => !!camStream && camStream.getVideoTracks().some(t => t.r
 function assurerCam(reprendre) {
   if (camStream && !camVivante()) stopCam();
   if (!camStream) return startCam();
-  for (const id of ['scanVideo', 'scanBg']) { const v = $(id); if (v.srcObject !== camStream) v.srcObject = camStream; v.play().catch(() => {}); }
+  const v = $('scanVideo'); if (v.srcObject !== camStream) v.srcObject = camStream; v.play().catch(() => {});
   setStep('stepCam', 'ok', 'Caméra : active');
   startDraw();
-  if (reprendre || !scanCands.length) resumeScan(); else setCamButtons('paused');
+  if (reprendre || !scanCands.length) { liveRunning = false; resumeScan(); } else setCamButtons('paused');
 }
-let camStarting = false;
+let camStarting = false, camTimer = 0;
 async function startCam() {
   if (camStarting) return;   // demande d'autorisation déjà en cours : pas de seconde demande (elle resterait figée)
   resetScanUI(false);
@@ -3835,7 +3840,8 @@ async function startCam() {
     try {
       // Pas de réponse en 12 s (autorisation jamais affichée, caméra prise ailleurs) : on rend la main
       stream = await Promise.race([navigator.mediaDevices.getUserMedia(constraints),
-        sleep(12000).then(() => { const e = new Error("la caméra ne répond pas"); e.name = 'TimeoutError'; throw e; })]);
+        new Promise((_, ko) => { const t = setTimeout(() => { const e = new Error('la caméra ne répond pas'); e.name = 'TimeoutError'; ko(e); }, 12000); camTimer = t; })]);
+      clearTimeout(camTimer);
       break;
     }
     catch (err) { lastErr = err; if (['NotAllowedError', 'SecurityError', 'NotFoundError', 'NotReadableError', 'TimeoutError'].includes(err.name)) break; }
@@ -3851,7 +3857,6 @@ async function startCam() {
   try { const t = camTrack(), caps = t.getCapabilities ? t.getCapabilities() : {}; if (caps.focusMode && caps.focusMode.includes('continuous')) await t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
   const v = $('scanVideo');
   v.srcObject = stream;
-  $('scanBg').srcObject = stream; $('scanBg').play().catch(() => {});
   try { await v.play(); } catch (e) { setDebug('Lecture vidéo : ' + e.message); }
   setCamButtons('live');
   setStep('stepCam', 'ok', 'Caméra : active');
@@ -3864,7 +3869,7 @@ async function startCam() {
 function stopCam() {
   liveRunning = false; drawToken++; attente = dernier = null;
   if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
-  $('scanVideo').srcObject = null; $('scanBg').srcObject = null;
+  $('scanVideo').srcObject = null;
   setCamButtons('off');
 }
 function pauseLive() { liveRunning = false; scan.quad = null; scan.stable = false; scan.cadre = false; setCamButtons('paused'); }
@@ -3879,6 +3884,8 @@ function feedback() { try { navigator.vibrate && navigator.vibrate(60); } catch 
 async function startLive() {
   if (liveRunning) return;
   liveRunning = true;
+  // Une seule boucle à la fois : une ancienne boucle (recherche encore en cours) s'arrête d'elle-même
+  const id = ++liveId, vivant = () => liveRunning && id === liveId;
   const history = [];
   let lastSig = null, still = 0;
   // Mode automatique : dernier contour vu, nombre d'images stables d'affilée, dernier échec de lecture { quad, t },
@@ -3891,7 +3898,7 @@ async function startLive() {
   catch (err) { setHud('Lecture indisponible'); setStatus('Erreur : ' + err.message); setStep('stepRead', 'bad', 'Lecture : indisponible'); liveRunning = false; return; }
   ensureSpecies(); loadArtDb();
   const v = $('scanVideo');
-  while (liveRunning) {
+  while (vivant()) {
     if (!v.videoWidth || document.hidden) { await sleep(150); continue; }
     const t0 = performance.now();
     const pause = () => sleep(Math.max(20, 110 - (performance.now() - t0)));   // environ 9 détections par seconde au plus
@@ -3985,7 +3992,7 @@ async function startLive() {
         n = rn.n; raw = rn.raw; nomLu = rm;
       }
     } catch (err) { setStatus('Erreur de lecture : ' + err.message); await sleep(300); continue; }
-    if (!liveRunning) return;
+    if (!vivant()) return;
     // La carte a pu bouger pendant la lecture : on redemande 3 images stables avant la suivante
     prevQuad = null; stables = 0;
     echec = null;
@@ -3998,7 +4005,7 @@ async function startLive() {
       setDebug(`Illustration : ${ill.cands.map(x => x.lang + ':' + x.id + ' (' + x.d + ')').join(', ')} | Zone nom : « ${nomLu || 'rien'} »`);
       if (!ok) { setHud('Illustration reconnue, vérification…'); setStep('stepRead', 'wait', 'Illustration : vérification'); continue; }
       try { resIll = await cartesIllustration(ill, nomLu); } catch (e) { resIll = null; }
-      if (!liveRunning) return;
+      if (!vivant()) return;
       if (!resIll || !resIll.cards.length) { artBloque = ill.cle; artDiag += ', mais fiche introuvable'; resIll = null; ill = null; }
       else info = resIll.cards[0].name;
     }
@@ -4030,7 +4037,7 @@ async function startLive() {
       let res = resIll, erreur = '';
       if (!res) try { res = await trouverCartes(n ? n.num : '', n ? n.total : '', nameEn, $('scanExt').value.trim()); }
       catch (err) { erreur = err.message; }
-      if (!liveRunning) return;
+      if (!vivant()) return;
       history.length = 0;
       if (res && res.cards.length === 1) {
         const c = res.cards[0];
@@ -4280,7 +4287,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v51';
+const APP_VERSION = 'v52';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
