@@ -743,7 +743,7 @@
       <div class="item-form-sub">
         <label>Prix de vente (€ / u) <input name="vendu" type="number" inputmode="decimal" step="0.01" min="0"></label>
         <label>Date de vente <input name="dateVente" type="date"></label>
-        <label class="full">Lien Cardmarket <input name="urlCm" type="url" inputmode="url" placeholder="https://www.cardmarket.com/fr/Pokemon/Products/Singles/..."></label>
+        <label class="full">Lien Cardmarket <input name="urlCm" type="url" inputmode="url" placeholder="https://www.cardmarket.com/fr/Pokemon/Products/..."></label>
         <p class="full cmstat" id="cmStat" hidden></p>
         <label class="full">Lien eBay <input name="urlEb" type="url" placeholder="https://www.ebay.fr/..."></label>
         <label class="full">Mots-clés de recherche <input name="mots" placeholder="ex. Dracaufeu 76" autocomplete="off"></label>
@@ -4306,7 +4306,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v67';
+const APP_VERSION = 'v68';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -4366,6 +4366,10 @@ function parseCmUrl(raw) {
   let u; try { u = new URL(m0 ? m0[0] : String(raw || '').trim()); } catch { return null; }
   if (!/(^|\.)cardmarket\.com$/i.test(u.hostname)) return null;
   const seg = u.pathname.split('/').filter(Boolean), i = seg.findIndex(x => /^singles$/i.test(x));
+  // Produit scellé : /Products/Booster-Boxes/<nom>, /Products/Box-Sets/<nom>…
+  const j = seg.findIndex(x => /^products$/i.test(x));
+  if (i < 0 && j >= 0 && seg[j + 2] && !/^search$/i.test(seg[j + 1]))
+    return { sealed: true, catSlug: seg[j + 1], name: decodeURIComponent(seg[j + 2]).replace(/-V\d+$/, '').replace(/-/g, ' ') };
   if (i < 0 || !seg[i + 2]) return { bad: true };
   const slug = decodeURIComponent(seg[i + 2]);
   const m = slug.match(/^(.*?)(?:-V\d+)?-([A-Za-z][A-Za-z0-9]{0,5}?)(\d{1,3}[a-z]?)$/);
@@ -4416,7 +4420,7 @@ function cmFields(p, c, put) {
 // Cartes déjà enregistrées avec un lien Cardmarket : complète leurs champs vides, une carte à la fois.
 // Passage auto au démarrage (une seule tentative par carte, mémorisée hors des données) + bouton dans Plus.
 const CM_DONE_KEY = 'cc_cm_done';
-const cmNeeds = it => { const p = parseCmUrl(it.urlCm || ''); return !!p && !p.bad && ['ext', 'numero', 'total', 'img', 'rarete'].some(k => !String(it[k] ?? '').trim()); };
+const cmNeeds = it => { const p = parseCmUrl(it.urlCm || ''); return !!p && !p.bad && !p.sealed && ['ext', 'numero', 'total', 'img', 'rarete'].some(k => !String(it[k] ?? '').trim()); };
 let cmBatchRun = false;
 async function cmBatch(manual) {
   if (cmBatchRun) return manual && toast('Mise à jour déjà en cours…');
@@ -4463,6 +4467,7 @@ async function autoFillCm(force) {
   if (!force && url === cmLast) return;
   cmLast = url;
   if (p.bad) return cmStat('Ce lien ne contient pas le nom de la carte : ouvre la fiche de la carte sur Cardmarket et copie son adresse.', 'err');
+  if (p.sealed) return sealedFromCm(p);
   const id = editId;
   cmStat(`Lien détecté : ${p.name} · ${p.setName}${p.num ? ' n°' + p.num : ''}. Recherche…`, 'wait');
   let c = null;
@@ -4491,6 +4496,28 @@ async function autoFillCm(force) {
   if (it && done.length) { save(); refresh(); }
   if (!c) { if (!$('cmStat').classList.contains('err')) cmStat(`Carte absente de la base${done.length ? ` : ${done.join(', ')} repris du lien` : ''}. Complète le reste à la main.`, 'err'); return; }
   cmStat(done.length ? `✓ Complété : ${done.join(', ')}.` : '✓ Carte trouvée. Les champs étaient déjà remplis.', 'ok');
+}
+// Lien Cardmarket d'un produit scellé : catégorie Scellé, sous-type, nom, extension et image (base vendor/sealed) remplis
+const CM_SOUS = { 'booster-boxes': 'display', 'elite-trainer-boxes': 'ETB', 'box-sets': 'coffret', tins: 'tin', boosters: 'booster', blisters: 'booster',
+  'booster-bundles': 'bundle', 'theme-decks': 'coffret', 'trainer-kits': 'coffret' };
+async function sealedFromCm(p) {
+  const f = $('form'), done = [];
+  if (isCards(f.elements.cat.value)) { const sc = lists.cats.find(c => norm(c) === 'scelle'); if (sc) { f.elements.cat.value = sc; syncCatFields(''); done.push('catégorie'); } }
+  const sous = CM_SOUS[String(p.catSlug).toLowerCase()];
+  if (sous && !isCards(f.elements.cat.value) && !f.elements.sousType.value && sousList(f.elements.cat.value).includes(sous)) { f.elements.sousType.value = sous; done.push('sous-type'); }
+  if (!f.elements.nom.value.trim()) { f.elements.nom.value = p.name; done.push('nom'); }
+  try {
+    if (!sealedDb) sealedDb = (await (await fetch('vendor/sealed.json', { cache: 'no-cache' })).json()).filter(x => !x.no);
+    const want = sealedNorm(p.name), ws = want.trim().split(' ');
+    const hit = sealedDb.filter(x => sealedNorm(x.n) === want)[0]
+      || sealedDb.filter(x => { const h = sealedNorm(x.n); return ws.every(w => h.includes(' ' + w + ' ')); }).sort((a, b) => a.n.length - b.n.length)[0];
+    if (hit) {
+      if (!safeImg(f.elements.img.value)) { f.elements.img.value = new URL(`vendor/sealed/${hit.i}.webp`, location.href).href; imgPrev(); done.push('image'); }
+      const ext = setFr.get(norm(hit.s.replace(/^[A-Za-z&]+:\s*/, '')));
+      if (ext && !f.elements.ext.value.trim()) { f.elements.ext.value = ext; done.push('extension'); }
+    }
+  } catch {}
+  cmStat(done.length ? `✓ Produit scellé : ${done.join(', ')} rempli${done.length > 1 ? 's' : ''}.` : '✓ Produit scellé reconnu. Les champs étaient déjà remplis.', 'ok');
 }
 // Dès que le lien est collé (sans attendre de quitter le champ)
 ['input', 'paste', 'change'].forEach(ev => $('form').elements.urlCm.addEventListener(ev, () => setTimeout(() => autoFillCm(), ev === 'input' ? 400 : 0)));
