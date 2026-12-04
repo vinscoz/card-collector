@@ -99,6 +99,8 @@ def main():
             st['fini'], st['done'] = int(time.time()), []
         json.dump(st, open(STATE, 'w'), ensure_ascii=False, indent=0)
         print(f'reste {len(st["todo"])} recherches')
+        if st['todo']:
+            open('.more', 'w').write('1')   # le workflow se relance lui-même plus tard
         print(f'{used} requêtes PokéWallet, {len(db)} produits')
     os.makedirs(DIR, exist_ok=True)
     s = requests.Session(); s.headers['User-Agent'] = 'Mozilla/5.0'

@@ -4,17 +4,19 @@ name: Images des cartes JP
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 */2 * * *'
+    - cron: '23 4 * * *'
   push:
     paths: ['tools/jp_images.py', '.github/workflows/jp-images.yml']
 permissions:
   contents: write
-concurrency:
-  group: vendor-data-${{ github.ref }}
-  cancel-in-progress: false
 jobs:
   images:
     runs-on: ubuntu-latest
+    concurrency:
+      group: vendor-data-${{ github.ref }}
+      cancel-in-progress: false
+    outputs:
+      more: ${{ steps.more.outputs.more }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -33,3 +35,22 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Images des cartes JP ajoutées"
           git pull --rebase -q && git push
+      - id: more
+        run: echo "more=$(cat .more 2>/dev/null || echo 0)" >> "$GITHUB_OUTPUT"
+
+  # Les tâches planifiées de GitHub partent très irrégulièrement : tant qu'il reste du travail, le workflow se relance
+  # lui-même 2 h plus tard (sauf si un autre passage est déjà en cours ou en attente).
+  relance:
+    needs: images
+    if: needs.images.outputs.more == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      actions: write
+    steps:
+      - run: |
+          sleep 7000
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/jp-images.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.id != ${{ github.run_id }} and (.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending"))] | length')
+          [ "$n" = "0" ] && gh workflow run jp-images.yml --repo "$GITHUB_REPOSITORY" --ref main || echo "déjà un passage en cours : pas de relance"
+        env:
+          GH_TOKEN: ${{ github.token }}

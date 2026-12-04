@@ -184,6 +184,7 @@ def main():
             print(f'{tid} : {len(done)} images')
     except Budget:
         print(f'budget atteint ({used} requêtes) : la suite au prochain passage')
+        open('.more', 'w').write('1')   # le workflow se relance lui-même plus tard
     finally:
         ja['h'] = base64.b64encode(bytes(ja_h)).decode()
         db['date'] = time.strftime('%Y-%m-%d')
