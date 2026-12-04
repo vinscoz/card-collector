@@ -17,7 +17,7 @@ SKIP = re.compile(r'\b(case|code card|digital)\b', re.I)
 used = 0
 
 
-def pw(path, params):
+def pw(path, params=None):
     global used
     if used >= BUDGET:
         return None
