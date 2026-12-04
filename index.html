@@ -269,6 +269,11 @@
   .imgpick .iprev img { width:100%; height:100%; object-fit:contain; background:#fff; }
   .imgpick .ibtns { display:flex; flex-wrap:wrap; gap:6px; }
   .imgpick .ibtns button { padding:6px 10px; font-size:14px; }
+  #dlgSealed { width:min(560px, 95vw); }
+  .sgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:10px; margin-top:12px; }
+  .sgrid button { display:flex; flex-direction:column; gap:4px; padding:6px; border-radius:10px; text-align:left; font-size:12px; line-height:1.2; }
+  .sgrid img { width:100%; aspect-ratio:1; object-fit:contain; background:#fff; border-radius:6px; }
+  .sgrid small { color:var(--muted); }
   .ihead h2 { margin:0 0 2px; font:800 22px/1.15 var(--head); }
   .ibig { font:800 30px var(--head); margin-top:8px; }
   .ibig small { display:block; font:600 13px var(--body); color:var(--muted); }
@@ -718,6 +723,7 @@
       <span class="iprev" id="imgPrev"></span>
       <div class="ibtns">
         <button type="button" id="imgPhoto">📷 Photo</button>
+        <button type="button" id="imgFind" hidden>🔎 Image du produit</button>
         <button type="button" id="imgUrl">🔗 Lien d'image</button>
         <button type="button" id="imgDel" hidden>Retirer</button>
         <input type="file" id="imgFile" accept="image/*" hidden>
@@ -901,6 +907,12 @@
   <div class="actions" style="margin-top:12px"><button id="btnAddChoiceClose">Annuler</button></div>
 </dialog>
 
+<dialog id="dlgSealed">
+  <div class="dhead"><h2>Image du produit</h2><button type="button" id="sealedClose">Fermer</button></div>
+  <input id="sealedQ" type="search" placeholder="ex. Évolutions Prismatiques ETB" autocomplete="off" style="width:100%">
+  <p class="hint" id="sealedHint"></p>
+  <div class="sgrid" id="sealedGrid"></div>
+</dialog>
 <dialog id="dlgAsk">
   <form id="askForm">
     <div class="dhead"><h2 id="askTitle"></h2></div>
@@ -1633,6 +1645,7 @@ $('form').elements.finition.addEventListener('change', e => {
 function syncCatFields(cur) {
   const f = $('form'), cat = f.elements.cat.value, cards = !cat || isCards(cat);
   $('lblEtat').hidden = $('pairRar').hidden = $('pairNum').hidden = !cards; $('lblSous').hidden = cards;
+  $('imgFind').hidden = cards;
   fillSelect(f.elements.sousType, cards ? [] : sousList(cat), cur);
 }
 $('form').elements.cat.addEventListener('change', () => syncCatFields(''));
@@ -1666,6 +1679,49 @@ $('imgUrl').onclick = async () => {
   const u = safeImg(v);
   if (!u && v.trim()) return toast('Adresse non valide (https://… attendu).');
   f.elements.img.value = u; imgPrev();
+};
+// Base d'images du scellé (vendor/sealed.json, construite chaque semaine par GitHub Actions ; noms anglais TCGplayer).
+// Recherche à partir du nom, de l'extension (FR convertie en EN) et du sous-type de l'article.
+let sealedDb = null;
+const SEALED_TYPES = { display: 'booster box display', etb: 'elite trainer box', bundle: 'booster bundle', booster: 'booster pack sleeved blister',
+  tin: 'tin', coffret: 'collection box premium' };
+const sealedFrEn = () => { const m = new Map(); for (const x of setsCache) if (x.fr && x.en) m.set(norm(x.fr), x.en); return m; };
+function sealedQuery() {
+  const f = $('form'), ext = f.elements.ext.value.trim(), en = sealedFrEn().get(norm(ext));
+  return [en || ext, f.elements.sousType.value].filter(Boolean).join(' ');
+}
+function sealedSearch(q) {
+  const ws = q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 1);
+  const syn = ws.flatMap(w => (SEALED_TYPES[w] || '').split(' ').filter(Boolean));
+  const out = [];
+  for (const x of sealedDb) {
+    const h = (x.n + ' ' + x.s).toLowerCase();
+    let sc = 0;
+    for (const w of ws) if (h.includes(w)) sc += 2;
+    for (const w of syn) if (h.includes(w)) sc += 1;
+    if (sc) out.push([sc, x]);
+  }
+  return out.sort((a, b) => b[0] - a[0]).slice(0, 40).map(a => a[1]);
+}
+function sealedRender() {
+  const q = $('sealedQ').value.trim(), res = q ? sealedSearch(q) : [];
+  $('sealedHint').textContent = !q ? 'Tape le nom de l\'extension (en français ou en anglais) et le type de produit.'
+    : res.length ? 'Touche l\'image qui correspond à ton produit (noms en anglais, visuels FR souvent identiques).' : 'Aucun produit trouvé.';
+  $('sealedGrid').innerHTML = res.map(x => `<button type="button" data-i="${x.i}"><img src="vendor/sealed/${x.i}.webp" alt="" loading="lazy"><span>${esc(x.n)}</span><small>${esc(x.s)}</small></button>`).join('');
+}
+$('imgFind').onclick = async () => {
+  if (!sealedDb) {
+    try { sealedDb = (await (await fetch('vendor/sealed.json', { cache: 'no-cache' })).json()).filter(x => !x.no); }
+    catch { return toast('Base d\'images du scellé indisponible (connexion ?).'); }
+  }
+  $('sealedQ').value = sealedQuery(); sealedRender(); $('dlgSealed').showModal();
+};
+$('sealedQ').oninput = sealedRender;
+$('sealedClose').onclick = () => $('dlgSealed').close();
+$('sealedGrid').onclick = e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  $('form').elements.img.value = new URL(`vendor/sealed/${b.dataset.i}.webp`, location.href).href;
+  imgPrev(); $('dlgSealed').close();
 };
 $('imgDel').onclick = () => { $('form').elements.img.value = ''; imgPrev(); };
 function openForm(it = null, preset = null) {
@@ -4235,7 +4291,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v65';
+const APP_VERSION = 'v66';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
