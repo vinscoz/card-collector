@@ -1,31 +1,17 @@
-"""Test : PokéWallet fournit-il le scellé (displays, ETB…) avec des images ?
-Lancé à la main (workflow « Test scellé PokéWallet »). Écrit vendor/sealed-probe.json, n'utilise que ~12 requêtes."""
+"""Test : images du scellé. PokéWallet (/images, variantes) et CDN TCGplayer (sans quota).
+Lancé à la main (workflow « Test scellé PokéWallet »). Écrit vendor/sealed-probe.json (~5 requêtes PokéWallet)."""
 import json, os, requests
 
 KEY = os.environ.get('POKEWALLET_KEY', '').strip()
 PW = 'https://api.pokewallet.io'
+ID = 'pk_a60bbb484abc909686463e4f18ae62ddcc9c6109eeb9b7a95b04288d1210cc715a34d0594e422b7e'  # Rising Rivals Booster Box
 out = {}
-
-
-def get(path, params=None, raw=False):
-    r = requests.get(PW + path, params=params, headers={'X-API-Key': KEY}, timeout=60)
-    return r.status_code, (r.content if raw else (r.json() if 'json' in r.headers.get('content-type', '') else r.text[:500]))
-
-
-for q in ['Elite Trainer Box', 'Booster Box', 'Booster Bundle', 'Prismatic Evolutions', 'Display']:
-    code, j = get('/search', {'q': q, 'limit': 10})
-    out['search:' + q] = {'status': code, 'sample': j if not isinstance(j, dict) else {k: (v[:10] if isinstance(v, list) else v) for k, v in j.items()}}
-
-# 1er résultat « Elite Trainer Box » : l'image existe-t-elle ?
-try:
-    res = out['search:Elite Trainer Box']['sample']
-    items = res.get('results') or res.get('data') or res.get('cards') or []
-    for it in items[:3]:
-        code, b = get('/images/' + str(it.get('id')), {'size': 'low'}, raw=True)
-        out.setdefault('images', []).append({'id': it.get('id'), 'status': code, 'bytes': len(b)})
-except Exception as e:
-    out['images_err'] = repr(e)
-
-os.makedirs('vendor', exist_ok=True)
+for p in [{'size': 'low'}, {}, {'size': 'high'}, {'size': 'low', 'language': 'en'}, {'language': 'en'}]:
+    r = requests.get(PW + '/images/' + ID, params=p, headers={'X-API-Key': KEY}, timeout=60)
+    out['pw ' + json.dumps(p)] = [r.status_code, r.headers.get('content-type'), len(r.content), r.text[:200] if r.status_code != 200 else '']
+for u in ['https://tcgplayer-cdn.tcgplayer.com/product/98543_in_400x400.jpg', 'https://tcgplayer-cdn.tcgplayer.com/product/98543_200w.jpg',
+          'https://product-images.tcgplayer.com/fit-in/437x437/98543.jpg']:
+    r = requests.get(u, timeout=60, headers={'User-Agent': 'Mozilla/5.0'})
+    out[u] = [r.status_code, r.headers.get('content-type'), len(r.content)]
 json.dump(out, open('vendor/sealed-probe.json', 'w'), ensure_ascii=False, indent=1)
-print(json.dumps(out, ensure_ascii=False)[:4000])
+print(json.dumps(out, ensure_ascii=False))
