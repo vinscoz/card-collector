@@ -1,6 +1,6 @@
 /* Service worker : appli utilisable hors ligne.
    Changer VERSION à chaque mise à jour des fichiers pour renouveler le cache. */
-const VERSION = 'v69';
+const VERSION = 'v70';
 const CACHE = 'collection-pokemon-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'vendor/fonts/barlow-latin-500-normal.woff2', 'vendor/fonts/barlow-latin-600-normal.woff2',

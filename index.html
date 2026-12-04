@@ -1803,15 +1803,19 @@ $('sealedQ').oninput = sealedRender;
 $('sealedClose').onclick = () => $('dlgSealed').close();
 $('sealedGrid').onclick = e => {
   const b = e.target.closest('button[data-i]'); if (!b) return;
-  if (sealedScanHist) {   // scanner : nouvelle fiche pré-remplie
-    const x = sealedDb.find(y => String(y.i) === b.dataset.i); $('dlgSealed').close(); if (!x) return;
-    const cat = lists.cats.find(c => norm(c) === 'scelle') || 'Scellé', sous = sealedSous(x.n);
-    openForm(null, { cat, sousType: sousList(cat).includes(sous) ? sous : '', nom: x.n, ext: setFr.get(norm(x.s.replace(/^[A-Za-z&]+:\s*/, ''))) || '',
-      img: new URL(`vendor/sealed/${x.i}.webp`, location.href).href });
-    return;
-  }
-  $('form').elements.img.value = new URL(`vendor/sealed/${b.dataset.i}.webp`, location.href).href;
-  imgPrev(); $('dlgSealed').close();
+  const x = sealedDb.find(y => String(y.i) === b.dataset.i), scan = !!sealedScanHist; $('dlgSealed').close(); if (!x) return;
+  const cat = lists.cats.find(c => norm(c) === 'scelle') || 'Scellé', sous = sealedSous(x.n);
+  const v = { cat, sousType: sousList(cat).includes(sous) ? sous : '', nom: x.n, ext: setFr.get(norm(x.s.replace(/^[A-Za-z&]+:\s*/, ''))) || '',
+    img: new URL(`vendor/sealed/${x.i}.webp`, location.href).href,
+    urlCm: 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(x.n.replace(/\s*[\[(].*$/, '')) };
+  if (scan) return openForm(null, v);   // scanner : nouvelle fiche pré-remplie
+  // « Image du produit » : l'image change ; les autres champs ne sont remplis que s'ils sont vides
+  const f = $('form'), done = [];
+  if (!f.elements.sousType.value && v.sousType) { f.elements.sousType.value = v.sousType; done.push('sous-type'); }
+  for (const [k, lbl] of [['nom', 'nom'], ['ext', 'extension'], ['urlCm', 'lien Cardmarket (recherche)']])
+    if (v[k] && !f.elements[k].value.trim()) { f.elements[k].value = v[k]; done.push(lbl); }
+  f.elements.img.value = v.img; imgPrev();
+  toast(done.length ? `Image choisie. Rempli aussi : ${done.join(', ')}.` : 'Image choisie.');
 };
 $('imgDel').onclick = () => { $('form').elements.img.value = ''; imgPrev(); };
 function openForm(it = null, preset = null) {
@@ -4381,7 +4385,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v69';
+const APP_VERSION = 'v70';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -4443,7 +4447,8 @@ function parseCmUrl(raw) {
   const seg = u.pathname.split('/').filter(Boolean), i = seg.findIndex(x => /^singles$/i.test(x));
   // Produit scellé : /Products/Booster-Boxes/<nom>, /Products/Box-Sets/<nom>…
   const j = seg.findIndex(x => /^products$/i.test(x));
-  if (i < 0 && j >= 0 && seg[j + 2] && !/^search$/i.test(seg[j + 1]))
+  if (i < 0 && j >= 0 && /^search$/i.test(seg[j + 1] || '')) return { search: true };
+  if (i < 0 && j >= 0 && seg[j + 2])
     return { sealed: true, catSlug: seg[j + 1], name: decodeURIComponent(seg[j + 2]).replace(/-V\d+$/, '').replace(/-/g, ' ') };
   if (i < 0 || !seg[i + 2]) return { bad: true };
   const slug = decodeURIComponent(seg[i + 2]);
@@ -4495,7 +4500,7 @@ function cmFields(p, c, put) {
 // Cartes déjà enregistrées avec un lien Cardmarket : complète leurs champs vides, une carte à la fois.
 // Passage auto au démarrage (une seule tentative par carte, mémorisée hors des données) + bouton dans Plus.
 const CM_DONE_KEY = 'cc_cm_done';
-const cmNeeds = it => { const p = parseCmUrl(it.urlCm || ''); return !!p && !p.bad && !p.sealed && ['ext', 'numero', 'total', 'img', 'rarete'].some(k => !String(it[k] ?? '').trim()); };
+const cmNeeds = it => { const p = parseCmUrl(it.urlCm || ''); return !!p && !p.bad && !p.sealed && !p.search && ['ext', 'numero', 'total', 'img', 'rarete'].some(k => !String(it[k] ?? '').trim()); };
 let cmBatchRun = false;
 async function cmBatch(manual) {
   if (cmBatchRun) return manual && toast('Mise à jour déjà en cours…');
@@ -4543,6 +4548,7 @@ async function autoFillCm(force) {
   cmLast = url;
   if (p.bad) return cmStat('Ce lien ne contient pas le nom de la carte : ouvre la fiche de la carte sur Cardmarket et copie son adresse.', 'err');
   if (p.sealed) return sealedFromCm(p);
+  if (p.search) return cmStat('Lien de recherche Cardmarket : ouvre-le, choisis le produit et colle son adresse pour un lien exact.', 'ok');
   const id = editId;
   cmStat(`Lien détecté : ${p.name} · ${p.setName}${p.num ? ' n°' + p.num : ''}. Recherche…`, 'wait');
   let c = null;
