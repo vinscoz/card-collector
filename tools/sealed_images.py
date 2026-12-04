@@ -1,5 +1,6 @@
 """Base d'images des produits scellés (displays, ETB, bundles, tins, coffrets…).
-Liste : recherche PokéWallet (product_type « sealed », secret POKEWALLET_KEY, ~40 requêtes).
+Liste : recherche PokéWallet (product_type « sealed », secret POKEWALLET_KEY), mots-clés puis extension par extension,
+reprise d'un passage à l'autre (vendor/sealed-state.json) ; liste refaite quand tout est passé.
 Images : CDN public TCGplayer (sans quota), réduites en WebP 300 px dans vendor/sealed/<id>.webp.
 Index : vendor/sealed.json = [{i: id TCGplayer, n: nom, s: extension}], lu par l'appli (fiche article > 🔎 Image du produit)."""
 import io, json, os, re, sys, time
@@ -8,9 +9,9 @@ from PIL import Image
 
 PW = 'https://api.pokewallet.io'
 KEY = os.environ.get('POKEWALLET_KEY', '').strip()
-OUT, DIR = 'vendor/sealed.json', 'vendor/sealed'
+OUT, DIR, STATE = 'vendor/sealed.json', 'vendor/sealed', 'vendor/sealed-state.json'
 BUDGET = int(sys.argv[sys.argv.index('--budget') + 1]) if '--budget' in sys.argv else 80
-QUERIES = ['Booster Box', 'Display', 'Elite Trainer Box', 'Booster Bundle', 'Booster Pack', 'Sleeved Booster', 'Blister',
+QUERIES = ['Hidden Fates', 'Premium Powers', 'Booster Box', 'Display', 'Elite Trainer Box', 'Booster Bundle', 'Booster Pack', 'Sleeved Booster', 'Blister',
            'Tin', 'Collection', 'Premium', 'Build & Battle', 'Theme Deck', 'Box']
 SKIP = re.compile(r'\b(case|code card|digital)\b', re.I)
 used = 0
@@ -36,13 +37,24 @@ def main():
         db = {str(x['i']): x for x in json.load(open(OUT))}
     except FileNotFoundError:
         db = {}
+    try:
+        st = json.load(open(STATE))
+    except FileNotFoundError:
+        st = {'todo': None, 'done': []}
     if KEY:
-        for q in QUERIES:
-            page = 1
+        # Recherche extension par extension (toutes les langues sauf JP) : reprise là où le passage précédent s'est arrêté
+        if not st['todo'] and time.time() - st.get('fini', 0) < 7 * 86400:
+            print('liste à jour (refaite chaque semaine)'); st['todo'] = []
+        elif not st['todo']:
+            sets = (pw('/sets') or {}).get('data') or []
+            st['todo'] = QUERIES + sorted({x.get('name') for x in sets if x.get('language') != 'jap' and x.get('name')})
+            st['done'] = []
+        while st['todo'] and used < BUDGET:
+            q, page, ok = st['todo'][0], 1, True
             while True:
                 j = pw('/search', {'q': q, 'limit': 100, 'page': page})
                 if not j:
-                    break
+                    ok = False; break
                 for c in j.get('results') or []:
                     info = c.get('card_info') or {}
                     m = re.search(r'/product/(\d+)', str((c.get('tcgplayer') or {}).get('url') or ''))
@@ -53,6 +65,13 @@ def main():
                 if page >= int(pg.get('total_pages') or 1):
                     break
                 page += 1
+            if not ok:
+                break
+            st['done'].append(st['todo'].pop(0))
+        if not st['todo'] and st['done']:
+            st['fini'], st['done'] = int(time.time()), []
+        json.dump(st, open(STATE, 'w'), ensure_ascii=False, indent=0)
+        print(f'reste {len(st["todo"])} recherches')
         print(f'{used} requêtes PokéWallet, {len(db)} produits')
     os.makedirs(DIR, exist_ok=True)
     s = requests.Session(); s.headers['User-Agent'] = 'Mozilla/5.0'

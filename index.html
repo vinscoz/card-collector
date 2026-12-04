@@ -909,7 +909,7 @@
 
 <dialog id="dlgSealed">
   <div class="dhead"><h2>Image du produit</h2><button type="button" id="sealedClose">Fermer</button></div>
-  <input id="sealedQ" type="search" placeholder="ex. Évolutions Prismatiques ETB" autocomplete="off" style="width:100%">
+  <input id="sealedQ" type="search" placeholder="ex. coffret Rayquaza Destinées Occultes" autocomplete="off" style="width:100%">
   <p class="hint" id="sealedHint"></p>
   <div class="sgrid" id="sealedGrid"></div>
 </dialog>
@@ -1683,29 +1683,44 @@ $('imgUrl').onclick = async () => {
 // Base d'images du scellé (vendor/sealed.json, construite chaque semaine par GitHub Actions ; noms anglais TCGplayer).
 // Recherche à partir du nom, de l'extension (FR convertie en EN) et du sous-type de l'article.
 let sealedDb = null;
-const SEALED_TYPES = { display: 'booster box display', etb: 'elite trainer box', bundle: 'booster bundle', booster: 'booster pack sleeved blister',
-  tin: 'tin', coffret: 'collection box premium' };
-const sealedFrEn = () => { const m = new Map(); for (const x of setsCache) if (x.fr && x.en) m.set(norm(x.fr), x.en); return m; };
+// Mots FR (ou sous-types) -> mots des noms anglais TCGplayer
+const SEALED_TYPES = { display: 'booster box display', etb: 'elite trainer box', 'coffret dresseur d elite': 'elite trainer box', bundle: 'booster bundle',
+  booster: 'booster pack sleeved', boosters: 'booster pack', tripack: '3 pack blister', 'tri pack': '3 pack blister', duopack: '2 pack blister', blister: 'blister',
+  tin: 'tin', pokebox: 'tin', 'mini tin': 'mini tin', coffret: 'collection box premium', collection: 'collection', premium: 'premium',
+  'coffret premium': 'premium collection', 'pouvoirs premium': 'premium powers', 'deck de combat': 'battle deck', 'deck a theme': 'theme deck', classeur: 'binder', portfolio: 'binder' };
+const sealedNorm = t => ' ' + String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+const sealedFrEn = () => { const m = []; for (const x of setsCache) if (x.fr && x.en && !x.jp && norm(x.fr) !== norm(x.en)) m.push([sealedNorm(x.fr), x.en]); return m.sort((a, b) => b[0].length - a[0].length); };
 function sealedQuery() {
-  const f = $('form'), ext = f.elements.ext.value.trim(), en = sealedFrEn().get(norm(ext));
-  return [en || ext, f.elements.sousType.value].filter(Boolean).join(' ');
+  const f = $('form');
+  return [f.elements.ext.value.trim(), f.elements.sousType.value].filter(Boolean).join(' ');
+}
+// Requête FR ou EN -> { set: mots de l'extension (EN), ws: autres mots }. Extensions et types FR traduits en anglais.
+function sealedParse(q) {
+  let t = sealedNorm(q), set = '';
+  for (const [fr, en] of sealedFrEn()) if (t.includes(fr)) { set = en; t = t.replace(fr, ' '); break; }
+  const extra = [];
+  for (const [fr, en] of Object.entries(SEALED_TYPES).sort((a, b) => b[0].length - a[0].length)) {
+    const k = ' ' + fr + ' ';
+    if (t.includes(k)) { extra.push(en); t = t.replace(k, ' '); }
+  }
+  const stop = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'the', 'of', 'gx', 'ex', 'v', 'vmax', 'vstar']);
+  return { set: sealedNorm(set).trim(), ws: t.split(' ').filter(w => w.length > 1 && !stop.has(w)), ty: extra.join(' ').split(' ').filter(Boolean) };
 }
 function sealedSearch(q) {
-  const ws = q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 1);
-  const syn = ws.flatMap(w => (SEALED_TYPES[w] || '').split(' ').filter(Boolean));
-  const out = [];
+  const { set, ws, ty } = sealedParse(q), out = [];
   for (const x of sealedDb) {
-    const h = (x.n + ' ' + x.s).toLowerCase();
+    const h = sealedNorm(x.n + ' ' + x.s);
     let sc = 0;
-    for (const w of ws) if (h.includes(w)) sc += 2;
-    for (const w of syn) if (h.includes(w)) sc += 1;
+    if (set) { if (!h.includes(' ' + set + ' ')) continue; sc += 3; }
+    for (const w of ws) if (h.includes(' ' + w + ' ')) sc += 2; else if (h.includes(w)) sc += 1;
+    for (const w of ty) if (h.includes(' ' + w + ' ')) sc += 1;
     if (sc) out.push([sc, x]);
   }
   return out.sort((a, b) => b[0] - a[0]).slice(0, 40).map(a => a[1]);
 }
 function sealedRender() {
   const q = $('sealedQ').value.trim(), res = q ? sealedSearch(q) : [];
-  $('sealedHint').textContent = !q ? 'Tape le nom de l\'extension (en français ou en anglais) et le type de produit.'
+  $('sealedHint').textContent = !q ? 'Tape le produit en français ou en anglais : extension, type (coffret, ETB, display, tin…), Pokémon.'
     : res.length ? 'Touche l\'image qui correspond à ton produit (noms en anglais, visuels FR souvent identiques).' : 'Aucun produit trouvé.';
   $('sealedGrid').innerHTML = res.map(x => `<button type="button" data-i="${x.i}"><img src="vendor/sealed/${x.i}.webp" alt="" loading="lazy"><span>${esc(x.n)}</span><small>${esc(x.s)}</small></button>`).join('');
 }
@@ -4291,7 +4306,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v66';
+const APP_VERSION = 'v67';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');

@@ -1,10 +1,10 @@
 # Base d'images du scellé : liste via PokéWallet (secret POKEWALLET_KEY), images via le CDN TCGplayer.
-# Lundi à 1 h 41 UTC (heure impaire : les cartes JP tournent aux heures paires), ou à la main.
+# Heures impaires (les cartes JP tournent aux heures paires), 40 requêtes par passage : la liste avance un peu à chaque fois.
 name: Images du scellé
 on:
   workflow_dispatch:
   schedule:
-    - cron: '41 1 * * 1'
+    - cron: '41 1-23/2 * * *'
   push:
     paths: ['tools/sealed_images.py', '.github/workflows/sealed-images.yml']
 permissions:
@@ -23,11 +23,11 @@ jobs:
       - run: pip install pillow requests
       - env:
           POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
-        run: python tools/sealed_images.py --budget 80
+        run: python tools/sealed_images.py --budget 40
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add vendor/sealed.json vendor/sealed
+          git add vendor/sealed.json vendor/sealed-state.json vendor/sealed
           git diff --cached --quiet && exit 0
           git commit -m "Images du scellé ajoutées"
           git pull --rebase -q && git push
