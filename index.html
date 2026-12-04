@@ -903,6 +903,8 @@
     <button id="btnAddScan"><svg class="i"><use href="#i-scan"/></svg>Scanner avec la caméra<span class="go">›</span></button>
     <button id="btnPhoto"><svg class="i"><use href="#i-photo"/></svg>Analyser une photo ou une image<span class="go">›</span></button>
     <button id="btnAddManual"><svg class="i"><use href="#i-plus"/></svg>Saisir à la main<span class="go">›</span></button>
+    <button id="btnSealedScan"><svg class="i"><use href="#i-photo"/></svg>Produit scellé (photo de la boîte)<span class="go">›</span></button>
+    <input type="file" id="sealedFile" accept="image/*" hidden>
   </div>
   <div class="actions" style="margin-top:12px"><button id="btnAddChoiceClose">Annuler</button></div>
 </dialog>
@@ -1687,7 +1689,7 @@ let sealedDb = null;
 const SEALED_TYPES = { display: 'booster box display', etb: 'elite trainer box', 'coffret dresseur d elite': 'elite trainer box', bundle: 'booster bundle',
   booster: 'booster pack sleeved', boosters: 'booster pack', tripack: '3 pack blister', 'tri pack': '3 pack blister', duopack: '2 pack blister', blister: 'blister',
   tin: 'tin', pokebox: 'tin', 'mini tin': 'mini tin', coffret: 'collection box premium', collection: 'collection', premium: 'premium',
-  'coffret premium': 'premium collection', 'pouvoirs premium': 'premium powers', 'deck de combat': 'battle deck', 'deck a theme': 'theme deck', classeur: 'binder', portfolio: 'binder' };
+  'coffret premium': 'premium collection', 'pouvoirs premium': 'premium powers', pouvoirs: 'powers', 'deck de combat': 'battle deck', 'deck a theme': 'theme deck', classeur: 'binder', portfolio: 'binder' };
 const sealedNorm = t => ' ' + String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
 const sealedFrEn = () => { const m = []; for (const x of setsCache) if (x.fr && x.en && !x.jp && norm(x.fr) !== norm(x.en)) m.push([sealedNorm(x.fr), x.en]); return m.sort((a, b) => b[0].length - a[0].length); };
 function sealedQuery() {
@@ -1706,35 +1708,108 @@ function sealedParse(q) {
   const stop = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'the', 'of', 'gx', 'ex', 'v', 'vmax', 'vstar']);
   return { set: sealedNorm(set).trim(), ws: t.split(' ').filter(w => w.length > 1 && !stop.has(w)), ty: extra.join(' ').split(' ').filter(Boolean) };
 }
-function sealedSearch(q) {
+// Histogramme couleur 52 cases, identique à hist() dans tools/sealed_images.py (fond blanc ignoré, racine carrée sur 0-255)
+function sealedHist(src, sx = 0, sy = 0, sw = src.width, sh = src.height) {
+  const c = document.createElement('canvas'); c.width = c.height = 48;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, sx, sy, sw, sh, 0, 0, 48, 48);
+  const px = g.getImageData(0, 0, 48, 48).data, cnt = new Float64Array(52);
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i] / 255, gg = px[i + 1] / 255, b = px[i + 2] / 255, mx = Math.max(r, gg, b), d = mx - Math.min(r, gg, b), v = mx, sat = mx > 0 ? d / mx : 0;
+    if (v > 0.92 && sat < 0.08) continue;
+    let k;
+    if (sat < 0.2 || v < 0.15) k = 48 + Math.min(3, Math.floor(v * 4));
+    else {
+      let h = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4;
+      if (h < 0) h += 6;
+      k = Math.min(11, Math.floor(h * 60 / 30)) * 4 + (sat >= 0.55 ? 2 : 0) + (v >= 0.55 ? 1 : 0);
+    }
+    cnt[k]++;
+  }
+  const tot = cnt.reduce((a, b) => a + b, 0) || 1;
+  return Uint8Array.from(cnt, x => Math.round(Math.sqrt(x / tot) * 255));
+}
+const sealedHb = x => x._hb || (x._hb = x.h ? Uint8Array.from(atob(x.h), ch => ch.charCodeAt(0)) : null);
+const histSim = (a, b) => { let s = 0; for (let i = 0; i < 52; i++) s += a[i] * b[i]; return s / 65025; };
+// hv : empreinte de la photo (scanner) ; la ressemblance des couleurs s'ajoute au score du texte
+function sealedSearch(q, hv = null) {
   const { set, ws, ty } = sealedParse(q), out = [];
   for (const x of sealedDb) {
     const h = sealedNorm(x.n + ' ' + x.s);
     let sc = 0;
-    if (set) { if (!h.includes(' ' + set + ' ')) continue; sc += 3; }
-    for (const w of ws) if (h.includes(' ' + w + ' ')) sc += 2; else if (h.includes(w)) sc += 1;
+    if (set) { if (h.includes(' ' + set + ' ')) sc += 3; else if (!hv) continue; }
+    for (const w of ws) if (h.includes(' ' + w + ' ')) sc += 2; else if (w.length > 3 && h.includes(w)) sc += 1;
     for (const w of ty) if (h.includes(' ' + w + ' ')) sc += 1;
-    if (sc) out.push([sc, x]);
+    const hb = hv && sealedHb(x);
+    if (hb) sc += Math.max(0, histSim(hv, hb) - 0.5) * 30;
+    if (sc > 0) out.push([sc, x]);
   }
   return out.sort((a, b) => b[0] - a[0]).slice(0, 40).map(a => a[1]);
 }
 function sealedRender() {
-  const q = $('sealedQ').value.trim(), res = q ? sealedSearch(q) : [];
+  const q = $('sealedQ').value.trim(), res = q || sealedScanHist ? sealedSearch(q, sealedScanHist) : [];
   $('sealedHint').textContent = !q ? 'Tape le produit en français ou en anglais : extension, type (coffret, ETB, display, tin…), Pokémon.'
     : res.length ? 'Touche l\'image qui correspond à ton produit (noms en anglais, visuels FR souvent identiques).' : 'Aucun produit trouvé.';
   $('sealedGrid').innerHTML = res.map(x => `<button type="button" data-i="${x.i}"><img src="vendor/sealed/${x.i}.webp" alt="" loading="lazy"><span>${esc(x.n)}</span><small>${esc(x.s)}</small></button>`).join('');
 }
-$('imgFind').onclick = async () => {
+let sealedScanHist = null;   // scanner de scellé : empreinte couleur de la photo (null = simple recherche d'image)
+async function loadSealedDb() {
   if (!sealedDb) {
     try { sealedDb = (await (await fetch('vendor/sealed.json', { cache: 'no-cache' })).json()).filter(x => !x.no); }
-    catch { return toast('Base d\'images du scellé indisponible (connexion ?).'); }
+    catch { toast('Base d\'images du scellé indisponible (connexion ?).'); return false; }
   }
-  $('sealedQ').value = sealedQuery(); sealedRender(); $('dlgSealed').showModal();
+  return true;
+}
+$('imgFind').onclick = async () => {
+  if (!await loadSealedDb()) return;
+  sealedScanHist = null; $('sealedQ').value = sealedQuery(); sealedRender(); $('dlgSealed').showModal();
 };
+// Scanner de scellé : photo de la boîte -> couleurs (comparées aux 1 500+ images de la base) + texte lu (OCR),
+// puis liste de propositions ; le produit choisi ouvre une fiche pré-remplie.
+let sealedWorker = null;
+$('btnSealedScan').onclick = () => $('sealedFile').click();
+$('sealedFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  $('dlgAddChoice').close();
+  if (!await loadSealedDb()) return;
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { return toast('Image illisible.'); }
+  // Couleurs : centre de la photo (le fond autour de la boîte compte moins)
+  const W = bmp.width, H = bmp.height;
+  sealedScanHist = sealedHist(bmp, W * 0.1, H * 0.1, W * 0.8, H * 0.8);
+  $('sealedQ').value = ''; $('sealedHint').textContent = 'Lecture du texte de la boîte…'; $('sealedGrid').innerHTML = '';
+  $('dlgSealed').showModal();
+  sealedRender(); $('sealedHint').textContent = 'Lecture du texte de la boîte… (propositions d\'après les couleurs en attendant)';
+  try {
+    const k = Math.min(1, 1400 / Math.max(W, H)), c = document.createElement('canvas');
+    c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    await loadLib('Tesseract');
+    if (!sealedWorker) { sealedWorker = await Tesseract.createWorker('eng', 1, tessOpts()); await sealedWorker.setParameters({ tessedit_pageseg_mode: '11' }); }
+    const txt = (await sealedWorker.recognize(c)).data.text || '';
+    // On ne garde que les mots connus (noms de produits, extensions FR/EN, types) : l'OCR d'une boîte lit beaucoup de bruit
+    const voc = new Set();
+    for (const x of sealedDb) for (const w of sealedNorm(x.n + ' ' + x.s).trim().split(' ')) if (w.length > 2) voc.add(w);
+    for (const [fr] of sealedFrEn()) for (const w of fr.trim().split(' ')) if (w.length > 2) voc.add(w);
+    for (const k2 of Object.keys(SEALED_TYPES)) for (const w of k2.split(' ')) if (w.length > 2) voc.add(w);
+    const ws = [...new Set(sealedNorm(txt).trim().split(' ').filter(w => w.length > 2 && voc.has(w)))].slice(0, 14);
+    if ($('dlgSealed').open && !$('sealedQ').value) { $('sealedQ').value = ws.join(' '); sealedRender(); }
+  } catch (err) { console.warn(err); }
+  if ($('dlgSealed').open) $('sealedHint').textContent = 'Touche ton produit. Pas dans la liste ? Corrige ou tape le nom (extension, type, Pokémon) ci-dessus.';
+};
+$('dlgSealed').addEventListener('close', () => { setTimeout(() => { sealedScanHist = null; }, 0); });
+const sealedSous = n => /elite trainer box/i.test(n) ? 'ETB' : /booster box|display/i.test(n) ? 'display' : /bundle/i.test(n) ? 'bundle'
+  : /\btin\b/i.test(n) ? 'tin' : /booster pack|blister|sleeved/i.test(n) ? 'booster' : 'coffret';
 $('sealedQ').oninput = sealedRender;
 $('sealedClose').onclick = () => $('dlgSealed').close();
 $('sealedGrid').onclick = e => {
   const b = e.target.closest('button[data-i]'); if (!b) return;
+  if (sealedScanHist) {   // scanner : nouvelle fiche pré-remplie
+    const x = sealedDb.find(y => String(y.i) === b.dataset.i); $('dlgSealed').close(); if (!x) return;
+    const cat = lists.cats.find(c => norm(c) === 'scelle') || 'Scellé', sous = sealedSous(x.n);
+    openForm(null, { cat, sousType: sousList(cat).includes(sous) ? sous : '', nom: x.n, ext: setFr.get(norm(x.s.replace(/^[A-Za-z&]+:\s*/, ''))) || '',
+      img: new URL(`vendor/sealed/${x.i}.webp`, location.href).href });
+    return;
+  }
   $('form').elements.img.value = new URL(`vendor/sealed/${b.dataset.i}.webp`, location.href).href;
   imgPrev(); $('dlgSealed').close();
 };
@@ -4306,7 +4381,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v68';
+const APP_VERSION = 'v69';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');

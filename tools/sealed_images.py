@@ -32,6 +32,33 @@ def pw(path, params=None):
         return r.json()
 
 
+def hist(im):
+    """Histogramme couleur 52 cases (12 teintes x 2 saturations x 2 luminosités + 4 gris), fond blanc ignoré,
+    racine carrée (Hellinger) sur 0-255, en base64. Doit rester identique à sealedHist (index.html)."""
+    import base64
+    import numpy as np
+    a = np.asarray(im.convert('RGB').resize((48, 48), Image.BILINEAR), dtype=np.float32) / 255
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    mx, mn = a.max(-1), a.min(-1)
+    v, d = mx, mx - mn
+    sat = np.where(mx > 0, d / np.maximum(mx, 1e-6), 0)
+    h = np.zeros_like(mx)
+    m = d > 1e-6
+    rr, gg, bb = (mx == r) & m, (mx == g) & m & (mx != r), (mx == b) & m & (mx != r) & (mx != g)
+    h[rr] = ((g - b)[rr] / d[rr]) % 6
+    h[gg] = (b - r)[gg] / d[gg] + 2
+    h[bb] = (r - g)[bb] / d[bb] + 4
+    h = h * 60
+    keep = ~((v > 0.92) & (sat < 0.08))
+    gray = (sat < 0.2) | (v < 0.15)
+    idx = np.where(gray, 48 + np.minimum(3, (v * 4).astype(int)),
+                   np.minimum(11, (h / 30).astype(int)) * 4 + (sat >= 0.55) * 2 + (v >= 0.55))
+    cnt = np.bincount(idx[keep].ravel(), minlength=52).astype(np.float64)
+    if cnt.sum():
+        cnt /= cnt.sum()
+    return base64.b64encode(np.round(np.sqrt(cnt) * 255).astype(np.uint8).tobytes()).decode()
+
+
 def main():
     try:
         db = {str(x['i']): x for x in json.load(open(OUT))}
@@ -90,6 +117,14 @@ def main():
             im.save(f, 'WEBP', quality=72, method=6); ok += 1
         except Exception as e:
             print('image', k, e)
+    # Empreinte couleur de chaque image (même calcul que sealedHist dans index.html) pour le scanner de scellé
+    for k, x in db.items():
+        f = f'{DIR}/{k}.webp'
+        if 'h' not in x and os.path.exists(f):
+            try:
+                x['h'] = hist(Image.open(f))
+            except Exception as e:
+                print('empreinte', k, e)
     out = sorted((x for x in db.values()), key=lambda x: (x['s'], x['n']))
     json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
     print(f'{ok} images ajoutées, {sum(1 for x in out if not x.get("no"))} produits avec image')

@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install pillow requests
+      - run: pip install pillow numpy requests
       - env:
           POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
         run: python tools/sealed_images.py --budget 40
