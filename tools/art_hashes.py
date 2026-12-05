@@ -96,7 +96,16 @@ def save(db):
 GALERIES = {'swsh9tg': 'swsh9tg', 'swsh10tg': 'swsh10tg', 'swsh11tg': 'swsh11tg', 'swsh12tg': 'swsh12tg',
             'swsh12.5gg': 'swsh12pt5gg',
             # Autres extensions sans images chez TCGdex : Shining Fates (coffre chromatique SV), Légendes Brillantes, Majesté des Dragons
-            'swsh4.5sv': 'swsh45sv', 'sm3.5': 'sm35', 'sm7.5': 'sm75'}
+            'swsh4.5sv': 'swsh45sv', 'sm3.5': 'sm35', 'sm7.5': 'sm75',
+            # Promos Black Star : quelques cartes sans image chez TCGdex
+            'svp': 'svp', 'swshp': 'swshp', 'smp': 'smp', 'mep': 'mep'}
+
+
+def num_norm(x):
+    """« SWSH050 » et « SWSH50 », « 085 » et « 85 » : même numéro."""
+    import re
+    m = re.match(r'^([A-Za-z]*)0*(\d+)$', str(x))
+    return (m.group(1).upper() + m.group(2)) if m else str(x)
 
 
 def galeries(d):
@@ -108,9 +117,10 @@ def galeries(d):
             print(f'  galerie {pid} : {e}', flush=True)
             continue
         n = 0
+        deja = {num_norm(i.rsplit('-', 1)[1]) for i in d if i.rsplit('-', 1)[0] == tid}
         for c in j.get('data', []):
             cid, img = f"{tid}-{c['number']}", (c.get('images') or {}).get('small')
-            if not img:
+            if not img or (cid not in d and num_norm(c['number']) in deja):   # déjà là sous l'écriture TCGdex
                 continue
             META['en'][cid] = (c.get('name') or '', img)
             if cid not in d:

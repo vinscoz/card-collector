@@ -2935,8 +2935,14 @@ function parseNumero(text) {
   const matches = [...String(text).matchAll(/(?:\b(TG|GG|SV|RC)\s*)?(\d{1,3})\s*\/\s*(?:TG|GG|SV|RC)?\s*(\d{2,3})(?!\d)/gi)];   // (?!\d) : pas une date du type 12/2023
   // Le numéro peut dépasser le total (cartes secrètes : 116/103, 245/198…)
   const ok = matches.find(m => Number(m[2]) > 0 && Number(m[2]) <= Number(m[3]) * 2.5);
-  return ok ? { num: (ok[1] ? ok[1].toUpperCase() : '') + String(Number(ok[2])), total: String(Number(ok[3])) } : null;
+  if (ok) return { num: (ok[1] ? ok[1].toUpperCase() : '') + String(Number(ok[2])), total: String(Number(ok[3])) };
+  // Promos Black Star : « SWSH050 », « SVP 085 », « SM210 », « XY150 »… (pas de total)
+  const p = String(text).match(/\b(SWSH|SVP|MEP|HGSS|SM|XY|BW|DP)\s*[- ]?\s*(\d{1,3})\b/i);
+  return p && Number(p[2]) > 0 ? { num: p[1].toUpperCase() + String(Number(p[2])), total: '' } : null;
 }
+const numTxt = n => n.total ? `${n.num}/${n.total}` : n.num;
+// Promos dont le numéro de la base n'a pas de lettres (SVP 085 = n° 85 de l'extension svp)
+const PROMO_SET = { SVP: 'svp', MEP: 'mep' };
 // Numéros de galerie : TG30 = Trainer Gallery (30 cartes), GG70 = Galarian Gallery de Zénith Suprême (70).
 // Le lecteur de chiffres ne voit pas les lettres : « 16/30 » peut être TG16.
 const GALERIE_TOTAL = { 30: 'TG', 70: 'GG' };
@@ -2949,7 +2955,10 @@ function numVariantes(n, total) {
   for (const p of pre) for (const d of p ? [m[2], m[2].padStart(2, '0'), m[2].padStart(3, '0')] : [m[2]]) out.add(p + d);
   return [...out];
 }
-const numQ = (n, total) => { const v = numVariantes(n, total); return v.length === 1 ? `number:${v[0]}` : '(' + v.map(x => 'number:' + x).join(' OR ') + ')'; };
+const numQ = (n, total) => {
+  const pr = String(n || '').toUpperCase().match(/^(SVP|MEP)0*(\d+)$/);
+  if (pr) return `set.id:${PROMO_SET[pr[1]]} (number:${pr[2]} OR number:${pr[2].padStart(3, '0')})`;
+  const v = numVariantes(n, total); return v.length === 1 ? `number:${v[0]}` : '(' + v.map(x => 'number:' + x).join(' OR ') + ')'; };
 // Même numéro de carte ? (TG016 = TG16 ; « 16 » lu sans lettres = TG16)
 const numEq = (a, n) => { const v = numVariantes(n, ''), x = String(a).toUpperCase(); return v.includes(x) || (/^\d+$/.test(String(n)) && x.replace(/^[A-Z]+0*/, '') === String(Number(n)) && /^(TG|GG)/.test(x)); };
 const dims = src => ({ w: src.naturalWidth || src.videoWidth || src.width, h: src.naturalHeight || src.videoHeight || src.height });
@@ -3413,12 +3422,12 @@ function setStep(id, state, text) { const el = $(id); el.className = 'step ' + s
 function setLecture(n, nomLu, nameEn, raw) {
   const box = $(UI().lect); if (!box) return;
   const chip = (titre, val, detail) => `<div class="chip ${val ? 'ok' : 'none'}"><b>${titre}</b><span>${val ? esc(val) : 'non lu'}</span>${detail ? `<small>vu : « ${esc(detail)} »</small>` : ''}</div>`;
-  box.innerHTML = chip('Numéro lu', n ? `${n.num}/${n.total}` : '', n ? '' : raw) + chip('Nom lu', nameEn || '', nameEn ? '' : nomLu);
+  box.innerHTML = chip('Numéro lu', n ? numTxt(n) : '', n ? '' : raw) + chip('Nom lu', nameEn || '', nameEn ? '' : nomLu);
 }
 // Recopie la lecture dans les champs de correction, sauf si l'utilisateur est en train d'y écrire
 function remplirChamps(n, nameEn) {
   const ui = UI(), a = $(ui.num), b = $(ui.name);
-  if (n && document.activeElement !== a) a.value = `${n.num}/${n.total}`;
+  if (n && document.activeElement !== a) a.value = numTxt(n);
   if (nameEn && document.activeElement !== b) b.value = nameEn;
 }
 function afficherCartes(cards, titre) {
@@ -4147,7 +4156,7 @@ async function startLive() {
       setStep('stepRead', 'wait', 'Numéro et nom : illisibles, nouvel essai…');
       continue;
     }
-    info = [n ? `n°${n.num}/${n.total}` : '', nameEn].filter(Boolean).join(', ');
+    info = [n ? `n°${numTxt(n)}` : '', nameEn].filter(Boolean).join(', ');
     const ids = [n && 'n:' + n.num + '/' + n.total, nameEn && 'm:' + nameEn].filter(Boolean);
     history.push(ids);
     const recent = history.slice(-4).flat();
@@ -4155,7 +4164,7 @@ async function startLive() {
     const confirmed = (n && nameEn) || ids.some(id => recent.filter(x => x === id).length >= 2);
     if (!confirmed) { setHud('Lu : ' + info + ', vérification…'); setStep('stepRead', 'wait', 'Lu : ' + info + ' (vérification)'); continue; }
     setStep('stepRead', 'ok', 'Lu : ' + info);
-    $('scanManual').value = n ? `${n.num}/${n.total}` : '';
+    $('scanManual').value = n ? numTxt(n) : '';
     $('scanName').value = nameEn || '';
     } else setStep('stepRead', 'ok', 'Illustration reconnue : ' + info);
     if (scanContinu()) {
@@ -4286,7 +4295,7 @@ $('btnScanRun').onclick = async () => {
     const nameEn = nameFromText(nomLu);
     langLue = langFromText(nomLu);
     setDebug(`Zone numéro : « ${raw || 'rien'} » | Zone nom : « ${nomLu || 'rien'} »${nameEn ? ' → ' + nameEn : ''}` + debugCarte(det, retournee, 'photo entière'));
-    $('photoManual').value = n ? `${n.num}/${n.total}` : '';
+    $('photoManual').value = n ? numTxt(n) : '';
     $('photoName').value = nameEn || '';
     setLecture(n, nomLu, nameEn, raw);
     if (!n && !nameEn) { setStatus('Ni numéro ni nom reconnus. Saisis-les ci-dessus, puis Chercher.'); return; }
