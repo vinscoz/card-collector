@@ -2782,11 +2782,11 @@ async function withFallback(primary, nameEn, n) {
   }
 }
 const chercherCartes = (n, total) => withFallback(async () => {
-  let res = total ? await apiQuery(`number:${n} set.printedTotal:${total}`) : [];
-  if (!res.length) res = await apiQuery(`number:${n}`);
+  let res = total ? await apiQuery(`${numQ(n, total)} set.printedTotal:${total}`) : [];
+  if (!res.length) res = await apiQuery(numQ(n, total));
   return res;
 }, '', n);
-const chercherParNom = (en, n, big) => withFallback(() => apiQuery(`name:"${en.replace(/"/g, '')}*"` + (n ? ` number:${n}` : ''), n ? 20 : (big ? 120 : 30)), en, n);
+const chercherParNom = (en, n, big, total = '') => withFallback(() => apiQuery(`name:"${en.replace(/"/g, '')}*"` + (n ? ' ' + numQ(n, total) : ''), n ? 20 : (big ? 120 : 30)), en, n);
 // Nombre de chiffres à corriger pour passer d'un numéro à l'autre (distance d'édition)
 function ecartNum(a, b) {
   a = String(a).replace(/^0+(?=.)/, ''); b = String(b).replace(/^0+(?=.)/, '');
@@ -2815,8 +2815,8 @@ async function chercherProches(en, n, total) {
 function narrowCards(list, n, total, nameEn, max = 6) {
   let r = list;
   if (n) {
-    const exact = r.filter(c => String(c.number) === n && (!total || String(c.set?.printedTotal) === total));
-    const byNum = r.filter(c => String(c.number) === n);
+    const exact = r.filter(c => numEq(c.number, n) && (!total || String(c.set?.printedTotal) === total));
+    const byNum = r.filter(c => numEq(c.number, n));
     r = exact.length ? exact : (byNum.length ? byNum : r);
   }
   if (nameEn) {
@@ -2931,11 +2931,27 @@ function parseNumeroLibre(text) {
   return seul && Number(seul[1]) > 0 ? { num: String(Number(seul[1])), total: '' } : null;
 }
 function parseNumero(text) {
-  const matches = [...String(text).matchAll(/(\d{1,3})\s*\/\s*(\d{2,3})(?!\d)/g)];   // (?!\d) : pas une date du type 12/2023
+  // Préfixe de galerie (TG16/TG30, GG38/GG70, SV107/SV122, RC12/RC32) gardé dans le numéro : « TG16 »
+  const matches = [...String(text).matchAll(/(?:\b(TG|GG|SV|RC)\s*)?(\d{1,3})\s*\/\s*(?:TG|GG|SV|RC)?\s*(\d{2,3})(?!\d)/gi)];   // (?!\d) : pas une date du type 12/2023
   // Le numéro peut dépasser le total (cartes secrètes : 116/103, 245/198…)
-  const ok = matches.find(m => Number(m[1]) > 0 && Number(m[1]) <= Number(m[2]) * 2.5);
-  return ok ? { num: String(Number(ok[1])), total: String(Number(ok[2])) } : null;
+  const ok = matches.find(m => Number(m[2]) > 0 && Number(m[2]) <= Number(m[3]) * 2.5);
+  return ok ? { num: (ok[1] ? ok[1].toUpperCase() : '') + String(Number(ok[2])), total: String(Number(ok[3])) } : null;
 }
+// Numéros de galerie : TG30 = Trainer Gallery (30 cartes), GG70 = Galarian Gallery de Zénith Suprême (70).
+// Le lecteur de chiffres ne voit pas les lettres : « 16/30 » peut être TG16.
+const GALERIE_TOTAL = { 30: 'TG', 70: 'GG' };
+// Écritures possibles d'un numéro dans la base (TG16 / TG016, 16 ou TG16 si le total est celui d'une galerie)
+function numVariantes(n, total) {
+  const m = String(n || '').toUpperCase().match(/^([A-Z]*)0*(\d+)$/);
+  if (!m) return [String(n)];
+  const pre = m[1] ? [m[1]] : ['', ...(GALERIE_TOTAL[Number(total)] ? [GALERIE_TOTAL[Number(total)]] : [])];
+  const out = new Set();
+  for (const p of pre) for (const d of p ? [m[2], m[2].padStart(2, '0'), m[2].padStart(3, '0')] : [m[2]]) out.add(p + d);
+  return [...out];
+}
+const numQ = (n, total) => { const v = numVariantes(n, total); return v.length === 1 ? `number:${v[0]}` : '(' + v.map(x => 'number:' + x).join(' OR ') + ')'; };
+// Même numéro de carte ? (TG016 = TG16 ; « 16 » lu sans lettres = TG16)
+const numEq = (a, n) => { const v = numVariantes(n, ''), x = String(a).toUpperCase(); return v.includes(x) || (/^\d+$/.test(String(n)) && x.replace(/^[A-Z]+0*/, '') === String(Number(n)) && /^(TG|GG)/.test(x)); };
 const dims = src => ({ w: src.naturalWidth || src.videoWidth || src.width, h: src.naturalHeight || src.videoHeight || src.height });
 const guideRect = (w, h) => { const gh = h * 0.74, gw = gh * 63 / 88; return { gx: (w - gw) / 2, gy: (h - gh) / 2, gw, gh }; };
 // Niveaux de gris, contraste étiré, et seuil automatique (Otsu) pour les chiffres
@@ -3349,6 +3365,9 @@ function reconnaitreIllustration(carte) {
   const d = best.m[0].d, cands = best.m.filter(x => x.d <= d + ART_ECART);
   return { carte: best.c, cands, d, sur: d <= ART_SUR, cle: cands.map(x => x.lang + ':' + x.id).sort().join('|') };
 }
+// Image complète (https://…) embarquée dans vendor/hashes.json : galeries TG/GG, absentes des images TCGdex
+const imgEmb = img => /^https:\/\//.test(img || '') ? img : '';
+function avecImageEmb(c, x) { if (c && !c.images?.small && imgEmb(x.g.img[x.i])) c.images = { small: imgEmb(x.g.img[x.i]) }; return c; }
 // Carte construite depuis vendor/hashes.json seul (nom, extension, numéro, image), sans prix
 function carteEmbarquee(x, enName = '') {
   const g = x.g, i = x.i, nm = g.n[i] || '', img = g.img[i] || '', ja = x.lang === 'ja';
@@ -3357,7 +3376,7 @@ function carteEmbarquee(x, enName = '') {
   if (!nm && !img) return null;
   const c = { id: (ja ? 'tcgdex:ja:' : 'tcgdex:') + x.id, name: ja ? (enName || nm) : nm, number: num,
     set: { id: setId, name: ja ? `${st[0] || setId} (${setId})` : st[0], printedTotal: st[1] ?? '' },
-    images: { small: jpImgUrl(img) || (img ? 'https://assets.tcgdex.net/' + img + '/low.webp' : '') }, cardmarket: null, rarity: '', variants: null };
+    images: { small: jpImgUrl(img) || imgEmb(img) || (img ? 'https://assets.tcgdex.net/' + img + '/low.webp' : '') }, cardmarket: null, rarity: '', variants: null };
   if (ja) { c.nameJp = nm; c.set.code = setId; }
   return c;
 }
@@ -3374,7 +3393,7 @@ async function cartesIllustration(ill, nomLu) {
   // Fiche complète par l'API ; si elle ne répond pas (certificat expiré, hors ligne…) : fiche embarquée
   const intl = ill.cands.find(x => x.lang !== 'ja' && x.g.n[x.i]), enName = intl ? intl.g.n[intl.i] : '';
   const cards = (await Promise.all(cands.slice(0, 8).map(x => tcgdexJson('/cards/' + encodeURIComponent(x.id), x.lang)
-    .then(c => x.lang === 'ja' ? avecImageJp(fromTcgdexJa(c)) : fromTcgdex(c)).catch(() => carteEmbarquee(x, enName))))).filter(Boolean);
+    .then(c => x.lang === 'ja' ? avecImageJp(fromTcgdexJa(c)) : avecImageEmb(fromTcgdex(c), x)).catch(() => carteEmbarquee(x, enName))))).filter(Boolean);
   langLue = latin ? langFromText(nomLu) : 'JP';
   return { cards, titre: 'Illustration reconnue' + (cards[0] ? ' : ' + cards[0].name : '') + note };
 }
@@ -3464,7 +3483,7 @@ async function trouverCartesBase(n, total, nameEn, ext = '') {
   {
     let list = [], note = '';
     if (n && nameEn) {
-      list = await chercherParNom(nameEn, n);
+      list = await chercherParNom(nameEn, n, false, total);
       // Rien avec ce nom et ce numéro : le numéro est sans doute mal lu d'un chiffre, on se fie au nom et au total
       if (!list.length && total) {
         list = await chercherProches(nameEn, n, total);

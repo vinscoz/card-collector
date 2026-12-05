@@ -91,6 +91,32 @@ def save(db):
         json.dump({'v': 1, 'date': time.strftime('%Y-%m-%d'), 'langs': langs}, f, separators=(',', ':'))
 
 
+# Galeries (Trainer Gallery TG, Galarian Gallery GG) : TCGdex n'a pas leurs images. On les prend chez
+# pokemontcg.io (images publiques), sous l'identifiant TCGdex (« swsh11tg-TG16 ») pour que l'appli les retrouve.
+GALERIES = {'swsh9tg': 'swsh9tg', 'swsh10tg': 'swsh10tg', 'swsh11tg': 'swsh11tg', 'swsh12tg': 'swsh12tg',
+            'swsh12.5gg': 'swsh12pt5gg'}
+
+
+def galeries(d):
+    out = []
+    for tid, pid in GALERIES.items():
+        try:
+            j = json.loads(get(f'https://api.pokemontcg.io/v2/cards?q=set.id:{pid}&pageSize=250&select=id,name,number,images'))
+        except Exception as e:
+            print(f'  galerie {pid} : {e}', flush=True)
+            continue
+        n = 0
+        for c in j.get('data', []):
+            cid, img = f"{tid}-{c['number']}", (c.get('images') or {}).get('small')
+            if not img:
+                continue
+            META['en'][cid] = (c.get('name') or '', img)
+            if cid not in d:
+                out.append({'id': cid, '_img': img}); n += 1
+        print(f'  galerie {tid} : {len(j.get("data", []))} cartes, {n} à faire', flush=True)
+    return out
+
+
 def build():
     db = load()
     for lang in ('en', 'fr', 'ja'):
@@ -103,9 +129,17 @@ def build():
         todo = [c for c in cards if c.get('image') and c['id'] not in d and c['id'] not in skip]
         print(f'{lang}: {len(cards)} cartes, {len(d)} déjà faites, {len(todo)} à faire', flush=True)
 
+        if lang == 'en':
+            todo += galeries(d)
+        sans = {}
+        for c in cards:
+            if not c.get('image'):
+                k = c['id'].rsplit('-', 1)[0]; sans[k] = sans.get(k, 0) + 1
+        print(f'{lang}: cartes sans image par extension : {sorted(sans.items(), key=lambda x: -x[1])[:15]}', flush=True)
+
         def one(c):
             try:
-                return c['id'], art_hash(Image.open(io.BytesIO(get(c['image'] + '/low.webp'))))
+                return c['id'], art_hash(Image.open(io.BytesIO(get(c.get('_img') or c['image'] + '/low.webp'))))
             except Exception as e:
                 return c['id'], None
 
