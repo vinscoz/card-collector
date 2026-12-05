@@ -4628,7 +4628,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v74';
+const APP_VERSION = 'v75';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -5255,7 +5255,7 @@ function renderSync() {
   const when = sync.at ? new Date(sync.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
   const state = sync.err ? '⚠️ ' + sync.err : sync.st.dirty || sync.busy ? 'Envoi en cours…' : `✓ Synchronisé${when ? ' à ' + when : ''}`;
   box.innerHTML = `<p class="hint">Connecté : <b>${esc(sync.user.email || '')}</b> · ${esc(state)}</p>
-    <div class="bar" style="flex-wrap:nowrap"><button id="syncNow" style="flex:1">Synchroniser maintenant</button><button id="syncOut" style="flex:1">Se déconnecter</button></div>`;
+    <div class="bar" style="flex-wrap:nowrap;align-items:stretch"><button id="syncNow" style="flex:1 1 0;min-width:0">Synchroniser maintenant</button><button id="syncOut" style="flex:1 1 0;min-width:0">Se déconnecter</button></div>`;
   $('syncNow').onclick = async () => { sync.err = ''; await push(true); if (!sync.err) toast('Collection synchronisée.'); };
   $('syncOut').onclick = async () => {
     const c = await ask({
