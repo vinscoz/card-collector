@@ -3870,8 +3870,10 @@ $('scanLast').addEventListener('click', e => {
   if (!e.target.closest('button[data-undo]')) return;
   const l = ajoutCourant, i = panier.indexOf(l);
   ajoutCourant = null; $('scanLast').hidden = true;
+  // Plus d'attente du retrait ni d'anti-doublon : la même carte peut être relue tout de suite
+  attente = null; dernier = null;
   if (i >= 0) { if (qty(l) > 1) l.qte = qty(l) - 1; else panier.splice(i, 1); savePanier(); renderPanier(); }
-  setStatus('Ajout annulé. Corrige les champs ci-dessous si la carte était mal lue, ou montre la suivante.');
+  setStatus('Ajout annulé. La carte va être relue ; corrige les champs ci-dessous si elle était mal lue.');
   setHud('Ajout annulé', panierResume());
 });
 // Toast discret, une seule fois, quand OpenCV n'a pas pu être chargé
