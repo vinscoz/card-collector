@@ -94,7 +94,9 @@ def save(db):
 # Galeries (Trainer Gallery TG, Galarian Gallery GG) : TCGdex n'a pas leurs images. On les prend chez
 # pokemontcg.io (images publiques), sous l'identifiant TCGdex (« swsh11tg-TG16 ») pour que l'appli les retrouve.
 GALERIES = {'swsh9tg': 'swsh9tg', 'swsh10tg': 'swsh10tg', 'swsh11tg': 'swsh11tg', 'swsh12tg': 'swsh12tg',
-            'swsh12.5gg': 'swsh12pt5gg'}
+            'swsh12.5gg': 'swsh12pt5gg',
+            # Autres extensions sans images chez TCGdex : Shining Fates (coffre chromatique SV), Légendes Brillantes, Majesté des Dragons
+            'swsh4.5sv': 'swsh45sv', 'sm3.5': 'sm35', 'sm7.5': 'sm75'}
 
 
 def galeries(d):
