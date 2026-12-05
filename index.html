@@ -3131,7 +3131,7 @@ function detectCard(src) {
   // Garde le plus grand contour qui a la forme d'une carte. On passe par l'enveloppe convexe (un doigt ou un coin
   // arrondi n'empêche plus de trouver 4 côtés) et on augmente la tolérance jusqu'à obtenir un quadrilatère.
   // retrait : pixels à retirer vers le centre (les contours dilatés débordent un peu de la carte)
-  const essai = (contours, retrait) => {
+  const essai = (contours, retrait, solide = 0.85) => {
     for (let i = 0; i < contours.size(); i++) {
       const c = contours.get(i), hull = new cv.Mat(), approx = new cv.Mat();
       try {
@@ -3139,7 +3139,7 @@ function detectCard(src) {
         if (aireC < minAire || aireC <= bestAire) continue;
         cv.convexHull(c, hull, false, true);
         const aireH = cv.contourArea(hull);
-        if (aireC / aireH < 0.85) continue;                       // forme trop creuse : pas un rectangle plein
+        if (aireC / aireH < solide) continue;                     // forme trop creuse : pas un rectangle plein
         const peri = cv.arcLength(hull, true);
         for (const e of [0.02, 0.03, 0.045, 0.06]) { cv.approxPolyDP(hull, approx, e * peri, true); if (approx.rows <= 4) break; }
         if (approx.rows !== 4) continue;
@@ -3147,8 +3147,9 @@ function detectCard(src) {
         if (!ratioOK(quadRatio(q)) || aireH / cv.contourArea(approx) < 0.9) continue;
         // Quadrilatère collé aux bords de l'image (2 coins ou plus à moins de 3 %) : c'est le fond (dégradé de lumière,
         // tissu), pas la carte. Sinon il l'emporte sur la carte, plus petite, et la lecture se fait sur le fond.
-        const mx = W * 0.03, my = H * 0.03;
-        if (q.filter(p => p.x < mx || p.x > W - mx || p.y < my || p.y > H - my).length >= 2) continue;
+        // Seuls les coins proches des COINS de l'image comptent : une carte collée à un bord reste acceptée.
+        const mx = W * 0.06, my = H * 0.06;
+        if (q.filter(p => (p.x < mx || p.x > W - mx) && (p.y < my || p.y > H - my)).length >= 2) continue;
         const cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4, cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4;
         best = q.map(p => { const dx = p.x - cx, dy = p.y - cy, l = Math.hypot(dx, dy) || 1; return { x: p.x - dx / l * retrait, y: p.y - dy / l * retrait }; });
         bestAire = aireH;
@@ -3193,7 +3194,7 @@ function detectCard(src) {
     cv.morphologyEx(masque, masque, cv.MORPH_OPEN, k5); cv.morphologyEx(masque, masque, cv.MORPH_CLOSE, k5);
     const contoursM = keep(new cv.MatVector()), hierM = keep(new cv.Mat());
     cv.findContours(masque, contoursM, hierM, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-    essai(contoursM, 0);
+    essai(contoursM, 0, 0.7);
     if (!best) return null;
     return {
       quad: best.map(p => ({ x: p.x * k, y: p.y * k })),
@@ -3280,13 +3281,16 @@ async function lireCarte(carte) {
    (cartes japonaises). Les mêmes dessins existent souvent en japonais et en anglais/français : la langue
    est décidée par le nom lu (alphabet latin : FR/EN, sinon JP). */
 const ART = { x0: 0.10, y0: 0.12, x1: 0.90, y1: 0.50 };
-const ART_SUR = 12, ART_MAX = 22, ART_ECART = 4;   // seuils en bits sur 128 (voir l'auto-test du workflow)
+const ART_SUR = 12, ART_MAX = 22, ART_ECART = 4;
+const ART_MARGES = [0, 0.025, 0.05];   // seuils en bits sur 128 (voir l'auto-test du workflow)
 const artC = document.createElement('canvas'); artC.width = artC.height = 288;
-function artHash(c) {
-  const w = c.width, h = c.height, x = artC.getContext('2d', { willReadFrequently: true });
+// ins : part de la carte redressée à ignorer sur chaque bord (bord de sleeve ou de toploader détecté avec la carte)
+function artHash(c, ins = 0) {
+  const x = artC.getContext('2d', { willReadFrequently: true });
+  const ox = c.width * ins, oy = c.height * ins, w = c.width - 2 * ox, h = c.height - 2 * oy;
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-  const sx = Math.round(w * ART.x0), sy = Math.round(h * ART.y0);
-  x.drawImage(c, sx, sy, Math.round(w * ART.x1) - sx, Math.round(h * ART.y1) - sy, 0, 0, 288, 288);
+  const sx = Math.round(ox + w * ART.x0), sy = Math.round(oy + h * ART.y0);
+  x.drawImage(c, sx, sy, Math.round(ox + w * ART.x1) - sx, Math.round(oy + h * ART.y1) - sy, 0, 0, 288, 288);
   const d = x.getImageData(0, 0, 288, 288).data, a = new Float64Array(72 * 72);
   for (let y = 0, i = 0; y < 288; y++) for (let xx = 0; xx < 288; xx++, i += 4)
     a[(y >> 2) * 72 + (xx >> 2)] += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
@@ -3334,10 +3338,11 @@ function reconnaitreIllustration(carte) {
   if (!artDb) { loadArtDb(); return null; }   // pas encore chargée (ou échec) : nouvel essai, lecture du texte en attendant
   if (!carte) return null;
   let best = null, plusProche = 999;
-  for (const c of [carte, rotate180(carte)]) {
-    const m = artProches(artHash(c), 128, 1);
+  // Plusieurs marges : la carte seule, ou la carte dans une sleeve / un toploader (le contour trouvé est alors plus grand)
+  for (const c of [carte, rotate180(carte)]) for (const ins of ART_MARGES) {
+    const hh = artHash(c, ins), m = artProches(hh, 128, 1);
     if (m.length) plusProche = Math.min(plusProche, m[0].d);
-    if (m.length && m[0].d <= ART_MAX && (!best || m[0].d < best.m[0].d)) best = { c, m: artProches(artHash(c)) };
+    if (m.length && m[0].d <= ART_MAX && (!best || m[0].d < best.m[0].d)) best = { c, m: artProches(hh) };
   }
   artDiag = best ? `reconnue à ${best.m[0].d} bits` : `aucune assez proche (meilleure à ${plusProche} bits, seuil ${ART_MAX})`;
   if (!best) return null;
@@ -4385,7 +4390,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v70';
+const APP_VERSION = 'v71';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
