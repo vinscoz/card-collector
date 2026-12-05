@@ -1,0 +1,46 @@
+# Base de cartes de l'appli (vendor/db/*.json) : reconstruite chaque semaine depuis des dépôts publics
+# (tcgdex/cards-database, PokemonTCG/pokemon-tcg-data, PokeAPI). Aucune API appelée, ni ici ni dans l'appli.
+# Si une source est illisible, l'ancienne base est gardée (voir tools/build_db.py).
+name: Base de cartes
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'   # chaque lundi, après les empreintes
+  workflow_run:
+    workflows: ['Empreintes des illustrations']   # nouvelles images connues : base mise à jour
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['tools/build_db.py', 'tools/tcgdex_parse.py', '.github/workflows/db.yml']
+permissions:
+  contents: write
+jobs:
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: vendor-data-${{ github.ref }}   # jamais en même temps que les autres mises à jour de vendor/
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Sources
+        run: |
+          git clone -q --depth 1 https://github.com/tcgdex/cards-database.git /tmp/tcgdex
+          git clone -q --depth 1 https://github.com/PokemonTCG/pokemon-tcg-data.git /tmp/ptcg
+          curl -sfL -o /tmp/species.csv https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv || true
+      - name: Construction
+        run: |
+          ARGS="--tcgdex /tmp/tcgdex --ptcg /tmp/ptcg"
+          [ -s /tmp/species.csv ] && ARGS="$ARGS --species /tmp/species.csv"
+          python -I tools/build_db.py $ARGS
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add vendor/db
+          git diff --cached --quiet && exit 0
+          git commit -m "Base de cartes mise à jour"
+          git pull --rebase -q && git push
