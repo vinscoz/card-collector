@@ -2650,7 +2650,7 @@ async function apiQuery(q, size = 20) {
   let lastErr = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const r = await fetchT(url, { headers }, 7000);
+      const r = await fetchT(url, { headers }, 10000);
       if (r.ok) { const data = (await r.json()).data || []; apiCache.set(key, data); return data; }
       if (r.status === 429) throw Object.assign(new Error('trop de requêtes vers la base de cartes. Attends une minute ou ajoute une clé API dans Réglages.'), { fatal: true });
       lastErr = new Error('base de cartes indisponible (' + r.status + ')');
@@ -2771,9 +2771,32 @@ async function chercherJp(n, total, nameEn, ext = '') {
   return list;
 }
 let fallbackNoted = false;
-async function withFallback(primary, nameEn, n) {
+// Recherche dans la base intégrée (vendor/hashes.json : nom, extension, numéro, image), sans réseau ni prix.
+// Repli quand pokemontcg.io est lent ou en panne (TCGdex, l'autre repli, a un certificat expiré).
+async function chercherLocal(nameEn, n, total, max = 30) {
+  await Promise.race([loadArtDb(), sleep(5000)]);
+  const g = (artDb || []).find(x => x.lang === 'en');
+  if (!g || (!n && !nameEn)) return [];
+  const first = (nameEn || '').toLowerCase().split(' ')[0], hits = [];
+  const sansZ = x => String(x).toUpperCase().replace(/^([A-Z]*)0+(?=\d)/, '$1');
+  for (let i = 0; i < g.ids.length; i++) {
+    const id = g.ids[i], k = id.lastIndexOf('-'), local = id.slice(k + 1);
+    if (n && !numEq(sansZ(local), n)) continue;
+    if (first && !String(g.n[i] || '').toLowerCase().includes(first)) continue;
+    hits.push({ g, i, id, lang: 'en', tot: String((g.sets[id.slice(0, k)] || [])[1] ?? '') });
+  }
+  const bonTotal = total ? hits.filter(h => h.tot === String(total)) : [];
+  return (bonTotal.length ? bonTotal : hits).slice(-max).reverse().map(h => carteEmbarquee(h)).filter(Boolean);
+}
+let localNoted = false;
+async function withFallback(primary, nameEn, n, total = '') {
   try { return await primary(); }
   catch (err) {
+    const loc = await chercherLocal(nameEn, n, total).catch(() => []);
+    if (loc.length) {
+      if (!localNoted) { localNoted = true; toast('Base de cartes en ligne lente : résultats depuis la base intégrée (prix à compléter).'); }
+      return loc;
+    }
     try {
       const res = await tcgdexSearch(nameEn, n);
       if (!fallbackNoted) { fallbackNoted = true; toast('pokemontcg.io ne répond pas : recherche via TCGdex (base de secours).'); }
@@ -2785,8 +2808,8 @@ const chercherCartes = (n, total) => withFallback(async () => {
   let res = total ? await apiQuery(`${numQ(n, total)} set.printedTotal:${total}`) : [];
   if (!res.length) res = await apiQuery(numQ(n, total));
   return res;
-}, '', n);
-const chercherParNom = (en, n, big, total = '') => withFallback(() => apiQuery(`name:"${en.replace(/"/g, '')}*"` + (n ? ' ' + numQ(n, total) : ''), n ? 20 : (big ? 120 : 30)), en, n);
+}, '', n, total);
+const chercherParNom = (en, n, big, total = '') => withFallback(() => apiQuery(`name:"${en.replace(/"/g, '')}*"` + (n ? ' ' + numQ(n, total) : ''), n ? 20 : (big ? 120 : 30)), en, n, total);
 // Nombre de chiffres à corriger pour passer d'un numéro à l'autre (distance d'édition)
 function ecartNum(a, b) {
   a = String(a).replace(/^0+(?=.)/, ''); b = String(b).replace(/^0+(?=.)/, '');
@@ -3271,6 +3294,16 @@ function warpCard(src, quad) {
     return out;
   } finally { mats.forEach(m => m.delete()); }
 }
+// Carte dans un toploader ou une sleeve épaisse : le contour trouvé est celui du plastique. On cherche alors
+// la carte elle-même à l'intérieur de l'image redressée et on redresse une seconde fois.
+function affiner(c) {
+  if (!c || !cvPret()) return c;
+  try {
+    const det = detectCard(c);
+    if (!det || det.aire < 0.5 || det.aire > 0.85) return c;   // > 0,8 : bord intérieur d'une carte ordinaire, pas un toploader
+    return warpCard(c, det.quad) || c;
+  } catch (e) { return c; }
+}
 function rotate180(c) {
   const out = document.createElement('canvas');
   out.width = c.width; out.height = c.height;
@@ -3307,12 +3340,15 @@ async function lireCarte(carte) {
    est décidée par le nom lu (alphabet latin : FR/EN, sinon JP). */
 const ART = { x0: 0.10, y0: 0.12, x1: 0.90, y1: 0.50 };
 const ART_SUR = 12, ART_MAX = 22, ART_ECART = 4;
-const ART_MARGES = [0, 0.025, 0.05];   // seuils en bits sur 128 (voir l'auto-test du workflow)
+// Marges essayées : carte seule, sleeve, toploader (carte calée en bas, en haut ou au milieu du plastique)
+const ART_MARGES = [0, 0.025, 0.05, [0.085, 0.11, 0.085, 0.02], [0.085, 0.02, 0.085, 0.11], [0.085, 0.065, 0.085, 0.065]];   // seuils en bits sur 128 (voir l'auto-test du workflow)
 const artC = document.createElement('canvas'); artC.width = artC.height = 288;
 // ins : part de la carte redressée à ignorer sur chaque bord (bord de sleeve ou de toploader détecté avec la carte)
+// ins : nombre (même marge partout) ou [gauche, haut, droite, bas] en fractions
 function artHash(c, ins = 0) {
   const x = artC.getContext('2d', { willReadFrequently: true });
-  const ox = c.width * ins, oy = c.height * ins, w = c.width - 2 * ox, h = c.height - 2 * oy;
+  const [l, t, r, bo] = Array.isArray(ins) ? ins : [ins, ins, ins, ins];
+  const ox = c.width * l, oy = c.height * t, w = c.width * (1 - l - r), h = c.height * (1 - t - bo);
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
   const sx = Math.round(ox + w * ART.x0), sy = Math.round(oy + h * ART.y0);
   x.drawImage(c, sx, sy, Math.round(ox + w * ART.x1) - sx, Math.round(oy + h * ART.y1) - sy, 0, 0, 288, 288);
@@ -3359,12 +3395,14 @@ function artProches(hash, max = ART_MAX, lim = 12) {
 }
 // Carte redressée → { carte (dans le bon sens), cands (même dessin, à ART_ECART près du meilleur), d, sur }
 // ou null si aucune illustration connue n'est assez proche
-function reconnaitreIllustration(carte) {
+function reconnaitreIllustration(carte, brute = null) {
   if (!artDb) { loadArtDb(); return null; }   // pas encore chargée (ou échec) : nouvel essai, lecture du texte en attendant
   if (!carte) return null;
   let best = null, plusProche = 999;
+  // Carte retrouvée dans un toploader (affiner) : on essaie aussi l'image d'avant, au cas où la découpe serait fausse
+  const sources = brute && brute !== carte ? [carte, rotate180(carte), brute, rotate180(brute)] : [carte, rotate180(carte)];
   // Plusieurs marges : la carte seule, ou la carte dans une sleeve / un toploader (le contour trouvé est alors plus grand)
-  for (const c of [carte, rotate180(carte)]) for (const ins of ART_MARGES) {
+  for (const c of sources) for (const ins of ART_MARGES) {
     const hh = artHash(c, ins), m = artProches(hh, 128, 1);
     if (m.length) plusProche = Math.min(plusProche, m[0].d);
     if (m.length && m[0].d <= ART_MAX && (!best || m[0].d < best.m[0].d)) best = { c, m: artProches(hh) };
@@ -3847,8 +3885,10 @@ $('scanLast').addEventListener('click', e => {
   if (!e.target.closest('button[data-undo]')) return;
   const l = ajoutCourant, i = panier.indexOf(l);
   ajoutCourant = null; $('scanLast').hidden = true;
+  // Plus d'attente du retrait ni d'anti-doublon : la même carte peut être relue tout de suite
+  attente = null; dernier = null;
   if (i >= 0) { if (qty(l) > 1) l.qte = qty(l) - 1; else panier.splice(i, 1); savePanier(); renderPanier(); }
-  setStatus('Ajout annulé. Corrige les champs ci-dessous si la carte était mal lue, ou montre la suivante.');
+  setStatus('Ajout annulé. La carte va être relue ; corrige les champs ci-dessous si elle était mal lue.');
   setHud('Ajout annulé', panierResume());
 });
 // Toast discret, une seule fois, quand OpenCV n'a pas pu être chargé
@@ -4112,10 +4152,10 @@ async function startLive() {
     let n = null, raw = '', nomLu = '', retournee = false, lueSurCarte = false, ill = null;
     try {
       // Carte détectée : on lit la carte redressée ; sinon (« Lire maintenant » sans carte, ou ancien mode) le cadre fixe
-      const carte = det ? warpCard(f, det.quad) : null;
+      const brute = det ? warpCard(f, det.quad) : null, carte = affiner(brute);
       sigDerniere = carte ? cardSig(carte) : null; sigFDerniere = sig;
       // Illustration reconnue : seul le nom est lu (pour la langue), pas le numéro
-      ill = reconnaitreIllustration(carte);
+      ill = reconnaitreIllustration(carte, brute);
       if (ill && ill.cle === artBloque) ill = null;   // fiches introuvables (hors ligne…) : lecture du texte
       if (ill) { scan.stable = true; scan.apercu = ill.carte; nomLu = await readName(ill.carte, 'carte'); }
       else if (carte) {
@@ -4266,17 +4306,17 @@ $('btnScanRun').onclick = async () => {
     if (!img.complete || !img.naturalWidth) await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('image illisible')); });
     setStatus('Lecture de la photo… (quelques secondes la première fois)');
     // Même chaîne que le scanner : détection → redressement → lecture. OpenCV absent (ou trop lent à venir) : photo entière.
-    let det = null, carte = null;
+    let det = null, carte = null, brute = null;
     try {
       await Promise.race([loadCv(), sleep(20000).then(() => { throw new Error('trop long'); })]);
       det = detectCard(img);
-      carte = det && warpCard(img, det.quad);
-    } catch (e) { if (!cvPret()) cvIndispo('Détection automatique indisponible : la photo entière est lue.'); det = carte = null; }
+      brute = det && warpCard(img, det.quad); carte = affiner(brute);
+    } catch (e) { if (!cvPret()) cvIndispo('Détection automatique indisponible : la photo entière est lue.'); det = carte = brute = null; }
     await ensureSpecies();
     let n = null, raw = '', nomLu = '', retournee = false;
     // Illustration reconnue : la carte est trouvée sans lire le numéro
     await loadArtDb();
-    const ill = reconnaitreIllustration(carte);
+    const ill = reconnaitreIllustration(carte, brute);
     if (ill) {
       nomLu = await readName(ill.carte, 'carte');
       const r = await cartesIllustration(ill, nomLu).catch(() => null);
@@ -4418,7 +4458,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v71';
+const APP_VERSION = 'v72';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
