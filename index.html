@@ -2539,7 +2539,10 @@ function ensureSpecies(verbose = false) {
   namesLoading = (async () => {
     const cached = store.get(PKM_KEY, null);
     if (cached && cached.length > 1000) { pkmList = cached; mergeNames(cached); namesLoaded = true; return; }
-    let list = await fetchSpeciesGraphQL();
+    // Noms intégrés (vendor/db/species.json) ; les API PokéAPI ne servent que si ce fichier manque
+    let list = await fetch('vendor/db/species.json').then(r => r.ok ? r.json() : null)
+      .then(l => Array.isArray(l) && l.length > 1000 ? l.map(([id, en, fr, ja]) => ({ id, en, fr: fr || en, ja })) : null).catch(() => null);
+    if (!list) list = await fetchSpeciesGraphQL();
     if (!list) list = await fetchSpeciesRest((d, n) => { if (verbose) $('namesInfo').textContent = `Chargement des noms : ${d}/${n}`; });
     if (list && list.length > 1000) {
       store.set(PKM_KEY, list); pkmList = list; mergeNames(list); namesLoaded = true;
@@ -2616,6 +2619,154 @@ function frNameOf(cardName) {
 /* =====================================================================
    9. Base de cartes (pokemontcg.io) et liens Cardmarket
    ===================================================================== */
+/* ---------------------------------------------------------------------
+   Base de cartes intégrée (vendor/db/*.json, construite chaque semaine par tools/build_db.py
+   depuis des dépôts publics). Source principale de toutes les recherches : l'appli ne dépend
+   plus d'aucune API pour trouver une carte. Le réseau ne sert qu'aux prix (facultatifs), ou si
+   la base intégrée ne se charge pas.
+   --------------------------------------------------------------------- */
+let cardDbP = null, cardDb = null, jaDbP = null, jaDb = null;
+function chargerDb(file) {
+  return fetch('vendor/db/' + file).then(r => r.ok ? r.json() : null).then(j => j && j.cards && j.cards.id ? j : null).catch(() => null);
+}
+function loadCardDb() {
+  if (!cardDbP) cardDbP = chargerDb('cards.json').then(j => {
+    if (!j) { cardDbP = null; return null; }
+    const c = j.cards;
+    j.idx = new Map(c.id.map((id, i) => [id, i]));
+    j.nl = c.en.map((x, i) => (x || c.fr[i] || '').toLowerCase());          // noms en minuscules (recherche)
+    j.nfr = c.fr.map(x => (x || '').toLowerCase());
+    // Ordre de recherche : extensions les plus récentes d'abord
+    const dt = id => (j.sets[id.slice(0, id.lastIndexOf('-'))] || [])[4] || '';
+    j.ordre = c.id.map((_, i) => i).sort((a, b) => dt(c.id[b]).localeCompare(dt(c.id[a])));
+    j.byPtcg = new Map();
+    c.id.forEach((id, i) => { const p = dbPtcgId(j, i); if (p) j.byPtcg.set(p, i); });
+    return cardDb = j;
+  });
+  return cardDbP;
+}
+function loadJaDb() {
+  if (!jaDbP) jaDbP = chargerDb('ja.json').then(j => {
+    if (!j) { jaDbP = null; return null; }
+    j.idx = new Map(j.cards.id.map((id, i) => [id, i]));
+    j.parSet = new Map();
+    j.cards.id.forEach((id, i) => { const k = id.slice(0, id.lastIndexOf('-')); if (!j.parSet.has(k)) j.parSet.set(k, []); j.parSet.get(k).push(i); });
+    return jaDb = j;
+  });
+  return jaDbP;
+}
+// Attend la base au plus `ms` (null si elle n'est pas disponible : on retombe alors sur le réseau)
+const dbPret = (p, ms = 8000) => Promise.race([p, sleep(ms).then(() => null)]);
+const numAff = l => /^\d+$/.test(l) ? String(Number(l)) : l;
+// Image : « en/swsh/swsh1/1 » = TCGdex, « @base1/4 » = pokemontcg.io, « vendor/… » = copiée dans le dépôt
+function dbImg(code) {
+  if (!code) return '';
+  if (code[0] === '@') return 'https://images.pokemontcg.io/' + code.slice(1) + '.png';
+  if (/^vendor\//.test(code)) return new URL(code, location.href).href;
+  if (/^https:\/\//.test(code)) return code;
+  return 'https://assets.tcgdex.net/' + code + '/low.webp';
+}
+const DB_VAR = { n: 'normal', h: 'holo', r: 'reverse', N: '1stEditionNormal', H: '1stEditionHolofoil' };
+const dbVariants = v => v ? Object.fromEntries([...v].map(k => [DB_VAR[k] || k, true])) : null;
+function dbPtcgId(j, i) {
+  const c = j.cards, id = c.id[i], k = id.lastIndexOf('-'), s = j.sets[id.slice(0, k)] || [], p = c.p[i];
+  return p && s[6] ? s[6] + '-' + (p === '=' ? numAff(id.slice(k + 1)) : p) : '';
+}
+// Carte anglaise/française au format de l'appli (celui de pokemontcg.io)
+function dbCarte(j, i) {
+  const c = j.cards, cid = c.id[i], k = cid.lastIndexOf('-'), setId = cid.slice(0, k), s = j.sets[setId] || [];
+  const p = c.p[i], number = p && p !== '=' ? p : numAff(cid.slice(k + 1)), pid = dbPtcgId(j, i);
+  return {
+    id: pid || 'tcgdex:' + cid, tcgdexId: cid, name: c.en[i] || c.fr[i], nameFr: c.fr[i] || '', number,
+    set: { id: s[6] || setId, name: s[0] || s[1] || setId, nameFr: s[1] || '', printedTotal: s[2] ?? '', ptcgoCode: s[3] || '' },
+    images: { small: dbImg(c.img[i]) }, cardmarket: c.cm[i] ? { idProduct: c.cm[i], prices: {} } : null,
+    rarity: j.rarities[c.r[i]] || '', variants: dbVariants(c.v[i]),
+  };
+}
+// Carte japonaise au format de l'appli (nom anglais déduit du n° de Pokédex)
+function dbCarteJa(j, i) {
+  const c = j.cards, cid = c.id[i], k = cid.lastIndexOf('-'), setId = cid.slice(0, k), s = j.sets[setId] || [];
+  const dex = c.dex[i], en = dex ? pkmList.find(x => x.id === dex)?.en : '', suf = String(c.ja[i] || '').match(JP_SUFFIX);
+  const name = en ? en + (suf ? ' ' + suf[1] : '') : (c.en[i] || 'Carte japonaise');
+  return {
+    id: 'tcgdex:ja:' + cid, name, nameJp: c.ja[i] || '', number: numAff(cid.slice(k + 1)),
+    set: { id: setId, name: s[0] ? `${s[0]} (${setId})` : setId, printedTotal: s[1] ?? '', code: setId },
+    images: { small: dbImg(c.img[i]) }, cardmarket: c.cm[i] ? { idProduct: c.cm[i], prices: {} } : null,
+    rarity: j.rarities[c.r[i]] || '', variants: dbVariants(c.v[i]),
+  };
+}
+// Requête au format pokemontcg.io (« name:"Pika*" (number:5 OR number:005) set.printedTotal:102 ») sur la base intégrée
+function dbQuery(j, q, size) {
+  const conds = {};
+  for (const m of String(q).matchAll(/([\w.]+):("([^"]*)"|[^\s()]+)/g)) (conds[m[1]] ||= []).push(m[3] ?? m[2]);
+  const c = j.cards, S = j.sets, up = x => String(x).toUpperCase();
+  const tests = Object.entries(conds).map(([f, vals]) => {
+    if (f === 'number') { const v = vals.map(up); return i => { const x = c.p[i], id = c.id[i], n = x && x !== '=' ? x : numAff(id.slice(id.lastIndexOf('-') + 1)); return v.includes(up(n)); }; }
+    if (f === 'name') {
+      const v = vals.map(x => x.toLowerCase());
+      return i => v.some(x => x.endsWith('*') ? (j.nl[i].startsWith(x.slice(0, -1)) || j.nfr[i].startsWith(x.slice(0, -1))) : (j.nl[i] === x || j.nfr[i] === x));
+    }
+    const set = i => S[c.id[i].slice(0, c.id[i].lastIndexOf('-'))] || [];
+    const tid = i => c.id[i].slice(0, c.id[i].lastIndexOf('-'));
+    if (f === 'set.printedTotal') return i => vals.includes(String(set(i)[2]));
+    if (f === 'set.id') return i => vals.includes(set(i)[6]) || vals.includes(tid(i));
+    if (f === 'set.ptcgoCode') { const v = vals.map(up); return i => v.includes(up(set(i)[3] || '')); }
+    if (f === 'set.name') { const v = vals.map(norm); return i => v.some(x => norm(set(i)[0] || '') === x || norm(set(i)[1] || '') === x || norm(set(i)[0] || '').includes(x)); }
+    if (f === 'id') return i => vals.includes(dbPtcgId(j, i)) || vals.includes(c.id[i]);
+    return () => true;
+  });
+  const out = [];
+  for (const i of j.ordre) if (tests.every(t => t(i))) { out.push(dbCarte(j, i)); if (out.length >= size) break; }
+  return out;
+}
+// Mêmes chemins que l'API TCGdex (/sets, /sets/ID, /cards/ID, /cards?name=&localId=), servis par la base intégrée.
+// undefined = chemin non géré ; null = introuvable.
+function dbTcgdex(path, lang) {
+  const [p, qs] = path.split('?'), prm = new URLSearchParams(qs || '');
+  if (lang === 'ja') {
+    const j = jaDb; if (!j) return undefined;
+    const setObj = id => { const s = j.sets[id]; return s ? { id, name: s[0], cardCount: { official: s[1] }, releaseDate: s[2] } : null; };
+    if (p === '/sets') return Object.keys(j.sets).map(setObj).sort((a, b) => String(a.releaseDate || '').localeCompare(String(b.releaseDate || '')));
+    let m = p.match(/^\/sets\/(.+)$/);
+    if (m) { const id = decodeURIComponent(m[1]), o = setObj(id); if (o) o.cards = (j.parSet.get(id) || []).map(i => ({ id: j.cards.id[i], localId: j.cards.id[i].slice(id.length + 1) })); return o; }
+    m = p.match(/^\/cards\/(.+)$/);
+    if (m) { const i = j.idx.get(decodeURIComponent(m[1])); return i == null ? null : { _local: dbCarteJa(j, i) }; }
+    return undefined;
+  }
+  const j = cardDb; if (!j) return undefined;
+  let m = p.match(/^\/cards\/(.+)$/);
+  if (m) { const i = j.idx.get(decodeURIComponent(m[1])); return i == null ? null : { _local: dbCarte(j, i) }; }
+  if (p === '/cards') {
+    const nm = (prm.get('name') || '').toLowerCase(), lid = prm.get('localId') || '', out = [];
+    for (const i of j.ordre) {
+      const id = j.cards.id[i], local = id.slice(id.lastIndexOf('-') + 1);
+      if (nm && !(lang === 'fr' ? j.nfr[i] : j.nl[i]).includes(nm)) continue;
+      if (lid && !local.includes(lid)) continue;
+      out.push({ id, localId: local, name: lang === 'fr' ? j.cards.fr[i] : j.cards.en[i] });
+      if (out.length >= 100) break;
+    }
+    return out;
+  }
+  if (p === '/sets') return Object.entries(j.sets).filter(([, s]) => lang !== 'fr' || s[1]).map(([id, s]) => ({ id, name: lang === 'fr' ? s[1] : s[0], cardCount: { official: s[2] }, releaseDate: s[4] }))
+    .sort((a, b) => String(a.releaseDate || '').localeCompare(String(b.releaseDate || '')));
+  return undefined;
+}
+// Prix Cardmarket (facultatif) : seule requête en ligne restante, en arrière-plan, jamais bloquante
+const prixDemandes = new Map();
+function prixEnLigne(c) {
+  if (!c || /^tcgdex:/.test(c.id) || Object.keys(c.cardmarket?.prices || {}).length) return Promise.resolve();
+  if (!prixDemandes.has(c.id)) {
+    const headers = apiKey() ? { 'X-Api-Key': apiKey() } : {};
+    prixDemandes.set(c.id, fetchT(`https://api.pokemontcg.io/v2/cards/${encodeURIComponent(c.id)}?select=cardmarket,tcgplayer`, { headers }, 6000)
+      .then(r => r.ok ? r.json() : null).then(j => j?.data || null).catch(() => null));
+  }
+  return prixDemandes.get(c.id).then(d => {
+    if (d?.cardmarket?.prices) c.cardmarket = { ...(c.cardmarket || {}), prices: d.cardmarket.prices };
+    if (d?.tcgplayer?.prices && !c.tcgplayer) c.tcgplayer = { prices: d.tcgplayer.prices };
+  });
+}
+setTimeout(() => { loadCardDb(); }, 1500);
+
 const apiCache = new Map();
 function apiKey() { return (localStorage.getItem('pokemontcg_key') || '').trim(); }
 const API_FIELDS = 'id,name,number,set,images,cardmarket,rarity,tcgplayer';
@@ -2645,6 +2796,8 @@ function cardPrix(c) {
 async function apiQuery(q, size = 20) {
   const key = q + '|' + size;
   if (apiCache.has(key)) return apiCache.get(key);
+  const db = await dbPret(loadCardDb());
+  if (db) { const res = dbQuery(db, q, size); apiCache.set(key, res); return res; }
   const headers = apiKey() ? { 'X-Api-Key': apiKey() } : {};
   const url = `https://api.pokemontcg.io/v2/cards?pageSize=${size}&select=${API_FIELDS}&q=${encodeURIComponent(q)}`;
   let lastErr = null;
@@ -2669,11 +2822,17 @@ const TCGDEX = 'https://api.tcgdex.net/v2/en';
 async function tcgdexJson(path, lang = 'en') {
   const key = 'tcgdex|' + lang + '|' + path;
   if (apiCache.has(key)) return apiCache.get(key);
+  if (await dbPret(lang === 'ja' ? loadJaDb() : loadCardDb())) {
+    const loc = dbTcgdex(path, lang);
+    if (loc === null) throw new Error('carte absente de la base');
+    if (loc !== undefined) { apiCache.set(key, loc); return loc; }
+  }
   const r = await fetchT(lang === 'en' ? TCGDEX + path : 'https://api.tcgdex.net/v2/' + lang + path, {}, 10000);
   if (!r.ok) throw new Error('base de secours indisponible (' + r.status + ')');
   const j = await r.json(); apiCache.set(key, j); return j;
 }
 function fromTcgdex(c) {
+  if (c._local) return { ...c._local };
   const n = /^\d+$/.test(String(c.localId || '')) ? String(Number(c.localId)) : String(c.localId || '');
   const trend = c.pricing?.cardmarket?.trend ?? c.pricing?.cardmarket?.avg;
   const trendRev = c.pricing?.cardmarket?.['trend-holo'];   // prix « foil » de Cardmarket = reverse
@@ -2704,6 +2863,7 @@ async function tcgdexSearch(nameEn, n, max = 12) {
 const isJpCard = c => /^tcgdex:ja:/.test(String(c?.id || ''));
 const JP_SUFFIX = /(ex|EX|GX|V|VMAX|VSTAR|V-UNION|BREAK|LV\.X|δ)$/;
 function fromTcgdexJa(c) {
+  if (c._local) return { ...c._local };
   const o = fromTcgdex(c), dex = (c.dexId || [])[0];
   const en = dex ? pkmList.find(x => x.id === dex)?.en : '';
   const suf = String(c.name || '').match(JP_SUFFIX);
@@ -2862,8 +3022,17 @@ function ensureSetCodes() {
   if (setsLoading) return setsLoading;
   const cached = store.get(SETS_KEY, null);
   if (cached && cached.codes && Date.now() - cached.t < 30 * 864e5) { setCodes = cached.codes; return Promise.resolve(setCodes); }
+  setsLoading = dbPret(loadCardDb()).then(db => {
+    if (!db) return null;
+    const codes = {};
+    Object.values(db.sets).forEach(s => { if (s[6] && s[3]) codes[s[6]] = s[3]; });
+    return setCodes = codes;
+  }).then(codes => codes || fetchCodes()).finally(() => { setsLoading = null; });
+  return setsLoading;
+}
+function fetchCodes() {
   const headers = apiKey() ? { 'X-Api-Key': apiKey() } : {};
-  setsLoading = fetchT('https://api.pokemontcg.io/v2/sets?pageSize=250&select=id,ptcgoCode', { headers }, 8000)
+  return fetchT('https://api.pokemontcg.io/v2/sets?pageSize=250&select=id,ptcgoCode', { headers }, 8000)
     .then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))
     .then(j => {
       const codes = {};
@@ -2871,9 +3040,7 @@ function ensureSetCodes() {
       if (Object.keys(codes).length > 50) { setCodes = codes; store.set(SETS_KEY, { t: Date.now(), codes }); }
       return codes;
     })
-    .catch(() => ({}))
-    .finally(() => { setsLoading = null; });
-  return setsLoading;
+    .catch(() => ({}));
 }
 const setCode = c => c.set?.ptcgoCode || (setCodes && setCodes[c.set?.id]) || '';
 // Code + numéro tels que Cardmarket les écrit : PAL105, PAF167, TR64, SVP020, SM134, XYPRXY18…
@@ -2924,7 +3091,7 @@ function cmSearchUrl(c) {
   if (isJpCard(c)) return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(c.vide
     // Ancienne extension sans liste : recherche par code + numéro (« ADV2020 »), comme dans l'adresse de la fiche Cardmarket
     ? c.set.code + String(c.number).padStart(3, '0') : c.name.split(' ')[0]);
-  const nom = frNameOf(c.name) || c.name;
+  const nom = c.nameFr || frNameOf(c.name) || c.name;
   return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(nom);
 }
 const simpleCmUrl = c => cmRefSearchUrl(c);
@@ -3496,6 +3663,7 @@ function afficherCartes(cards, titre) {
   }).join('');
   // Cherche la fiche Cardmarket exacte des premières cartes, puis met leur lien à jour
   cards.slice(0, 6).forEach((c, i) => {
+    prixEnLigne(c).catch(() => {});
     c._cm = findIdProduct(c).then(id => {
       const box = target.querySelector(`.cmlinks[data-cm="${i}"]`);
       if (id && box && scanCands === cards) box.innerHTML = cmLinksHtml(c);
@@ -3607,11 +3775,11 @@ function presetOf(c) {
   return {
     rarete: canon('raretes', cardRarete(c)), finition, _fins: fins, _prix: prix,
     cat: lists.cats.includes('Cartes') ? 'Cartes' : lists.cats[0], lang,
-    nom: `${lang === 'FR' ? (frNameOf(c.name) || c.name) : c.name} · ${c.set?.name || ''} n°${c.number}`,
+    nom: `${lang === 'FR' ? (c.nameFr || frNameOf(c.name) || c.name) : c.name} · ${c.set?.name || ''} n°${c.number}`,
     espere: prix[finition] ?? prix[''] ?? '',
     urlCm: cmRefSearchUrl(c),
     // Mots-clés dans la langue de la carte : français pour une carte FR, anglais sinon
-    mots: lang === 'FR' ? `${frNameOf(c.name) || c.name} ${c.number}` : `${c.name} ${c.set?.name || ''} ${c.number}${c.nameJp ? ' ' + c.nameJp : ''}`,
+    mots: lang === 'FR' ? `${c.nameFr || frNameOf(c.name) || c.name} ${c.number}` : `${c.name} ${c.set?.name || ''} ${c.number}${c.nameJp ? ' ' + c.nameJp : ''}`,
     img: c.images?.small || '', cardId: c.id, ext: c.set?.name || '', total: String(c.set?.printedTotal || ''), numero: String(c.number ?? ''),
   };
 }
@@ -3621,6 +3789,7 @@ async function onPickCard(e) {
   const toForm = b.dataset.scanForm != null;
   const c = scanCands[Number(toForm ? b.dataset.scanForm : b.dataset.scanAdd)]; if (!c) return;
   if (!c._cm) c._cm = findIdProduct(c).catch(() => {});
+  await Promise.race([prixEnLigne(c).catch(() => {}), sleep(1500)]);   // prix (facultatif) s'il arrive vite
   const fromScan = activeUI === 'scan';
   if (!toForm) {
     const l = addToPanier(c);
@@ -3666,7 +3835,7 @@ function addToPanier(c) {
   let l = panier.find(x => x.cardId === c.id && x.lang === p.lang && !x.etat);
   if (l) l.qte = qty(l) + 1;
   else {
-    l = { ...p, name: c.name, nomFr: frNameOf(c.name) || '', numero: String(c.number ?? ''), qte: 1, etat: '', achat: '', colId: '', _auto: p.espere };
+    l = { ...p, name: c.name, nomFr: c.nameFr || frNameOf(c.name) || '', numero: String(c.number ?? ''), qte: 1, etat: '', achat: '', colId: '', _auto: p.espere };
     panier.push(l);
   }
   // La fiche Cardmarket exacte arrive un peu plus tard : le lien de la ligne est mis à jour sans faire attendre
@@ -4759,16 +4928,17 @@ function rememberExt(it) {
 async function ensureSets() {
   const c = store.get(EXT_KEY, null);
   if (c && Array.isArray(c.list)) fillSets(c.list);
-  if (c && Date.now() - c.t < 3 * 864e5) return;
+  if (c && c.db && Date.now() - c.t < 3 * 864e5) return;
   try {
-    const get = async l => { const r = await fetchT(`https://api.tcgdex.net/v2/${l}/sets`, {}, 15000); if (!r.ok) throw 0; return r.json(); };
+    // Base intégrée d'abord (sans réseau), API TCGdex seulement si elle manque
+    const get = async l => { try { return await tcgdexJson('/sets', l); } catch (e) {} const r = await fetchT(`https://api.tcgdex.net/v2/${l}/sets`, {}, 15000); if (!r.ok) throw 0; return r.json(); };
     const [fr, en, ja] = await Promise.allSettled([get('fr'), get('en'), get('ja')]);
     const byId = new Map();
     for (const x of en.value || []) if (x.name) byId.set(x.id, { id: x.id, en: x.name, fr: '', tot: x.cardCount?.official || '' });
     for (const x of fr.value || []) if (x.name) { const o = byId.get(x.id) || { id: x.id, en: '' }; byId.set(x.id, { ...o, fr: x.name, tot: x.cardCount?.official || o.tot || '' }); }
     const jp = (ja.value || []).filter(x => x.name).map(x => ({ id: 'ja:' + x.id, fr: `${x.name} (${x.id})`, en: '', tot: x.cardCount?.official || '', jp: true })).reverse();
     const list = [...[...byId.values()].reverse(), ...jp];   // les plus récentes en premier, japonaises à la fin
-    if (list.length) { store.set(EXT_KEY, { t: Date.now(), list }); fillSets(list); }
+    if (list.length) { store.set(EXT_KEY, { t: Date.now(), list, db: !!cardDb }); fillSets(list); }
   } catch (e) {}
 }
 // Nombre de cartes rempli dès que l'extension est reconnue (saisie, choix dans la liste, ou fiche ouverte)
