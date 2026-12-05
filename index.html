@@ -2650,7 +2650,7 @@ async function apiQuery(q, size = 20) {
   let lastErr = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const r = await fetchT(url, { headers }, 7000);
+      const r = await fetchT(url, { headers }, 10000);
       if (r.ok) { const data = (await r.json()).data || []; apiCache.set(key, data); return data; }
       if (r.status === 429) throw Object.assign(new Error('trop de requêtes vers la base de cartes. Attends une minute ou ajoute une clé API dans Réglages.'), { fatal: true });
       lastErr = new Error('base de cartes indisponible (' + r.status + ')');
@@ -2771,9 +2771,32 @@ async function chercherJp(n, total, nameEn, ext = '') {
   return list;
 }
 let fallbackNoted = false;
-async function withFallback(primary, nameEn, n) {
+// Recherche dans la base intégrée (vendor/hashes.json : nom, extension, numéro, image), sans réseau ni prix.
+// Repli quand pokemontcg.io est lent ou en panne (TCGdex, l'autre repli, a un certificat expiré).
+async function chercherLocal(nameEn, n, total, max = 30) {
+  await Promise.race([loadArtDb(), sleep(5000)]);
+  const g = (artDb || []).find(x => x.lang === 'en');
+  if (!g || (!n && !nameEn)) return [];
+  const first = (nameEn || '').toLowerCase().split(' ')[0], hits = [];
+  const sansZ = x => String(x).toUpperCase().replace(/^([A-Z]*)0+(?=\d)/, '$1');
+  for (let i = 0; i < g.ids.length; i++) {
+    const id = g.ids[i], k = id.lastIndexOf('-'), local = id.slice(k + 1);
+    if (n && !numEq(sansZ(local), n)) continue;
+    if (first && !String(g.n[i] || '').toLowerCase().includes(first)) continue;
+    hits.push({ g, i, id, lang: 'en', tot: String((g.sets[id.slice(0, k)] || [])[1] ?? '') });
+  }
+  const bonTotal = total ? hits.filter(h => h.tot === String(total)) : [];
+  return (bonTotal.length ? bonTotal : hits).slice(-max).reverse().map(h => carteEmbarquee(h)).filter(Boolean);
+}
+let localNoted = false;
+async function withFallback(primary, nameEn, n, total = '') {
   try { return await primary(); }
   catch (err) {
+    const loc = await chercherLocal(nameEn, n, total).catch(() => []);
+    if (loc.length) {
+      if (!localNoted) { localNoted = true; toast('Base de cartes en ligne lente : résultats depuis la base intégrée (prix à compléter).'); }
+      return loc;
+    }
     try {
       const res = await tcgdexSearch(nameEn, n);
       if (!fallbackNoted) { fallbackNoted = true; toast('pokemontcg.io ne répond pas : recherche via TCGdex (base de secours).'); }
@@ -2785,8 +2808,8 @@ const chercherCartes = (n, total) => withFallback(async () => {
   let res = total ? await apiQuery(`${numQ(n, total)} set.printedTotal:${total}`) : [];
   if (!res.length) res = await apiQuery(numQ(n, total));
   return res;
-}, '', n);
-const chercherParNom = (en, n, big, total = '') => withFallback(() => apiQuery(`name:"${en.replace(/"/g, '')}*"` + (n ? ' ' + numQ(n, total) : ''), n ? 20 : (big ? 120 : 30)), en, n);
+}, '', n, total);
+const chercherParNom = (en, n, big, total = '') => withFallback(() => apiQuery(`name:"${en.replace(/"/g, '')}*"` + (n ? ' ' + numQ(n, total) : ''), n ? 20 : (big ? 120 : 30)), en, n, total);
 // Nombre de chiffres à corriger pour passer d'un numéro à l'autre (distance d'édition)
 function ecartNum(a, b) {
   a = String(a).replace(/^0+(?=.)/, ''); b = String(b).replace(/^0+(?=.)/, '');
@@ -4418,7 +4441,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v71';
+const APP_VERSION = 'v72';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
