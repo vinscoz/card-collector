@@ -2782,11 +2782,11 @@ async function withFallback(primary, nameEn, n) {
   }
 }
 const chercherCartes = (n, total) => withFallback(async () => {
-  let res = total ? await apiQuery(`number:${n} set.printedTotal:${total}`) : [];
-  if (!res.length) res = await apiQuery(`number:${n}`);
+  let res = total ? await apiQuery(`${numQ(n, total)} set.printedTotal:${total}`) : [];
+  if (!res.length) res = await apiQuery(numQ(n, total));
   return res;
 }, '', n);
-const chercherParNom = (en, n, big) => withFallback(() => apiQuery(`name:"${en.replace(/"/g, '')}*"` + (n ? ` number:${n}` : ''), n ? 20 : (big ? 120 : 30)), en, n);
+const chercherParNom = (en, n, big, total = '') => withFallback(() => apiQuery(`name:"${en.replace(/"/g, '')}*"` + (n ? ' ' + numQ(n, total) : ''), n ? 20 : (big ? 120 : 30)), en, n);
 // Nombre de chiffres à corriger pour passer d'un numéro à l'autre (distance d'édition)
 function ecartNum(a, b) {
   a = String(a).replace(/^0+(?=.)/, ''); b = String(b).replace(/^0+(?=.)/, '');
@@ -2815,8 +2815,8 @@ async function chercherProches(en, n, total) {
 function narrowCards(list, n, total, nameEn, max = 6) {
   let r = list;
   if (n) {
-    const exact = r.filter(c => String(c.number) === n && (!total || String(c.set?.printedTotal) === total));
-    const byNum = r.filter(c => String(c.number) === n);
+    const exact = r.filter(c => numEq(c.number, n) && (!total || String(c.set?.printedTotal) === total));
+    const byNum = r.filter(c => numEq(c.number, n));
     r = exact.length ? exact : (byNum.length ? byNum : r);
   }
   if (nameEn) {
@@ -2931,11 +2931,36 @@ function parseNumeroLibre(text) {
   return seul && Number(seul[1]) > 0 ? { num: String(Number(seul[1])), total: '' } : null;
 }
 function parseNumero(text) {
-  const matches = [...String(text).matchAll(/(\d{1,3})\s*\/\s*(\d{2,3})(?!\d)/g)];   // (?!\d) : pas une date du type 12/2023
+  // Préfixe de galerie (TG16/TG30, GG38/GG70, SV107/SV122, RC12/RC32) gardé dans le numéro : « TG16 »
+  const matches = [...String(text).matchAll(/(?:\b(TG|GG|SV|RC|H)\s*)?(\d{1,3})\s*\/\s*(?:TG|GG|SV|RC|H)?\s*(\d{2,3})(?!\d)/gi)];   // (?!\d) : pas une date du type 12/2023
   // Le numéro peut dépasser le total (cartes secrètes : 116/103, 245/198…)
-  const ok = matches.find(m => Number(m[1]) > 0 && Number(m[1]) <= Number(m[2]) * 2.5);
-  return ok ? { num: String(Number(ok[1])), total: String(Number(ok[2])) } : null;
+  const ok = matches.find(m => Number(m[2]) > 0 && Number(m[2]) <= Number(m[3]) * 2.5);
+  if (ok) return { num: (ok[1] ? ok[1].toUpperCase() : '') + String(Number(ok[2])), total: String(Number(ok[3])) };
+  // Promos Black Star : « SWSH050 », « SVP 085 », « SM210 », « XY150 »… (pas de total)
+  const p = String(text).match(/\b(SWSH|SVP|MEP|HGSS|SM|XY|BW|DP)\s*[- ]?\s*(\d{1,3})\b/i);
+  return p && Number(p[2]) > 0 ? { num: p[1].toUpperCase() + String(Number(p[2])), total: '' } : null;
 }
+const numTxt = n => n.total ? `${n.num}/${n.total}` : n.num;
+// Promos dont le numéro de la base n'a pas de lettres (SVP 085 = n° 85 de l'extension svp)
+const PROMO_SET = { SVP: 'svp', MEP: 'mep' };
+// Numéros de galerie : TG30 = Trainer Gallery (30 cartes), GG70 = Galarian Gallery de Zénith Suprême (70).
+// Le lecteur de chiffres ne voit pas les lettres : « 16/30 » peut être TG16.
+const GALERIE_TOTAL = { 30: 'TG', 70: 'GG' };
+// Écritures possibles d'un numéro dans la base (TG16 / TG016, 16 ou TG16 si le total est celui d'une galerie)
+function numVariantes(n, total) {
+  const m = String(n || '').toUpperCase().match(/^([A-Z]*)0*(\d+)$/);
+  if (!m) return [String(n)];
+  const pre = m[1] ? [m[1]] : ['', ...(GALERIE_TOTAL[Number(total)] ? [GALERIE_TOTAL[Number(total)]] : [])];
+  const out = new Set();
+  for (const p of pre) for (const d of p ? [m[2], m[2].padStart(2, '0'), m[2].padStart(3, '0')] : [m[2]]) out.add(p + d);
+  return [...out];
+}
+const numQ = (n, total) => {
+  const pr = String(n || '').toUpperCase().match(/^(SVP|MEP)0*(\d+)$/);
+  if (pr) return `set.id:${PROMO_SET[pr[1]]} (number:${pr[2]} OR number:${pr[2].padStart(3, '0')})`;
+  const v = numVariantes(n, total); return v.length === 1 ? `number:${v[0]}` : '(' + v.map(x => 'number:' + x).join(' OR ') + ')'; };
+// Même numéro de carte ? (TG016 = TG16 ; « 16 » lu sans lettres = TG16)
+const numEq = (a, n) => { const v = numVariantes(n, ''), x = String(a).toUpperCase(); return v.includes(x) || (/^\d+$/.test(String(n)) && x.replace(/^[A-Z]+0*/, '') === String(Number(n)) && /^(TG|GG)/.test(x)); };
 const dims = src => ({ w: src.naturalWidth || src.videoWidth || src.width, h: src.naturalHeight || src.videoHeight || src.height });
 const guideRect = (w, h) => { const gh = h * 0.74, gw = gh * 63 / 88; return { gx: (w - gw) / 2, gy: (h - gh) / 2, gw, gh }; };
 // Niveaux de gris, contraste étiré, et seuil automatique (Otsu) pour les chiffres
@@ -3131,7 +3156,7 @@ function detectCard(src) {
   // Garde le plus grand contour qui a la forme d'une carte. On passe par l'enveloppe convexe (un doigt ou un coin
   // arrondi n'empêche plus de trouver 4 côtés) et on augmente la tolérance jusqu'à obtenir un quadrilatère.
   // retrait : pixels à retirer vers le centre (les contours dilatés débordent un peu de la carte)
-  const essai = (contours, retrait) => {
+  const essai = (contours, retrait, solide = 0.85) => {
     for (let i = 0; i < contours.size(); i++) {
       const c = contours.get(i), hull = new cv.Mat(), approx = new cv.Mat();
       try {
@@ -3139,7 +3164,7 @@ function detectCard(src) {
         if (aireC < minAire || aireC <= bestAire) continue;
         cv.convexHull(c, hull, false, true);
         const aireH = cv.contourArea(hull);
-        if (aireC / aireH < 0.85) continue;                       // forme trop creuse : pas un rectangle plein
+        if (aireC / aireH < solide) continue;                     // forme trop creuse : pas un rectangle plein
         const peri = cv.arcLength(hull, true);
         for (const e of [0.02, 0.03, 0.045, 0.06]) { cv.approxPolyDP(hull, approx, e * peri, true); if (approx.rows <= 4) break; }
         if (approx.rows !== 4) continue;
@@ -3147,8 +3172,9 @@ function detectCard(src) {
         if (!ratioOK(quadRatio(q)) || aireH / cv.contourArea(approx) < 0.9) continue;
         // Quadrilatère collé aux bords de l'image (2 coins ou plus à moins de 3 %) : c'est le fond (dégradé de lumière,
         // tissu), pas la carte. Sinon il l'emporte sur la carte, plus petite, et la lecture se fait sur le fond.
-        const mx = W * 0.03, my = H * 0.03;
-        if (q.filter(p => p.x < mx || p.x > W - mx || p.y < my || p.y > H - my).length >= 2) continue;
+        // Seuls les coins proches des COINS de l'image comptent : une carte collée à un bord reste acceptée.
+        const mx = W * 0.06, my = H * 0.06;
+        if (q.filter(p => (p.x < mx || p.x > W - mx) && (p.y < my || p.y > H - my)).length >= 2) continue;
         const cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4, cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4;
         best = q.map(p => { const dx = p.x - cx, dy = p.y - cy, l = Math.hypot(dx, dy) || 1; return { x: p.x - dx / l * retrait, y: p.y - dy / l * retrait }; });
         bestAire = aireH;
@@ -3193,7 +3219,7 @@ function detectCard(src) {
     cv.morphologyEx(masque, masque, cv.MORPH_OPEN, k5); cv.morphologyEx(masque, masque, cv.MORPH_CLOSE, k5);
     const contoursM = keep(new cv.MatVector()), hierM = keep(new cv.Mat());
     cv.findContours(masque, contoursM, hierM, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-    essai(contoursM, 0);
+    essai(contoursM, 0, 0.7);
     if (!best) return null;
     return {
       quad: best.map(p => ({ x: p.x * k, y: p.y * k })),
@@ -3280,13 +3306,16 @@ async function lireCarte(carte) {
    (cartes japonaises). Les mêmes dessins existent souvent en japonais et en anglais/français : la langue
    est décidée par le nom lu (alphabet latin : FR/EN, sinon JP). */
 const ART = { x0: 0.10, y0: 0.12, x1: 0.90, y1: 0.50 };
-const ART_SUR = 12, ART_MAX = 22, ART_ECART = 4;   // seuils en bits sur 128 (voir l'auto-test du workflow)
+const ART_SUR = 12, ART_MAX = 22, ART_ECART = 4;
+const ART_MARGES = [0, 0.025, 0.05];   // seuils en bits sur 128 (voir l'auto-test du workflow)
 const artC = document.createElement('canvas'); artC.width = artC.height = 288;
-function artHash(c) {
-  const w = c.width, h = c.height, x = artC.getContext('2d', { willReadFrequently: true });
+// ins : part de la carte redressée à ignorer sur chaque bord (bord de sleeve ou de toploader détecté avec la carte)
+function artHash(c, ins = 0) {
+  const x = artC.getContext('2d', { willReadFrequently: true });
+  const ox = c.width * ins, oy = c.height * ins, w = c.width - 2 * ox, h = c.height - 2 * oy;
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-  const sx = Math.round(w * ART.x0), sy = Math.round(h * ART.y0);
-  x.drawImage(c, sx, sy, Math.round(w * ART.x1) - sx, Math.round(h * ART.y1) - sy, 0, 0, 288, 288);
+  const sx = Math.round(ox + w * ART.x0), sy = Math.round(oy + h * ART.y0);
+  x.drawImage(c, sx, sy, Math.round(ox + w * ART.x1) - sx, Math.round(oy + h * ART.y1) - sy, 0, 0, 288, 288);
   const d = x.getImageData(0, 0, 288, 288).data, a = new Float64Array(72 * 72);
   for (let y = 0, i = 0; y < 288; y++) for (let xx = 0; xx < 288; xx++, i += 4)
     a[(y >> 2) * 72 + (xx >> 2)] += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
@@ -3334,16 +3363,20 @@ function reconnaitreIllustration(carte) {
   if (!artDb) { loadArtDb(); return null; }   // pas encore chargée (ou échec) : nouvel essai, lecture du texte en attendant
   if (!carte) return null;
   let best = null, plusProche = 999;
-  for (const c of [carte, rotate180(carte)]) {
-    const m = artProches(artHash(c), 128, 1);
+  // Plusieurs marges : la carte seule, ou la carte dans une sleeve / un toploader (le contour trouvé est alors plus grand)
+  for (const c of [carte, rotate180(carte)]) for (const ins of ART_MARGES) {
+    const hh = artHash(c, ins), m = artProches(hh, 128, 1);
     if (m.length) plusProche = Math.min(plusProche, m[0].d);
-    if (m.length && m[0].d <= ART_MAX && (!best || m[0].d < best.m[0].d)) best = { c, m: artProches(artHash(c)) };
+    if (m.length && m[0].d <= ART_MAX && (!best || m[0].d < best.m[0].d)) best = { c, m: artProches(hh) };
   }
   artDiag = best ? `reconnue à ${best.m[0].d} bits` : `aucune assez proche (meilleure à ${plusProche} bits, seuil ${ART_MAX})`;
   if (!best) return null;
   const d = best.m[0].d, cands = best.m.filter(x => x.d <= d + ART_ECART);
   return { carte: best.c, cands, d, sur: d <= ART_SUR, cle: cands.map(x => x.lang + ':' + x.id).sort().join('|') };
 }
+// Image complète (https://…) embarquée dans vendor/hashes.json : galeries TG/GG, absentes des images TCGdex
+const imgEmb = img => /^https:\/\//.test(img || '') ? img : '';
+function avecImageEmb(c, x) { if (c && !c.images?.small && imgEmb(x.g.img[x.i])) c.images = { small: imgEmb(x.g.img[x.i]) }; return c; }
 // Carte construite depuis vendor/hashes.json seul (nom, extension, numéro, image), sans prix
 function carteEmbarquee(x, enName = '') {
   const g = x.g, i = x.i, nm = g.n[i] || '', img = g.img[i] || '', ja = x.lang === 'ja';
@@ -3352,7 +3385,7 @@ function carteEmbarquee(x, enName = '') {
   if (!nm && !img) return null;
   const c = { id: (ja ? 'tcgdex:ja:' : 'tcgdex:') + x.id, name: ja ? (enName || nm) : nm, number: num,
     set: { id: setId, name: ja ? `${st[0] || setId} (${setId})` : st[0], printedTotal: st[1] ?? '' },
-    images: { small: jpImgUrl(img) || (img ? 'https://assets.tcgdex.net/' + img + '/low.webp' : '') }, cardmarket: null, rarity: '', variants: null };
+    images: { small: jpImgUrl(img) || imgEmb(img) || (img ? 'https://assets.tcgdex.net/' + img + '/low.webp' : '') }, cardmarket: null, rarity: '', variants: null };
   if (ja) { c.nameJp = nm; c.set.code = setId; }
   return c;
 }
@@ -3369,7 +3402,7 @@ async function cartesIllustration(ill, nomLu) {
   // Fiche complète par l'API ; si elle ne répond pas (certificat expiré, hors ligne…) : fiche embarquée
   const intl = ill.cands.find(x => x.lang !== 'ja' && x.g.n[x.i]), enName = intl ? intl.g.n[intl.i] : '';
   const cards = (await Promise.all(cands.slice(0, 8).map(x => tcgdexJson('/cards/' + encodeURIComponent(x.id), x.lang)
-    .then(c => x.lang === 'ja' ? avecImageJp(fromTcgdexJa(c)) : fromTcgdex(c)).catch(() => carteEmbarquee(x, enName))))).filter(Boolean);
+    .then(c => x.lang === 'ja' ? avecImageJp(fromTcgdexJa(c)) : avecImageEmb(fromTcgdex(c), x)).catch(() => carteEmbarquee(x, enName))))).filter(Boolean);
   langLue = latin ? langFromText(nomLu) : 'JP';
   return { cards, titre: 'Illustration reconnue' + (cards[0] ? ' : ' + cards[0].name : '') + note };
 }
@@ -3389,12 +3422,12 @@ function setStep(id, state, text) { const el = $(id); el.className = 'step ' + s
 function setLecture(n, nomLu, nameEn, raw) {
   const box = $(UI().lect); if (!box) return;
   const chip = (titre, val, detail) => `<div class="chip ${val ? 'ok' : 'none'}"><b>${titre}</b><span>${val ? esc(val) : 'non lu'}</span>${detail ? `<small>vu : « ${esc(detail)} »</small>` : ''}</div>`;
-  box.innerHTML = chip('Numéro lu', n ? `${n.num}/${n.total}` : '', n ? '' : raw) + chip('Nom lu', nameEn || '', nameEn ? '' : nomLu);
+  box.innerHTML = chip('Numéro lu', n ? numTxt(n) : '', n ? '' : raw) + chip('Nom lu', nameEn || '', nameEn ? '' : nomLu);
 }
 // Recopie la lecture dans les champs de correction, sauf si l'utilisateur est en train d'y écrire
 function remplirChamps(n, nameEn) {
   const ui = UI(), a = $(ui.num), b = $(ui.name);
-  if (n && document.activeElement !== a) a.value = `${n.num}/${n.total}`;
+  if (n && document.activeElement !== a) a.value = numTxt(n);
   if (nameEn && document.activeElement !== b) b.value = nameEn;
 }
 function afficherCartes(cards, titre) {
@@ -3459,7 +3492,7 @@ async function trouverCartesBase(n, total, nameEn, ext = '') {
   {
     let list = [], note = '';
     if (n && nameEn) {
-      list = await chercherParNom(nameEn, n);
+      list = await chercherParNom(nameEn, n, false, total);
       // Rien avec ce nom et ce numéro : le numéro est sans doute mal lu d'un chiffre, on se fie au nom et au total
       if (!list.length && total) {
         list = await chercherProches(nameEn, n, total);
@@ -4123,7 +4156,7 @@ async function startLive() {
       setStep('stepRead', 'wait', 'Numéro et nom : illisibles, nouvel essai…');
       continue;
     }
-    info = [n ? `n°${n.num}/${n.total}` : '', nameEn].filter(Boolean).join(', ');
+    info = [n ? `n°${numTxt(n)}` : '', nameEn].filter(Boolean).join(', ');
     const ids = [n && 'n:' + n.num + '/' + n.total, nameEn && 'm:' + nameEn].filter(Boolean);
     history.push(ids);
     const recent = history.slice(-4).flat();
@@ -4131,7 +4164,7 @@ async function startLive() {
     const confirmed = (n && nameEn) || ids.some(id => recent.filter(x => x === id).length >= 2);
     if (!confirmed) { setHud('Lu : ' + info + ', vérification…'); setStep('stepRead', 'wait', 'Lu : ' + info + ' (vérification)'); continue; }
     setStep('stepRead', 'ok', 'Lu : ' + info);
-    $('scanManual').value = n ? `${n.num}/${n.total}` : '';
+    $('scanManual').value = n ? numTxt(n) : '';
     $('scanName').value = nameEn || '';
     } else setStep('stepRead', 'ok', 'Illustration reconnue : ' + info);
     if (scanContinu()) {
@@ -4262,7 +4295,7 @@ $('btnScanRun').onclick = async () => {
     const nameEn = nameFromText(nomLu);
     langLue = langFromText(nomLu);
     setDebug(`Zone numéro : « ${raw || 'rien'} » | Zone nom : « ${nomLu || 'rien'} »${nameEn ? ' → ' + nameEn : ''}` + debugCarte(det, retournee, 'photo entière'));
-    $('photoManual').value = n ? `${n.num}/${n.total}` : '';
+    $('photoManual').value = n ? numTxt(n) : '';
     $('photoName').value = nameEn || '';
     setLecture(n, nomLu, nameEn, raw);
     if (!n && !nameEn) { setStatus('Ni numéro ni nom reconnus. Saisis-les ci-dessus, puis Chercher.'); return; }
@@ -4385,7 +4418,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v70';
+const APP_VERSION = 'v71';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');

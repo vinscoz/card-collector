@@ -91,6 +91,91 @@ def save(db):
         json.dump({'v': 1, 'date': time.strftime('%Y-%m-%d'), 'langs': langs}, f, separators=(',', ':'))
 
 
+# Galeries (Trainer Gallery TG, Galarian Gallery GG) : TCGdex n'a pas leurs images. On les prend chez
+# pokemontcg.io (images publiques), sous l'identifiant TCGdex (« swsh11tg-TG16 ») pour que l'appli les retrouve.
+GALERIES = {'swsh9tg': 'swsh9tg', 'swsh10tg': 'swsh10tg', 'swsh11tg': 'swsh11tg', 'swsh12tg': 'swsh12tg',
+            'swsh12.5gg': 'swsh12pt5gg',
+            # Autres extensions sans images chez TCGdex : Shining Fates (coffre chromatique SV), Légendes Brillantes, Majesté des Dragons
+            'swsh4.5sv': 'swsh45sv', 'sm3.5': 'sm35', 'sm7.5': 'sm75',
+            # Promos Black Star : quelques cartes sans image chez TCGdex
+            'svp': 'svp', 'swshp': 'swshp', 'smp': 'smp', 'mep': 'mep'}
+
+
+def num_norm(x):
+    """« SWSH050 » et « SWSH50 », « 085 » et « 85 » : même numéro."""
+    import re
+    m = re.match(r'^([A-Za-z]*)0*(\d+)$', str(x))
+    return (m.group(1).upper() + m.group(2)) if m else str(x)
+
+
+def ptcg_cartes(pid):
+    """Toutes les cartes d'une extension pokemontcg.io (par pages de 100 : 250 d'un coup renvoie parfois 500)."""
+    out, page = [], 1
+    while True:
+        j = json.loads(get(f'https://api.pokemontcg.io/v2/cards?q=set.id:{pid}&pageSize=100&page={page}&select=id,name,number,images'))
+        out += j.get('data', [])
+        if len(out) >= j.get('totalCount', 0) or not j.get('data'):
+            return out
+        page += 1
+
+
+def norm_nom(x):
+    import re
+    return re.sub(r'[^a-z0-9]', '', (x or '').lower().replace('&', 'and'))
+
+
+RAPPORT = []
+
+
+def galeries(d):
+    """Complète la base anglaise avec pokemontcg.io pour toute extension où il manque des cartes
+    (images absentes de TCGdex : galeries TG/GG, coffres SV, promos…). Les extensions inconnues de
+    TCGdex gardent l'identifiant pokemontcg.io."""
+    out = []
+    try:
+        psets = json.loads(get('https://api.pokemontcg.io/v2/sets?pageSize=250&select=id,name,total,printedTotal')).get('data', [])
+    except Exception as e:
+        print(f'  pokemontcg.io indisponible : {e}', flush=True)
+        return out
+    tsets = SETS.get('en', {})
+    parnom = {norm_nom(v[0]): k for k, v in tsets.items()}
+    inv = {v: k for k, v in GALERIES.items()}
+    compte = {}
+    for i in d:
+        k = i.rsplit('-', 1)[0]; compte[k] = compte.get(k, 0) + 1
+    for ps in psets:
+        pid = ps['id']
+        tid = inv.get(pid) or (pid if pid in tsets else None) or parnom.get(norm_nom(ps.get('name')))
+        if not tid:
+            tid = pid
+            tsets[pid] = [ps.get('name') or '', ps.get('printedTotal') or '']
+        if compte.get(tid, 0) >= (ps.get('total') or 0):
+            continue
+        time.sleep(1.5)   # pokemontcg.io sans clé : limite de débit, sinon erreurs 500/429
+        try:
+            try:
+                cartes = ptcg_cartes(pid)
+            except Exception:
+                time.sleep(20)
+                cartes = ptcg_cartes(pid)
+        except Exception as e:
+            print(f'  {pid} : {e}', flush=True)
+            RAPPORT.append((tid, pid, compte.get(tid, 0), ps.get('total'), 'erreur'))
+            continue
+        n = 0
+        deja = {num_norm(i.rsplit('-', 1)[1]) for i in d if i.rsplit('-', 1)[0] == tid}
+        for c in cartes:
+            cid, img = f"{tid}-{c['number']}", (c.get('images') or {}).get('small')
+            if not img or (cid not in d and num_norm(c['number']) in deja):   # déjà là sous l'écriture TCGdex
+                continue
+            META['en'][cid] = (c.get('name') or '', img)
+            if cid not in d:
+                out.append({'id': cid, '_img': img}); n += 1; deja.add(num_norm(c['number']))
+        RAPPORT.append((tid, pid, compte.get(tid, 0), ps.get('total'), f'+{n}'))
+    print(f'  pokemontcg.io : {len(psets)} extensions, {len(out)} cartes à ajouter', flush=True)
+    return out
+
+
 def build():
     db = load()
     for lang in ('en', 'fr', 'ja'):
@@ -103,9 +188,17 @@ def build():
         todo = [c for c in cards if c.get('image') and c['id'] not in d and c['id'] not in skip]
         print(f'{lang}: {len(cards)} cartes, {len(d)} déjà faites, {len(todo)} à faire', flush=True)
 
+        if lang == 'en':
+            todo += galeries(d)
+        sans = {}
+        for c in cards:
+            if not c.get('image'):
+                k = c['id'].rsplit('-', 1)[0]; sans[k] = sans.get(k, 0) + 1
+        print(f'{lang}: cartes sans image par extension : {sorted(sans.items(), key=lambda x: -x[1])[:15]}', flush=True)
+
         def one(c):
             try:
-                return c['id'], art_hash(Image.open(io.BytesIO(get(c['image'] + '/low.webp'))))
+                return c['id'], art_hash(Image.open(io.BytesIO(get(c.get('_img') or c['image'] + '/low.webp'))))
             except Exception as e:
                 return c['id'], None
 
@@ -121,6 +214,11 @@ def build():
                     save(db)
         print(f'{lang}: +{ok}, {ko} échecs', flush=True)
         save(db)
+    print('Couverture (extension, id pokemontcg, déjà là, total pokemontcg, ajout) :', flush=True)
+    for r in RAPPORT:
+        print('  ', *r, flush=True)
+    for l, dd in db.items():
+        print(f'{l}: {len(dd)} empreintes au total', flush=True)
     return db
 
 
