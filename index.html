@@ -625,7 +625,7 @@
   <div class="vhead"><div class="vtop"><h1>Plus</h1></div></div>
   <h3>Outils</h3>
   <div class="group">
-    <button id="btnCmBatch"><svg class="i"><use href="#i-dl"/></svg>Compléter depuis les liens Cardmarket<span class="go">›</span></button>
+    <button id="btnCmBatch"><svg class="i"><use href="#i-dl"/></svg>Compléter depuis les liens Cardmarket existants dans la collection<span class="go">›</span></button>
     <button id="btnColsOpen"><svg class="i"><use href="#i-folder"/></svg>Gérer les collections<span class="go">›</span></button>
     <button id="btnSettings"><svg class="i"><use href="#i-gear"/></svg>Réglages<span class="go">›</span></button>
   </div>
@@ -648,6 +648,7 @@
   </div>
   <p class="hint" id="backupInfo2"></p>
   <p class="hint" id="appVersion"></p>
+  <div class="group"><button id="btnUpdate" type="button"><svg class="i"><use href="#i-dl"/></svg>Recherche de mise à jour<span class="go">›</span></button></div>
   <input type="file" id="fileImport" accept=".xlsx,.xls,.csv" hidden>
   <input type="file" id="fileRestore" accept=".json" hidden>
 </section>
@@ -4627,7 +4628,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v72';
+const APP_VERSION = 'v74';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
@@ -4986,6 +4987,25 @@ if ((location.protocol === 'https:' || location.hostname === 'localhost') && 'se
   }
 }
 
+/* Bouton « Recherche de mise à jour » (Plus) : vérifie sw.js et recharge si une nouvelle version existe */
+$('btnUpdate').onclick = async () => {
+  const b = $('btnUpdate'); b.disabled = true;
+  try {
+    const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+    if (!reg) { location.reload(); return; }
+    await reg.update();
+    const nw = reg.installing || reg.waiting;
+    if (!nw) { toast('Appli à jour (' + APP_VERSION + ').'); return; }
+    toast('Nouvelle version trouvée, installation…');
+    const go = () => location.reload();
+    if (nw.state === 'activated') return go();
+    navigator.serviceWorker.addEventListener('controllerchange', go, { once: true });
+    nw.addEventListener('statechange', () => { if (nw.state === 'activated') go(); });
+    nw.postMessage?.('skipWaiting');
+  } catch (e) { toast('Vérification impossible (hors ligne ?).', 'err'); }
+  finally { b.disabled = false; }
+};
+
 /* =====================================================================
    15b. Sauvegarde en ligne (Firebase) : un compte par personne, synchro auto entre appareils.
    La collection reste d'abord enregistrée sur l'appareil (fonctionne hors ligne) ; une copie
@@ -5235,7 +5255,7 @@ function renderSync() {
   const when = sync.at ? new Date(sync.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
   const state = sync.err ? '⚠️ ' + sync.err : sync.st.dirty || sync.busy ? 'Envoi en cours…' : `✓ Synchronisé${when ? ' à ' + when : ''}`;
   box.innerHTML = `<p class="hint">Connecté : <b>${esc(sync.user.email || '')}</b> · ${esc(state)}</p>
-    <div class="bar"><button id="syncNow">Synchroniser maintenant</button><button id="syncOut">Se déconnecter</button></div>`;
+    <div class="bar" style="flex-wrap:nowrap"><button id="syncNow" style="flex:1">Synchroniser maintenant</button><button id="syncOut" style="flex:1">Se déconnecter</button></div>`;
   $('syncNow').onclick = async () => { sync.err = ''; await push(true); if (!sync.err) toast('Collection synchronisée.'); };
   $('syncOut').onclick = async () => {
     const c = await ask({
