@@ -151,8 +151,13 @@ def galeries(d):
             tsets[pid] = [ps.get('name') or '', ps.get('printedTotal') or '']
         if compte.get(tid, 0) >= (ps.get('total') or 0):
             continue
+        time.sleep(1.5)   # pokemontcg.io sans clé : limite de débit, sinon erreurs 500/429
         try:
-            cartes = ptcg_cartes(pid)
+            try:
+                cartes = ptcg_cartes(pid)
+            except Exception:
+                time.sleep(20)
+                cartes = ptcg_cartes(pid)
         except Exception as e:
             print(f'  {pid} : {e}', flush=True)
             RAPPORT.append((tid, pid, compte.get(tid, 0), ps.get('total'), 'erreur'))
