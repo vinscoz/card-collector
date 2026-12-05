@@ -2932,7 +2932,7 @@ function parseNumeroLibre(text) {
 }
 function parseNumero(text) {
   // Préfixe de galerie (TG16/TG30, GG38/GG70, SV107/SV122, RC12/RC32) gardé dans le numéro : « TG16 »
-  const matches = [...String(text).matchAll(/(?:\b(TG|GG|SV|RC)\s*)?(\d{1,3})\s*\/\s*(?:TG|GG|SV|RC)?\s*(\d{2,3})(?!\d)/gi)];   // (?!\d) : pas une date du type 12/2023
+  const matches = [...String(text).matchAll(/(?:\b(TG|GG|SV|RC|H)\s*)?(\d{1,3})\s*\/\s*(?:TG|GG|SV|RC|H)?\s*(\d{2,3})(?!\d)/gi)];   // (?!\d) : pas une date du type 12/2023
   // Le numéro peut dépasser le total (cartes secrètes : 116/103, 245/198…)
   const ok = matches.find(m => Number(m[2]) > 0 && Number(m[2]) <= Number(m[3]) * 2.5);
   if (ok) return { num: (ok[1] ? ok[1].toUpperCase() : '') + String(Number(ok[2])), total: String(Number(ok[3])) };
