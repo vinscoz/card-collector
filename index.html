@@ -3305,6 +3305,7 @@ const WARP_W = 630, WARP_H = 880;    // taille de la carte redressée
 // Aire minimale de la carte (part de l'image). 0,8 % et non 2 % : une carte haute de 15 % de l'image
 // ne couvre que ≈ 0,9 % d'une image 16:9 en paysage, elle serait rejetée à 2 %.
 const CARD_MIN_AIRE = 0.008;
+const SOLIDE_M2 = 0.7;
 const detC = document.createElement('canvas');       // image réduite pour la détection
 const warpSrcC = document.createElement('canvas');   // zone de la carte avant redressement
 let cvLoading = null;
@@ -3328,6 +3329,14 @@ function quadRatio(q) {
   return Math.min(a, b) / Math.max(a, b, 1e-6);
 }
 const ratioOK = r => r >= 0.62 && r <= 0.80;
+// Angles du quadrilatère proches de l'angle droit (± 20°) : une carte vue de face, même un peu en biais
+function anglesOK(q) {
+  return q.every((p, i) => {
+    const a = q[(i + 3) % 4], b = q[(i + 1) % 4], ux = a.x - p.x, uy = a.y - p.y, vx = b.x - p.x, vy = b.y - p.y;
+    const cos = (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) || 1);
+    return Math.abs(Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI - 90) <= 20;
+  });
+}
 // Cherche la carte dans l'image. Renvoie { quad: [4 points à l'échelle d'origine], score, aire, ms } ou null.
 // score : 0 à 1 (proximité du format carte) ; aire : part de l'image ; ms : durée
 function detectCard(src) {
@@ -3358,17 +3367,30 @@ function detectCard(src) {
         if (aireC / aireH < solide) continue;                     // forme trop creuse : pas un rectangle plein
         const peri = cv.arcLength(hull, true);
         for (const e of [0.02, 0.03, 0.045, 0.06]) { cv.approxPolyDP(hull, approx, e * peri, true); if (approx.rows <= 4) break; }
-        if (approx.rows !== 4) continue;
-        const d = approx.data32S, q = [0, 1, 2, 3].map(j => ({ x: d[j * 2], y: d[j * 2 + 1] }));
-        if (!ratioOK(quadRatio(q)) || aireH / cv.contourArea(approx) < 0.9) continue;
+        let q = null, aireQ = aireH;
+        if (approx.rows === 4) {
+          const d = approx.data32S; q = [0, 1, 2, 3].map(j => ({ x: d[j * 2], y: d[j * 2 + 1] }));
+          if (!ratioOK(quadRatio(q)) || aireH / cv.contourArea(approx) < 0.9) q = null;
+          // Forme peu pleine (carte sombre sur fond sombre : un coin manque) : un quadrilatère aux angles tordus est faux
+          else if (aireC / aireH < 0.85 && !anglesOK(q)) q = null;
+        }
+        // Repli (méthode « écart au fond » seulement) : plus petit rectangle tourné qui contient la forme
+        if (!q && solide < 0.85) {
+          const rr = cv.minAreaRect(c), aireR = rr.size.width * rr.size.height;
+          const r = cv.RotatedRect.points(rr).map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }));
+          if (aireR > 0 && aireC / aireR >= 0.7 && ratioOK(quadRatio(r))) { q = r; aireQ = aireR; }
+        }
+        if (!q) continue;
+        const aireH0 = aireH;
         // Quadrilatère collé aux bords de l'image (2 coins ou plus à moins de 3 %) : c'est le fond (dégradé de lumière,
         // tissu), pas la carte. Sinon il l'emporte sur la carte, plus petite, et la lecture se fait sur le fond.
-        // Seuls les coins proches des COINS de l'image comptent : une carte collée à un bord reste acceptée.
-        const mx = W * 0.06, my = H * 0.06;
-        if (q.filter(p => (p.x < mx || p.x > W - mx) && (p.y < my || p.y > H - my)).length >= 2) continue;
+        // Une carte peut toucher un bord ; un grand quadrilatère collé aux bords, ou calé dans les coins, est le fond.
+        const mx = W * 0.03, my = H * 0.03;
+        if (q.filter(p => p.x < mx || p.x > W - mx || p.y < my || p.y > H - my).length >= 2 && aireH0 > 0.45 * W * H) continue;
+        if (q.filter(p => (p.x < 2 * mx || p.x > W - 2 * mx) && (p.y < 2 * my || p.y > H - 2 * my)).length >= 2) continue;
         const cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4, cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4;
         best = q.map(p => { const dx = p.x - cx, dy = p.y - cy, l = Math.hypot(dx, dy) || 1; return { x: p.x - dx / l * retrait, y: p.y - dy / l * retrait }; });
-        bestAire = aireH;
+        bestAire = Math.max(aireH, aireQ);
       } finally { approx.delete(); hull.delete(); c.delete(); }
     }
   };
@@ -3410,7 +3432,7 @@ function detectCard(src) {
     cv.morphologyEx(masque, masque, cv.MORPH_OPEN, k5); cv.morphologyEx(masque, masque, cv.MORPH_CLOSE, k5);
     const contoursM = keep(new cv.MatVector()), hierM = keep(new cv.Mat());
     cv.findContours(masque, contoursM, hierM, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-    essai(contoursM, 0, 0.7);
+    essai(contoursM, 0, SOLIDE_M2);   // forme moins pleine acceptée (carte sans bord)
     if (!best) return null;
     return {
       quad: best.map(p => ({ x: p.x * k, y: p.y * k })),
@@ -3509,7 +3531,11 @@ async function lireCarte(carte) {
 const ART = { x0: 0.10, y0: 0.12, x1: 0.90, y1: 0.50 };
 const ART_SUR = 12, ART_MAX = 22, ART_ECART = 4;
 // Marges essayées : carte seule, sleeve, toploader (carte calée en bas, en haut ou au milieu du plastique)
-const ART_MARGES = [0, 0.025, 0.05, [0.085, 0.11, 0.085, 0.02], [0.085, 0.02, 0.085, 0.11], [0.085, 0.065, 0.085, 0.065]];   // seuils en bits sur 128 (voir l'auto-test du workflow)
+const ART_MARGES = [0, 0.025, 0.05, [0.085, 0.11, 0.085, 0.02], [0.085, 0.02, 0.085, 0.11], [0.085, 0.065, 0.085, 0.065]];
+// Décalages de ±1,5 % essayés autour des meilleures marges (contour un peu de travers, scan de la base cadré
+// autrement) : l'empreinte est très sensible au cadrage.
+const ART_DECALAGES = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].map(([x, y]) => [x * 0.015, y * 0.015]);
+const margeArr = m => Array.isArray(m) ? m : [m, m, m, m];   // seuils en bits sur 128 (voir l'auto-test du workflow)
 const artC = document.createElement('canvas'); artC.width = artC.height = 288;
 // ins : part de la carte redressée à ignorer sur chaque bord (bord de sleeve ou de toploader détecté avec la carte)
 // ins : nombre (même marge partout) ou [gauche, haut, droite, bas] en fractions
@@ -3563,22 +3589,56 @@ function artProches(hash, max = ART_MAX, lim = 12) {
 }
 // Carte redressée → { carte (dans le bon sens), cands (même dessin, à ART_ECART près du meilleur), d, sur }
 // ou null si aucune illustration connue n'est assez proche
-function reconnaitreIllustration(carte, brute = null) {
+// Distance à l'illustration la plus proche, sans rien garder d'autre (rapide : arrêt dès qu'on dépasse le meilleur)
+function artMin(hash, max) {
+  let best = max + 1;
+  for (const g of artDb || []) {
+    const h = g.h;
+    for (let o = 0, n = g.ids.length * 16; o < n; o += 16) {
+      let d = 0;
+      for (let k = 0; k < 16 && d < best; k++) d += POP8[h[o + k] ^ hash[k]];
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+function reconnaitreIllustration(carte) {
   if (!artDb) { loadArtDb(); return null; }   // pas encore chargée (ou échec) : nouvel essai, lecture du texte en attendant
   if (!carte) return null;
-  let best = null, plusProche = 999;
-  // Carte retrouvée dans un toploader (affiner) : on essaie aussi l'image d'avant, au cas où la découpe serait fausse
-  const sources = brute && brute !== carte ? [carte, rotate180(carte), brute, rotate180(brute)] : [carte, rotate180(carte)];
-  // Plusieurs marges : la carte seule, ou la carte dans une sleeve / un toploader (le contour trouvé est alors plus grand)
-  for (const c of sources) for (const ins of ART_MARGES) {
-    const hh = artHash(c, ins), m = artProches(hh, 128, 1);
-    if (m.length) plusProche = Math.min(plusProche, m[0].d);
-    if (m.length && m[0].d <= ART_MAX && (!best || m[0].d < best.m[0].d)) best = { c, m: artProches(hh) };
+  let best = null, bestD = 40;
+  const essai = (c, ins) => { const hh = artHash(c, ins), d = artMin(hh, 40); if (d < bestD) { bestD = d; best = { c, hh }; } return d; };
+  // 1. Marges sans décalage (carte seule, sleeve, toploader), dans les deux sens ; arrêt dès qu'elle est reconnue de près
+  const essais = [];
+  for (const c of [carte, rotate180(carte)]) {
+    for (const m of ART_MARGES) { essais.push({ c, m: margeArr(m), d: essai(c, margeArr(m)) }); if (bestD <= ART_SUR) break; }
+    if (bestD <= ART_SUR) break;
   }
-  artDiag = best ? `reconnue à ${best.m[0].d} bits` : `aucune assez proche (meilleure à ${plusProche} bits, seuil ${ART_MAX})`;
-  if (!best) return null;
-  const d = best.m[0].d, cands = best.m.filter(x => x.d <= d + ART_ECART);
+  // 2. Décalages autour des 2 meilleures marges
+  if (bestD > ART_SUR) {
+    essais.sort((a, b) => a.d - b.d);
+    for (const { c, m: [l, t, r, b] } of essais.slice(0, 2)) {
+      for (const [dx, dy] of ART_DECALAGES) { essai(c, [l + dx, t + dy, r - dx, b - dy]); if (bestD <= ART_SUR) break; }
+      if (bestD <= ART_SUR) break;
+    }
+  }
+  artDiag = best && bestD <= ART_MAX ? `reconnue à ${bestD} bits` : `aucune assez proche (meilleure à ${best ? bestD : '> 40'} bits, seuil ${ART_MAX})`;
+  if (!best || bestD > ART_MAX) return null;
+  const m = artProches(best.hh), d = m[0].d, cands = m.filter(x => x.d <= d + ART_ECART);
   return { carte: best.c, cands, d, sur: d <= ART_SUR, cle: cands.map(x => x.lang + ':' + x.id).sort().join('|') };
+}
+// Carte redressée → reconnaissance ; si elle n'est pas sûre, on cherche la carte dans un éventuel toploader (affiner)
+// et on garde le meilleur. Renvoie { ill, carte } (carte : image à lire si l'illustration n'est pas reconnue).
+function reconnaitreAvecToploader(brute) {
+  let ill = reconnaitreIllustration(brute), carte = brute;
+  if (brute && artDb && !(ill && ill.sur)) {
+    const af = affiner(brute);
+    if (af !== brute) {
+      const ill2 = reconnaitreIllustration(af);
+      if (ill2 && (!ill || ill2.d < ill.d)) ill = ill2;
+      carte = af;
+    }
+  }
+  return { ill, carte };
 }
 // Image complète (https://…) embarquée dans vendor/hashes.json : galeries TG/GG, absentes des images TCGdex
 const imgEmb = img => /^https:\/\//.test(img || '') ? img : '';
@@ -4322,10 +4382,10 @@ async function startLive() {
     let n = null, raw = '', nomLu = '', retournee = false, lueSurCarte = false, ill = null;
     try {
       // Carte détectée : on lit la carte redressée ; sinon (« Lire maintenant » sans carte, ou ancien mode) le cadre fixe
-      const brute = det ? warpCard(f, det.quad) : null, carte = affiner(brute);
+      const brute = det ? warpCard(f, det.quad) : null, rec = reconnaitreAvecToploader(brute), carte = rec.carte;
       sigDerniere = carte ? cardSig(carte) : null; sigFDerniere = sig;
       // Illustration reconnue : seul le nom est lu (pour la langue), pas le numéro
-      ill = reconnaitreIllustration(carte, brute);
+      ill = rec.ill;
       if (ill && ill.cle === artBloque) ill = null;   // fiches introuvables (hors ligne…) : lecture du texte
       if (ill) { scan.stable = true; scan.apercu = ill.carte; nomLu = await readName(ill.carte, 'carte'); }
       else if (carte) {
@@ -4480,13 +4540,13 @@ $('btnScanRun').onclick = async () => {
     try {
       await Promise.race([loadCv(), sleep(20000).then(() => { throw new Error('trop long'); })]);
       det = detectCard(img);
-      brute = det && warpCard(img, det.quad); carte = affiner(brute);
+      brute = det && warpCard(img, det.quad); carte = brute;
     } catch (e) { if (!cvPret()) cvIndispo('Détection automatique indisponible : la photo entière est lue.'); det = carte = brute = null; }
     await ensureSpecies();
     let n = null, raw = '', nomLu = '', retournee = false;
     // Illustration reconnue : la carte est trouvée sans lire le numéro
     await loadArtDb();
-    const ill = reconnaitreIllustration(carte, brute);
+    const rec = reconnaitreAvecToploader(carte), ill = rec.ill; carte = rec.carte;
     if (ill) {
       nomLu = await readName(ill.carte, 'carte');
       const r = await cartesIllustration(ill, nomLu).catch(() => null);
@@ -4628,7 +4688,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v75';
+const APP_VERSION = 'v76';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
