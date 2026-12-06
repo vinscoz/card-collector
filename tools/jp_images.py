@@ -20,7 +20,71 @@ STATE = 'vendor/jp-state.json'
 PWLIST = 'vendor/jp-pokewallet-sets.json'
 # Noms anglais (normalisés, morceau distinctif) des vieilles extensions JP sans code chez PokéWallet → code TCGdex.
 # Complété d'après vendor/jp-pokewallet-sets.json.
-ALIAS = {}
+ALIAS = {
+    'pokemonjungle': 'PMCG2',
+    'mysteryofthefossils': 'PMCG3',
+    'rocketgang': 'PMCG4',
+    'leadersstadium': 'PMCG5',
+    'challengefromthedarkness': 'PMCG6',
+    'tonewworld': 'neo1',
+    'crossingtheruins': 'neo2',
+    'awakeninglegends': 'neo3',
+    'andtolight': 'neo4',
+    'pokemonvs': 'VS1',
+    'pokemonweb': 'web1',
+    'basicexpansionpack': 'E1',
+    'baseexpansionpack': 'E1',
+    'townonnomap': 'E2',
+    'windfromthesea': 'E3',
+    'splitearth': 'E4',
+    'mysteriousmountains': 'E5',
+    'miracleofthedesert': 'ADV2',
+    'rulersoftheheavens': 'ADV3',
+    'doublecrisis': 'ADV4',
+    'undoneseal': 'ADV5',
+    'flightofthelegends': 'PCG1',
+    'clashofthebluesky': 'PCG1',
+    'rocketgangstrikesback': 'PCG2',
+    'goldenskysilveryocean': 'PCG3',
+    'mirageforest': 'PCG4',
+    'holonresearchtower': 'PCG5',
+    'holonphantom': 'PCG6',
+    'miraclecrystal': 'PCG7',
+    'furthestends': 'PCG8',
+    'diamondcollection': 'DP1a',
+    'pearlcollection': 'DP1b',
+    'secretofthelakes': 'DP2',
+    'shiningdarkness': 'DP3',
+    'moonlitpursuit': 'DP4a',
+    'dawndash': 'DP4b',
+    'cryfromthemysterious': 'DP5a',
+    'templeofanger': 'DP5b',
+    'destroyedsky': 'DP6',
+    'galacticsconquest': 'Pt1',
+    'bondstotheendoftime': 'Pt2',
+    'beatofthefrontier': 'Pt3',
+    'adventofarceus': 'Pt4',
+    'heartgoldcollection': 'L1a',
+    'soulsilvercollection': 'L1b',
+    'blackcollection': 'BW1a',
+    'whitecollection': 'BW1b',
+    'psychodrive': 'BW3a',
+    'hailblizzard': 'BW3b',
+    'dragonblast': 'BW5a',
+    'dragonblade': 'BW5b',
+    'freezebolt': 'BW6a',
+    'coldflare': 'BW6b',
+    'spiralforce': 'BW8a',
+    'thunderknuckle': 'BW8b',
+    'collectionx': 'XY1a',
+    'collectiony': 'XY1b',
+    'gaiavolcano': 'XY5a',
+    'tidalstorm': 'XY5b',
+    'blueshock': 'XY8a',
+    'redflash': 'XY8b',
+    'explosivefighter': 'XY11a',
+    'crueltraitor': 'XY11b',
+}
 IMGDIR = 'vendor/jp'
 KEY = os.environ.get('POKEWALLET_KEY', '').strip()
 BUDGET = int(sys.argv[sys.argv.index('--budget') + 1]) if '--budget' in sys.argv else 90
@@ -133,11 +197,13 @@ def main():
         sortie = {k: v[2] for k, v in json.load(open('vendor/db/ja.json'))['sets'].items() if len(v) > 2}
     except Exception:
         sortie = {}
+    compte = {}    # nombre officiel de cartes par extension
     jp_noms = {}   # nom japonais (normalisé) → code TCGdex, pour les extensions PokéWallet sans code
     try:
         for k, v in json.load(open('vendor/db/ja.json'))['sets'].items():
             if k in targets.values():
                 jp_noms[re.sub(r'\s+', '', v[0])] = k
+            compte[k] = v[1] if len(v) > 1 and isinstance(v[1], int) else 0
     except Exception:
         pass
 
@@ -156,8 +222,13 @@ def main():
             # nom connu (table ALIAS ou nom japonais de l'extension) : correspondance sans requête,
             # y compris pour les extensions écartées lors d'un passage précédent
             nom = str(s.get('name') or '')
-            hit = [v for k, v in ALIAS.items() if k in norm(nom) and v in targets.values()]
-            hit = hit or [v for k, v in jp_noms.items() if k and k in re.sub(r'\s+', '', nom)]
+            # morceau le plus long d'abord (« rocketgangstrikesback » avant « rocketgang »)
+            hit = [v for k, v in sorted(ALIAS.items(), key=lambda kv: -len(kv[0])) if k in norm(nom) and v in targets.values()][:1]
+            hit = hit or [v for k, v in jp_noms.items() if k == re.sub(r'\s+', '', nom)]
+            # garde-fou : nombre de cartes cohérent avec l'extension (variantes et promos comprises)
+            tot, off = int(s.get('total_cards') or 0), int((compte.get(hit[0]) or 0) if hit else 0)
+            if hit and tot and off and not (0.6 * off <= tot <= 3 * off):
+                print('  correspondance écartée :', nom, tot, 'cartes ≠', hit[0], off); hit = []
             if hit:
                 st['map'][sid] = hit[0]
                 if sid in st['none']:
