@@ -3673,15 +3673,26 @@ function carteEmbarquee(x, enName = '') {
   return c;
 }
 // Fiches des cartes reconnues. nomLu en alphabet latin : versions FR/EN ; sinon versions japonaises d'abord.
+// Nom lu en alphabet latin ET correspondant au dessin reconnu. Le texte japonais lu par l'OCR anglais donne
+// des lettres au hasard qui ressemblent parfois à un nom court (Mew, Muk…) : sans ce contrôle, une carte JP
+// partait en FR/EN (langue des réglages).
+function nomLuCorrespond(ill, nomLu) {
+  const lu = norm(nameFromText(nomLu)).split(' ')[0];
+  if (!lu) return false;
+  const noms = ill.cands.filter(x => x.lang !== 'ja').map(x => norm(x.g.n[x.i] || '')).filter(Boolean);
+  if (!noms.length) return true;
+  const fr = norm(frNameOf(lu));
+  return noms.some(n => n.split(' ').includes(lu) || (fr && n.startsWith(fr)));
+}
 async function cartesIllustration(ill, nomLu) {
-  const latin = !!nameFromText(nomLu);
+  await Promise.race([ensureSpecies().catch(() => {}), sleep(4000)]);   // noms FR/EN pour comparer
+  const latin = nomLuCorrespond(ill, nomLu);
   const pref = latin ? ['en', 'fr'] : ['ja'];
   let cands = ill.cands.filter(x => pref.includes(x.lang)), note = '';
   if (!cands.length) {
     cands = ill.cands;
     if (!latin) note = ' (absente de la base japonaise : version anglaise du même dessin)';
   }
-  if (cands.some(x => x.lang === 'ja')) await Promise.race([ensureSpecies().catch(() => {}), sleep(4000)]);
   // Fiche complète par l'API ; si elle ne répond pas (certificat expiré, hors ligne…) : fiche embarquée
   const intl = ill.cands.find(x => x.lang !== 'ja' && x.g.n[x.i]), enName = intl ? intl.g.n[intl.i] : '';
   const cards = (await Promise.all(cands.slice(0, 8).map(x => tcgdexJson('/cards/' + encodeURIComponent(x.id), x.lang)
@@ -4714,7 +4725,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v80';
+const APP_VERSION = 'v81';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
