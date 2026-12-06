@@ -1,0 +1,4 @@
+# Netlify : pas d'aperçu automatique des pull requests (déploiement de main seulement).
+# exit 0 = build annulé.
+[build]
+  ignore = "if [ \"$CONTEXT\" = \"deploy-preview\" ]; then exit 0; else exit 1; fi"
