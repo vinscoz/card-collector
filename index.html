@@ -4340,7 +4340,7 @@ async function startLive() {
     if (auto !== modeAffiche) {
       modeAffiche = auto;
       setHud(auto ? 'Montre la carte à la caméra' : 'Place la carte dans le cadre', '');
-      setStatus(auto ? 'Montre la carte à la caméra, où tu veux dans l\'image : elle est détectée, redressée et lue toute seule. 💡 Astuce : pose-la sur un fond blanc uni, c\'est le mieux pour la détection.'
+      setStatus(auto ? 'Astuce : pose la carte sur un fond blanc uni'
         : 'Cadre la carte : le nom en haut et le numéro en bas à gauche, dans les repères blancs.');
     }
     let det = null, quad = null, seuil = 0, sig = null;
@@ -4716,7 +4716,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v78';
+const APP_VERSION = 'v79';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
