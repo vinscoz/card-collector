@@ -3521,6 +3521,8 @@ async function lireCarte(carte) {
    est décidée par le nom lu (alphabet latin : FR/EN, sinon JP). */
 const ART = { x0: 0.10, y0: 0.12, x1: 0.90, y1: 0.50 };
 const ART_SUR = 12, ART_MAX = 22, ART_ECART = 4;
+// Même dessin en version japonaise : scan et cadrage différents (images PokéWallet), souvent 10 à 16 bits plus loin
+const ART_ECART_JA = 16;
 // Marges essayées : carte seule, sleeve, toploader (carte calée en bas, en haut ou au milieu du plastique)
 const ART_MARGES = [0, 0.025, 0.05, [0.085, 0.11, 0.085, 0.02], [0.085, 0.02, 0.085, 0.11], [0.085, 0.065, 0.085, 0.065]];
 // Décalages de ±1,5 % essayés autour des meilleures marges (contour un peu de travers, scan de la base cadré
@@ -3617,7 +3619,15 @@ function reconnaitreIllustration(carte) {
   artDiag = best && bestD <= ART_MAX ? `reconnue à ${bestD} bits` : `aucune assez proche (meilleure à ${best ? bestD : '> 40'} bits, seuil ${ART_MAX})`;
   if (!best || bestD > ART_MAX) return null;
   const m = artProches(best.hh), d = m[0].d, cands = m.filter(x => x.d <= d + ART_ECART);
-  return { carte: best.c, cands, d, sur: d <= ART_SUR, cle: cands.map(x => x.lang + ':' + x.id).sort().join('|') };
+  // Versions japonaises du même dessin, un peu plus loin : la carte JP scannée peut ressembler davantage
+  // au scan EN (ex. Ludicolo ADV2-20 à 15 bits de ex2-7). Nom latin (fiches PokéWallet) : doit être celui du dessin.
+  const nomsIntl = cands.filter(x => x.lang !== 'ja').map(x => norm(x.g.n[x.i] || '')).filter(Boolean);
+  const ja = cands.some(x => x.lang === 'ja') ? [] : artProches(best.hh, Math.min(d + ART_ECART_JA, 32), 40)
+    .filter(x => x.lang === 'ja' && x.d > d + ART_ECART).filter(x => {
+      const n = norm(x.g.n[x.i] || '');
+      return !/[a-z]/.test(n) || !nomsIntl.length || nomsIntl.some(e => e === n || e.startsWith(n + ' ') || n.startsWith(e + ' '));
+    }).slice(0, 4);
+  return { carte: best.c, cands, ja, d, sur: d <= ART_SUR, cle: cands.map(x => x.lang + ':' + x.id).sort().join('|') };
 }
 // Contour peut-être faux d'un côté (bord sombre perdu dans le fond) : rectangles au format carte construits
 // à partir de chacun des 4 côtés, vers l'intérieur. Le côté juste donne la bonne carte.
@@ -3689,6 +3699,7 @@ async function cartesIllustration(ill, nomLu) {
   const latin = nomLuCorrespond(ill, nomLu);
   const pref = latin ? ['en', 'fr'] : ['ja'];
   let cands = ill.cands.filter(x => pref.includes(x.lang)), note = '';
+  if (!latin && !cands.length && ill.ja?.length) cands = ill.ja;
   if (!cands.length) {
     cands = ill.cands;
     if (!latin) note = ' (absente de la base japonaise : version anglaise du même dessin)';

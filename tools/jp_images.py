@@ -17,6 +17,10 @@ from art_hashes import API, OUT, art_hash, get  # noqa: E402
 
 PW = 'https://api.pokewallet.io'
 STATE = 'vendor/jp-state.json'
+PWLIST = 'vendor/jp-pokewallet-sets.json'
+# Noms anglais (normalisés, morceau distinctif) des vieilles extensions JP sans code chez PokéWallet → code TCGdex.
+# Complété d'après vendor/jp-pokewallet-sets.json.
+ALIAS = {}
 IMGDIR = 'vendor/jp'
 KEY = os.environ.get('POKEWALLET_KEY', '').strip()
 BUDGET = int(sys.argv[sys.argv.index('--budget') + 1]) if '--budget' in sys.argv else 90
@@ -126,11 +130,40 @@ def main():
         added += 1
 
     try:
+        sortie = {k: v[2] for k, v in json.load(open('vendor/db/ja.json'))['sets'].items() if len(v) > 2}
+    except Exception:
+        sortie = {}
+    jp_noms = {}   # nom japonais (normalisé) → code TCGdex, pour les extensions PokéWallet sans code
+    try:
+        for k, v in json.load(open('vendor/db/ja.json'))['sets'].items():
+            if k in targets.values():
+                jp_noms[re.sub(r'\s+', '', v[0])] = k
+    except Exception:
+        pass
+
+    try:
         # 2. Extensions japonaises de PokéWallet → code TCGdex (une fois, gardé dans l'état)
         pws = [s for s in (pw('/sets').get('data') or []) if s.get('language') == 'jap']
+        # liste gardée dans le dépôt : sert à vérifier les correspondances (et à compléter ALIAS)
+        with open(PWLIST, 'w') as f:
+            json.dump(sorted(({'id': str(s.get('set_id')), 'code': s.get('set_code'), 'name': s.get('name'),
+                               'total': s.get('total_cards'), 'tcgdex': st['map'].get(str(s.get('set_id')))} for s in pws),
+                             key=lambda x: x['id']), f, ensure_ascii=False, indent=0)
         for s in pws:
             sid = str(s.get('set_id'))
-            if sid in st['map'] or sid in st['none']:
+            if sid in st['map']:
+                continue
+            # nom connu (table ALIAS ou nom japonais de l'extension) : correspondance sans requête,
+            # y compris pour les extensions écartées lors d'un passage précédent
+            nom = str(s.get('name') or '')
+            hit = [v for k, v in ALIAS.items() if k in norm(nom) and v in targets.values()]
+            hit = hit or [v for k, v in jp_noms.items() if k and k in re.sub(r'\s+', '', nom)]
+            if hit:
+                st['map'][sid] = hit[0]
+                if sid in st['none']:
+                    st['none'].remove(sid)
+                continue
+            if sid in st['none']:
                 continue
             hit = [targets[c] for c in codes_of(s) if c in targets]
             if not hit and not codes_of(s):
@@ -141,9 +174,9 @@ def main():
                 st['map'][sid] = hit[0]
             else:
                 st['none'].append(sid)
-        # 3. Images manquantes, extension par extension
-        # vieilles extensions (sans aucune carte dans TCGdex) d'abord
-        for sid, tid in sorted(st['map'].items(), key=lambda kv: kv[1] not in empty):
+        # 3. Images manquantes, extension par extension : de la plus ancienne à la plus récente
+        # (date de sortie de la base maison vendor/db/ja.json ; inconnue = à la fin)
+        for sid, tid in sorted(st['map'].items(), key=lambda kv: (sortie.get(kv[1]) or '9999', kv[1])):
             if tid not in empty and tid not in missing:
                 continue
             want = None if tid in empty else missing[tid]          # None = toute l'extension
