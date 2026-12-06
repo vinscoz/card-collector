@@ -115,8 +115,6 @@
   .vtop .ibtn svg.i { width:24px; height:24px; }
   .ibtn[aria-pressed="true"] { background:var(--accent-soft); color:var(--accent); border-color:transparent; }
   .badge { position:absolute; top:-5px; right:-5px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--accent); color:var(--accent-ink); font-size:11px; line-height:18px; font-weight:700; }
-  .addbtn { display:none; }
-  @media (min-width:900px) { .addbtn { display:inline-flex; align-items:center; gap:6px; } }
   /* ---------- Marque (nom + logo) ---------- */
   .brand { display:flex; align-items:center; justify-content:center; gap:12px; margin:10px 0 16px; }
   @media (min-width:900px) {
@@ -218,12 +216,6 @@
   .selbar button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
   @media (min-width:900px) { .selbar { bottom:24px; margin-left:calc(var(--side-w) / 2); } }
 
-  /* Bouton flottant « + » (mobile) */
-  .fab { position:fixed; z-index:34; right:16px; bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); width:56px; height:56px; padding:0; border-radius:18px;
-    display:grid; place-items:center; background:var(--surface); color:var(--accent); border:1px solid var(--line); box-shadow:0 8px 22px rgba(15,20,35,.18); }
-  .fab svg.i { width:26px; height:26px; stroke-width:2.2; }
-  @media (min-width:900px) { .fab { display:none; } }
-
   /* ---------- Feuilles / dialogues ---------- */
   dialog { border:1px solid var(--line); border-radius:20px; padding:18px; width:min(620px, 95vw); max-height:92vh; overflow-y:auto;
     background:var(--surface); color:var(--ink); overscroll-behavior:contain; -webkit-overflow-scrolling:touch; box-shadow:0 24px 60px rgba(0,0,0,.3); }
@@ -286,7 +278,6 @@
   .ilinks a { display:block; text-align:center; padding:11px; border-radius:10px; background:var(--accent-soft); color:var(--accent); text-decoration:none; font-weight:650; }
   .iacts { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
   .iacts .primary { grid-column:1 / -1; }
-  .xbtn { margin-left:auto; }
 
   /* Filtres */
   .fgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -333,11 +324,6 @@
   .ptrow .pt-txt b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ptrow .pt-pr { font:700 16px var(--head); white-space:nowrap; }
   .ptrow.bad { cursor:default; }
-  .pterr { background:var(--ko-soft); color:var(--ko); border-radius:12px; padding:10px 12px; margin:0 0 10px; font-size:14px; }
-  .pterr summary { cursor:pointer; font-weight:700; }
-  .pterr ul { margin:8px 0 0; padding:0; list-style:none; }
-  .pterr li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-top:1px solid color-mix(in srgb, var(--ko) 20%, transparent); }
-  .pterr li button { padding:5px 10px; font-size:13px; flex:none; }
   .ptbar { position:sticky; z-index:20; bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px); display:flex; gap:8px; align-items:center; margin-top:12px;
     padding:10px; border-radius:16px; background:var(--surface); border:1px solid var(--line); box-shadow:0 10px 30px rgba(10,15,30,.15); }
   .ptbar .grow { flex:1; }
@@ -507,13 +493,11 @@
   <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
-  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 5v12M6 11l6 6 6-6M5 20h14"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5Z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
   <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
-  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 </svg>
 
 <nav class="nav" id="nav" aria-label="Navigation principale">
@@ -2263,7 +2247,6 @@ function summaryRows(list = items) {
 }
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-const isTouch = () => matchMedia('(pointer:coarse)').matches;
 // iPhone : un téléchargement par lien fonctionne mal dans une appli installée. On ouvre la feuille de partage
 // (« Enregistrer dans Fichiers », AirDrop, mail…). Renvoie false si l'utilisateur annule.
 async function download(name, content, type) {
@@ -3010,51 +2993,7 @@ function narrowCards(list, n, total, nameEn, max = 6) {
   }
   return r.slice(0, max);
 }
-function cmSlug(t) {
-  return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.:]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
 const CM_LANG = { EN: 1, FR: 2, DE: 3, ES: 4, IT: 5, JP: 7 };
-// Codes d'extension (PAL, FLF, TR…). Les cartes renvoyées par l'API ne les contiennent pas :
-// on charge une fois la liste des extensions (1 requête), gardée 30 jours sur l'appareil.
-const SETS_KEY = 'pkm_sets_v1';
-let setCodes = null, setsLoading = null;
-function ensureSetCodes() {
-  if (setCodes) return Promise.resolve(setCodes);
-  if (setsLoading) return setsLoading;
-  const cached = store.get(SETS_KEY, null);
-  if (cached && cached.codes && Date.now() - cached.t < 30 * 864e5) { setCodes = cached.codes; return Promise.resolve(setCodes); }
-  setsLoading = dbPret(loadCardDb()).then(db => {
-    if (!db) return null;
-    const codes = {};
-    Object.values(db.sets).forEach(s => { if (s[6] && s[3]) codes[s[6]] = s[3]; });
-    return setCodes = codes;
-  }).then(codes => codes || fetchCodes()).finally(() => { setsLoading = null; });
-  return setsLoading;
-}
-function fetchCodes() {
-  const headers = apiKey() ? { 'X-Api-Key': apiKey() } : {};
-  return fetchT('https://api.pokemontcg.io/v2/sets?pageSize=250&select=id,ptcgoCode', { headers }, 8000)
-    .then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))
-    .then(j => {
-      const codes = {};
-      (j.data || []).forEach(x => { if (x.ptcgoCode) codes[x.id] = x.ptcgoCode; });
-      if (Object.keys(codes).length > 50) { setCodes = codes; store.set(SETS_KEY, { t: Date.now(), codes }); }
-      return codes;
-    })
-    .catch(() => ({}));
-}
-const setCode = c => c.set?.ptcgoCode || (setCodes && setCodes[c.set?.id]) || '';
-// Code + numéro tels que Cardmarket les écrit : PAL105, PAF167, TR64, SVP020, SM134, XYPRXY18…
-function cmRef(c) {
-  const code = setCode(c), n = String(c.number || '');
-  if (!code || !n) return '';
-  if (code === 'PR-SV') return 'SVP' + n.padStart(3, '0');
-  if (code === 'PR-SW' || code === 'PR-SM') return n;          // le numéro contient déjà SWSH… / SM…
-  if (code === 'PR-XY') return 'XYPR' + n;                      // XY18 -> XYPRXY18
-  if (code === 'PR-BLW') return 'BW' + n;                       // BW81 -> BWBW81
-  const sv = /^sv\d/i.test(c.set?.id || '') && /^\d+$/.test(n);
-  return code + (sv ? n.padStart(3, '0') : n);
-}
 // Lien Cardmarket. Vérifié en direct sur Cardmarket :
 // - les fiches ont des suffixes -V1, -V2… qui dépendent de variantes absentes de la base de cartes
 //   (cartes tamponnées, promos), et un suffixe faux donne « Produit invalide » ;
@@ -3095,8 +3034,6 @@ function cmSearchUrl(c) {
   const nom = c.nameFr || frNameOf(c.name) || c.name;
   return 'https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=' + encodeURIComponent(nom);
 }
-const simpleCmUrl = c => cmRefSearchUrl(c);
-async function exactCmUrl(c) { await ensureSetCodes(); return cmRefSearchUrl(c); }
 
 /* =====================================================================
    10. Lecture de texte (OCR) et traitement d'image
@@ -4204,10 +4141,6 @@ function analyse(src) {
 }
 const sigDiff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
 
-function fitText(ctx, text, maxW, size, weight) {
-  let s = size; ctx.font = `${weight} ${s}px Barlow, system-ui, Arial`;
-  while (ctx.measureText(text).width > maxW && s > 10) { s--; ctx.font = `${weight} ${s}px Barlow, system-ui, Arial`; }
-}
 function drawHud(ctx, W, H) {
   const g = guideRect(W, H);
   if (!scan.auto) {
@@ -4269,7 +4202,7 @@ async function startCam() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     setStatus(window.isSecureContext
       ? "Ce navigateur ne permet pas d'utiliser la caméra. Essaie Chrome, Edge ou Safari récent, ou utilise Photo."
-      : "La caméra ne marche que si l'appli est ouverte en HTTPS (hébergée sur GitHub Pages ou Netlify), pas depuis un fichier. En attendant, utilise Photo.");
+      : "La caméra ne marche que si l'appli est ouverte en HTTPS (hébergée sur GitHub Pages), pas depuis un fichier. En attendant, utilise Photo.");
     setStep('stepCam', 'bad', 'Caméra : non disponible'); return;
   }
   setStatus("Demande d'accès à la caméra…");
