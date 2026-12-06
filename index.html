@@ -3371,14 +3371,16 @@ function detectCard(src) {
         if (approx.rows === 4) {
           const d = approx.data32S; q = [0, 1, 2, 3].map(j => ({ x: d[j * 2], y: d[j * 2 + 1] }));
           if (!ratioOK(quadRatio(q)) || aireH / cv.contourArea(approx) < 0.9) q = null;
-          // Forme peu pleine (carte sombre sur fond sombre : un coin manque) : un quadrilatère aux angles tordus est faux
-          else if (aireC / aireH < 0.85 && !anglesOK(q)) q = null;
+          // Angles tordus : un bord sombre perdu dans un fond sombre, la bande de texte prise pour le bord. Pas une carte.
+          else if (!anglesOK(q)) q = null;
         }
         // Repli (méthode « écart au fond » seulement) : plus petit rectangle tourné qui contient la forme
         if (!q && solide < 0.85) {
           const rr = cv.minAreaRect(c), aireR = rr.size.width * rr.size.height;
           const r = cv.RotatedRect.points(rr).map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }));
-          if (aireR > 0 && aireC / aireR >= 0.7 && ratioOK(quadRatio(r))) { q = r; aireQ = aireR; }
+          if (aireR > 0 && aireC / aireR >= 0.7 && ratioOK(quadRatio(r))) {
+            q = r; aireQ = aireR;   // sans perspective : la reconnaissance essaie aussi des cadrages voisins
+          }
         }
         if (!q) continue;
         const aireH0 = aireH;
@@ -3602,6 +3604,7 @@ function artMin(hash, max) {
   }
   return best;
 }
+let artDernierD = 99;   // meilleure distance du dernier essai (même si trop loin)
 function reconnaitreIllustration(carte) {
   if (!artDb) { loadArtDb(); return null; }   // pas encore chargée (ou échec) : nouvel essai, lecture du texte en attendant
   if (!carte) return null;
@@ -3621,14 +3624,29 @@ function reconnaitreIllustration(carte) {
       if (bestD <= ART_SUR) break;
     }
   }
+  artDernierD = bestD;
   artDiag = best && bestD <= ART_MAX ? `reconnue à ${bestD} bits` : `aucune assez proche (meilleure à ${best ? bestD : '> 40'} bits, seuil ${ART_MAX})`;
   if (!best || bestD > ART_MAX) return null;
   const m = artProches(best.hh), d = m[0].d, cands = m.filter(x => x.d <= d + ART_ECART);
   return { carte: best.c, cands, d, sur: d <= ART_SUR, cle: cands.map(x => x.lang + ':' + x.id).sort().join('|') };
 }
+// Contour peut-être faux d'un côté (bord sombre perdu dans le fond) : rectangles au format carte construits
+// à partir de chacun des 4 côtés, vers l'intérieur. Le côté juste donne la bonne carte.
+function quadsDepuisCotes(quad) {
+  const o = orderQuad(quad), cx = o.reduce((t, p) => t + p.x, 0) / 4, cy = o.reduce((t, p) => t + p.y, 0) / 4, out = [];
+  const court = Math.min(dist(o[0], o[1]), dist(o[1], o[2]));
+  for (let i = 0; i < 4; i++) {
+    const a = o[i], b = o[(i + 1) % 4], L = dist(a, b) || 1;
+    const h = L <= court * 1.05 ? L * 88 / 63 : L * 63 / 88;
+    let nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L;
+    if ((cx - a.x) * nx + (cy - a.y) * ny < 0) { nx = -nx; ny = -ny; }
+    out.push([a, b, { x: b.x + nx * h, y: b.y + ny * h }, { x: a.x + nx * h, y: a.y + ny * h }]);
+  }
+  return out;
+}
 // Carte redressée → reconnaissance ; si elle n'est pas sûre, on cherche la carte dans un éventuel toploader (affiner)
 // et on garde le meilleur. Renvoie { ill, carte } (carte : image à lire si l'illustration n'est pas reconnue).
-function reconnaitreAvecToploader(brute) {
+function reconnaitreAvecToploader(brute, src = null, quad = null) {
   let ill = reconnaitreIllustration(brute), carte = brute;
   if (brute && artDb && !(ill && ill.sur)) {
     const af = affiner(brute);
@@ -3636,6 +3654,16 @@ function reconnaitreAvecToploader(brute) {
       const ill2 = reconnaitreIllustration(af);
       if (ill2 && (!ill || ill2.d < ill.d)) ill = ill2;
       carte = af;
+    }
+  }
+  // Toujours rien : le contour est sans doute faux d'un côté, on reconstruit la carte depuis chaque côté
+  // (seulement si une illustration était presque reconnue : sinon c'est du temps perdu, et l'image se fige)
+  if (!ill && src && quad && artDb && artDernierD <= 34) {
+    for (const q of quadsDepuisCotes(quad)) {
+      let w = null; try { w = warpCard(src, q); } catch (e) {}
+      const ill2 = w && reconnaitreIllustration(w);
+      if (ill2 && (!ill || ill2.d < ill.d)) { ill = ill2; carte = w; }
+      if (ill && ill.sur) break;
     }
   }
   return { ill, carte };
@@ -4382,7 +4410,7 @@ async function startLive() {
     let n = null, raw = '', nomLu = '', retournee = false, lueSurCarte = false, ill = null;
     try {
       // Carte détectée : on lit la carte redressée ; sinon (« Lire maintenant » sans carte, ou ancien mode) le cadre fixe
-      const brute = det ? warpCard(f, det.quad) : null, rec = reconnaitreAvecToploader(brute), carte = rec.carte;
+      const brute = det ? warpCard(f, det.quad) : null, rec = reconnaitreAvecToploader(brute, f, det && det.quad), carte = rec.carte;
       sigDerniere = carte ? cardSig(carte) : null; sigFDerniere = sig;
       // Illustration reconnue : seul le nom est lu (pour la langue), pas le numéro
       ill = rec.ill;
@@ -4546,7 +4574,7 @@ $('btnScanRun').onclick = async () => {
     let n = null, raw = '', nomLu = '', retournee = false;
     // Illustration reconnue : la carte est trouvée sans lire le numéro
     await loadArtDb();
-    const rec = reconnaitreAvecToploader(carte), ill = rec.ill; carte = rec.carte;
+    const rec = reconnaitreAvecToploader(carte, img, det && det.quad), ill = rec.ill; carte = rec.carte;
     if (ill) {
       nomLu = await readName(ill.carte, 'carte');
       const r = await cartesIllustration(ill, nomLu).catch(() => null);
@@ -4688,7 +4716,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v76';
+const APP_VERSION = 'v77';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
