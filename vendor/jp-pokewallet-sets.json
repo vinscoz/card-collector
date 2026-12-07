@@ -67,7 +67,7 @@
 "code": "L1SS",
 "name": "Legend: SoulSilver Collection",
 "total": null,
-"tcgdex": null
+"tcgdex": "L1b"
 },
 {
 "id": "-111",
@@ -1166,7 +1166,7 @@
 "code": "23720",
 "name": "Awakening Legends",
 "total": null,
-"tcgdex": null
+"tcgdex": "neo3"
 },
 {
 "id": "23721",
@@ -1180,35 +1180,35 @@
 "code": "23722",
 "name": "Pokemon Jungle",
 "total": null,
-"tcgdex": null
+"tcgdex": "PMCG2"
 },
 {
 "id": "23723",
 "code": "23723",
 "name": "Mystery of the Fossils",
 "total": null,
-"tcgdex": null
+"tcgdex": "PMCG3"
 },
 {
 "id": "23724",
 "code": "23724",
 "name": "Rocket Gang",
 "total": null,
-"tcgdex": null
+"tcgdex": "PMCG4"
 },
 {
 "id": "23725",
 "code": "23725",
 "name": "Leaders' Stadium",
 "total": null,
-"tcgdex": null
+"tcgdex": "PMCG5"
 },
 {
 "id": "23726",
 "code": "23726",
 "name": "Challenge from the Darkness",
 "total": null,
-"tcgdex": null
+"tcgdex": "PMCG6"
 },
 {
 "id": "23727",
@@ -1222,49 +1222,49 @@
 "code": "23728",
 "name": "Crossing the Ruins...",
 "total": null,
-"tcgdex": null
+"tcgdex": "neo2"
 },
 {
 "id": "23729",
 "code": "23729",
 "name": "Darkness, and to Light...",
 "total": null,
-"tcgdex": null
+"tcgdex": "neo4"
 },
 {
 "id": "23730",
 "code": "23730",
 "name": "Base Expansion Pack",
 "total": null,
-"tcgdex": null
+"tcgdex": "E1"
 },
 {
 "id": "23731",
 "code": "23731",
 "name": "The Town on No Map",
 "total": null,
-"tcgdex": null
+"tcgdex": "E2"
 },
 {
 "id": "23732",
 "code": "23732",
 "name": "Wind from the Sea",
 "total": null,
-"tcgdex": null
+"tcgdex": "E3"
 },
 {
 "id": "23733",
 "code": "23733",
 "name": "Split Earth",
 "total": null,
-"tcgdex": null
+"tcgdex": "E4"
 },
 {
 "id": "23734",
 "code": "23734",
 "name": "Mysterious Mountains",
 "total": null,
-"tcgdex": null
+"tcgdex": "E5"
 },
 {
 "id": "23740",
@@ -1831,14 +1831,14 @@
 "code": "BW1",
 "name": "BW1: Black Collection",
 "total": null,
-"tcgdex": null
+"tcgdex": "BW1a"
 },
 {
 "id": "23894",
 "code": "BW1",
 "name": "BW1: White Collection",
 "total": null,
-"tcgdex": null
+"tcgdex": "BW1b"
 },
 {
 "id": "23895",
@@ -1852,14 +1852,14 @@
 "code": "BW3",
 "name": "BW3: Psycho Drive",
 "total": null,
-"tcgdex": null
+"tcgdex": "BW3a"
 },
 {
 "id": "23897",
 "code": "BW3",
 "name": "BW3: Hail Blizzard",
 "total": null,
-"tcgdex": null
+"tcgdex": "BW3b"
 },
 {
 "id": "23898",
@@ -1873,28 +1873,28 @@
 "code": "BW5",
 "name": "BW5: Dragon Blast",
 "total": null,
-"tcgdex": null
+"tcgdex": "BW5a"
 },
 {
 "id": "23900",
 "code": "BW5",
 "name": "BW5: Dragon Blade",
 "total": null,
-"tcgdex": null
+"tcgdex": "BW5b"
 },
 {
 "id": "23901",
 "code": "BW6",
 "name": "BW6: Freeze Bolt",
 "total": null,
-"tcgdex": null
+"tcgdex": "BW6a"
 },
 {
 "id": "23902",
 "code": "BW6",
 "name": "BW6: Cold Flare",
 "total": null,
-"tcgdex": null
+"tcgdex": "BW6b"
 },
 {
 "id": "23903",
@@ -1908,14 +1908,14 @@
 "code": "BW8",
 "name": "BW8: Spiral Force",
 "total": null,
-"tcgdex": null
+"tcgdex": "BW8a"
 },
 {
 "id": "23905",
 "code": "BW8",
 "name": "BW8: Thunder Knuckle",
 "total": null,
-"tcgdex": null
+"tcgdex": "BW8b"
 },
 {
 "id": "23906",
@@ -1971,14 +1971,14 @@
 "code": "XY-Bx",
 "name": "XY-Bx: Collection X",
 "total": null,
-"tcgdex": null
+"tcgdex": "XY1a"
 },
 {
 "id": "23915",
 "code": "XY-By",
 "name": "XY-By: Collection Y",
 "total": null,
-"tcgdex": null
+"tcgdex": "XY1b"
 },
 {
 "id": "23916",
@@ -1992,7 +1992,7 @@
 "code": "XY11-Br",
 "name": "XY11-Br: Cruel Traitor",
 "total": null,
-"tcgdex": null
+"tcgdex": "XY11b"
 },
 {
 "id": "23918",
@@ -2020,14 +2020,14 @@
 "code": "XY5-Bg",
 "name": "XY5-Bg: Gaia Volcano",
 "total": null,
-"tcgdex": null
+"tcgdex": "XY5a"
 },
 {
 "id": "23922",
 "code": "XY5-Bt",
 "name": "XY5-Bt: Tidal Storm",
 "total": null,
-"tcgdex": null
+"tcgdex": "XY5b"
 },
 {
 "id": "23923",
@@ -2048,14 +2048,14 @@
 "code": "XY8-Bb",
 "name": "XY8-Bb: Blue Shock",
 "total": null,
-"tcgdex": null
+"tcgdex": "XY8a"
 },
 {
 "id": "23926",
 "code": "XY8-Br",
 "name": "XY8-Br: Red Flash",
 "total": null,
-"tcgdex": null
+"tcgdex": "XY8b"
 },
 {
 "id": "23927",
@@ -2531,14 +2531,14 @@
 "code": "L1: HG",
 "name": "L1: HeartGold Collection",
 "total": null,
-"tcgdex": null
+"tcgdex": "L1a"
 },
 {
 "id": "24026",
 "code": "L1: SS",
 "name": "L1: SoulSilver Collection",
 "total": null,
-"tcgdex": null
+"tcgdex": "L1b"
 },
 {
 "id": "24027",
@@ -2804,21 +2804,21 @@
 "code": "24086",
 "name": "Holon Research Tower Fire Quarter Deck",
 "total": null,
-"tcgdex": null
+"tcgdex": "PCG5"
 },
 {
 "id": "24087",
 "code": "24087",
 "name": "Holon Research Tower Lightning Quarter Deck",
 "total": null,
-"tcgdex": null
+"tcgdex": "PCG5"
 },
 {
 "id": "24088",
 "code": "24088",
 "name": "Holon Research Tower Water Quarter Deck",
 "total": null,
-"tcgdex": null
+"tcgdex": "PCG5"
 },
 {
 "id": "24090",
@@ -3175,7 +3175,7 @@
 "code": "24141",
 "name": "Pokemon Web",
 "total": null,
-"tcgdex": null
+"tcgdex": "web1"
 },
 {
 "id": "24142",
@@ -3364,7 +3364,7 @@
 "code": "24180",
 "name": "Pokemon VS",
 "total": null,
-"tcgdex": null
+"tcgdex": "VS1"
 },
 {
 "id": "24194",
