@@ -1,0 +1,3684 @@
+[
+{
+"id": "-100",
+"code": "GTG",
+"name": "Great Trainer Gallery",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-102",
+"code": "HSBW",
+"name": "HGSS-BW Transition Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-103",
+"code": "HSZ",
+"name": "HeartGold SoulSilver Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-104",
+"code": "IFDS",
+"name": "Infernape vs Darkrai Starter",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-105",
+"code": "IPB",
+"name": "Intro Pack Base",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-106",
+"code": "IPNC",
+"name": "Intro Pack Neo Chikorita",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-107",
+"code": "IPNT",
+"name": "Intro Pack Neo Totodile",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-108",
+"code": "IPS",
+"name": "Intro Pack Starter",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-11",
+"code": "BXY",
+"name": "Battle Arena Deck XY",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-110",
+"code": "L1SS",
+"name": "Legend: SoulSilver Collection",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-111",
+"code": "L2s",
+"name": "Legend 2: Steelix Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-112",
+"code": "L2t",
+"name": "Legend 2: Tyranitar Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-114",
+"code": "MAL",
+"name": "McDonalds Alola",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-118",
+"code": "MCDP",
+"name": "McDonald's Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-119",
+"code": "MCRP",
+"name": "Mega Charizard Raid Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-12",
+"code": "BtD",
+"name": "Battle Decks",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-120",
+"code": "MCVS",
+"name": "Mega Collection VS",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-121",
+"code": "MED",
+"name": "Mega Evolution Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-123",
+"code": "MFO",
+"name": "My First Battle (Other)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-124",
+"code": "MPS",
+"name": "Mega Powers Collection",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-125",
+"code": "MSD",
+"name": "Mega Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-143",
+"code": "PJU",
+"name": "Pokemon Jumbo",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-150",
+"code": "PPB",
+"name": "Prize Pack Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-151",
+"code": "PPF",
+"name": "Prize Pack Foil",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-161",
+"code": "ROG",
+"name": "Rulers of the Gym",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-162",
+"code": "RtA",
+"name": "Road to Alola",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-163",
+"code": "S-P/CS",
+"name": "Sword & Shield Chinese/Japanese Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-165",
+"code": "SHC",
+"name": "Shiny Collection",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-166",
+"code": "SI-JP",
+"name": "Southern Islands (Japanese)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-168",
+"code": "SV-P/CS",
+"name": "Scarlet & Violet Chinese/Japanese Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-169",
+"code": "SV-P/ID",
+"name": "Scarlet & Violet Indonesian Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-17",
+"code": "CGH",
+"name": "Champion's Path: Gym Heroes",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-170",
+"code": "SV-P/TH",
+"name": "Scarlet & Violet Thai Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-172",
+"code": "T-P",
+"name": "Black Star Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-18",
+"code": "CGK",
+"name": "Champion's Path: Gym Kit",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-183",
+"code": "TLVS",
+"name": "Team Leader VS",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-187",
+"code": "UNP",
+"name": "Unnumbered Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-19",
+"code": "CGN",
+"name": "Champion's Path: Gym Normal",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-194",
+"code": "XYPR",
+"name": "XY Promotional Cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-20",
+"code": "CGT",
+"name": "Champion's Path: Gym Trainer",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-202",
+"code": "advH",
+"name": "Gift Box (Latias/Latios)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-205",
+"code": "mAA",
+"name": "Mega Evolution All-Stars",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-208",
+"code": "pcgC",
+"name": "Emerald Gift Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-21",
+"code": "CGY",
+"name": "Champion's Path: Gym Yield",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-211",
+"code": "pcgF",
+"name": "Quick Construction Pack (Water)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-212",
+"code": "pcgG",
+"name": "Quick Construction Pack (Lightning)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-214",
+"code": "pcgI",
+"name": "Quick Construction Pack (Fighting)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-218",
+"code": "pcgM",
+"name": "Mew Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-221",
+"code": "pcgP",
+"name": "Imprison! Gardevoir ex Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-222",
+"code": "pcgQ",
+"name": "Shockwave! Tyranitar ex Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-223",
+"code": "pcgR",
+"name": "Earth's Groudon ex Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-224",
+"code": "pcgS",
+"name": "Ocean's Kyogre ex Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-225",
+"code": "sI100",
+"name": "Start Deck 100",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-226",
+"code": "sKV",
+"name": "VSTAR Premium Trainer Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-228",
+"code": "svIba",
+"name": "Battle Academy",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-229",
+"code": "svM",
+"name": "SV Starter Set Mimikyu",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-23",
+"code": "CLK",
+"name": "Classic Kit",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-236",
+"code": "xsv11B",
+"name": "Extended Art: SV11 Black Bolt",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-237",
+"code": "xsv11W",
+"name": "Extended Art: SV11 White Flare",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-238",
+"code": "xsv2a",
+"name": "Extended Art: SV2a",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-239",
+"code": "xsv8a",
+"name": "Extended Art: Terastal Fest",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-246",
+"code": "pcgVCB",
+"name": "Venusaur/Charizard/Blastoise Random Constructed Starter Decks",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-76",
+"code": "DHD",
+"name": "Dragon Halfdecks",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-78",
+"code": "DP3d",
+"name": "DP3 Dialga Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-79",
+"code": "DP3p",
+"name": "DP3 Palkia Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-80",
+"code": "DPPR",
+"name": "Diamond & Pearl Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-82",
+"code": "DPtD",
+"name": "Entry Pack DPt",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-83",
+"code": "DPtG",
+"name": "Giratina vs Dialga Deck Kit",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-84",
+"code": "DPtP",
+"name": "Platinum Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-85",
+"code": "DRS",
+"name": "Dragons Exalted",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-86",
+"code": "EC1",
+"name": "Evolutions Collection 1",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-87",
+"code": "EC2",
+"name": "Evolutions Collection 2",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-88",
+"code": "EC3",
+"name": "Evolutions Collection 3",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-89",
+"code": "EC4",
+"name": "Evolutions Collection 4",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-90",
+"code": "EC5",
+"name": "Evolutions Collection 5",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-91",
+"code": "EP08",
+"name": "EX Power Keepers 2008",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-92",
+"code": "ERB",
+"name": "Energy Retrieval Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-93",
+"code": "EXP",
+"name": "Expedition Base Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-94",
+"code": "EXS",
+"name": "EX Series Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-96",
+"code": "GBML",
+"name": "GB Mewtwo League",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "-99",
+"code": "GHD",
+"name": "Gym Heroes Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23095",
+"code": "AVTR",
+"name": "Ash vs Team Rocket Deck Kit (JP Exclusive)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23598",
+"code": "SV1a",
+"name": "SV1a: Triplet Beat",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23599",
+"code": "SV2a",
+"name": "SV2a: Pokemon Card 151",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23600",
+"code": "SV3a",
+"name": "SV3a: Raging Surf",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23601",
+"code": "SV4a",
+"name": "SV4a: Shiny Treasure ex",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23602",
+"code": "SV5a",
+"name": "SV5a: Crimson Haze",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23603",
+"code": "SV6a",
+"name": "SV6a: Night Wanderer",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23604",
+"code": "SV7a",
+"name": "SV7a: Paradise Dragona",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23605",
+"code": "SV1S",
+"name": "SV1S: Scarlet ex",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23606",
+"code": "SV1V",
+"name": "SV1V: Violet ex",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23607",
+"code": "SV2P",
+"name": "SV2P: Snow Hazard",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23608",
+"code": "SV2D",
+"name": "SV2D: Clay Burst",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23609",
+"code": "SV3",
+"name": "SV3: Ruler of the Black Flame",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23610",
+"code": "SV4K",
+"name": "SV4K: Ancient Roar",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23611",
+"code": "SV4M",
+"name": "SV4M: Future Flash",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23612",
+"code": "SV5K",
+"name": "SV5K: Wild Force",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23613",
+"code": "SV5M",
+"name": "SV5M: Cyber Judge",
+"total": null,
+"tcgdex": "SV5M"
+},
+{
+"id": "23614",
+"code": "SV6",
+"name": "SV6: Transformation Mask",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23615",
+"code": "SV7",
+"name": "SV7: Stellar Miracle",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23616",
+"code": "S1W",
+"name": "S1W: Sword",
+"total": null,
+"tcgdex": "S1W"
+},
+{
+"id": "23617",
+"code": "S1H",
+"name": "S1H: Shield",
+"total": null,
+"tcgdex": "S1H"
+},
+{
+"id": "23618",
+"code": "S2",
+"name": "S2: Rebellion Crash",
+"total": null,
+"tcgdex": "S2"
+},
+{
+"id": "23619",
+"code": "S3",
+"name": "S3: Infinity Zone",
+"total": null,
+"tcgdex": "S3"
+},
+{
+"id": "23620",
+"code": "S4",
+"name": "S4: Amazing Volt Tackle",
+"total": null,
+"tcgdex": "S4"
+},
+{
+"id": "23621",
+"code": "S5I",
+"name": "S5I: Single Strike Master",
+"total": null,
+"tcgdex": "S5I"
+},
+{
+"id": "23622",
+"code": "S5R",
+"name": "S5R: Rapid Strike Master",
+"total": null,
+"tcgdex": "S5R"
+},
+{
+"id": "23623",
+"code": "S6H",
+"name": "S6H: Silver Lance",
+"total": null,
+"tcgdex": "S6H"
+},
+{
+"id": "23624",
+"code": "S6K",
+"name": "S6K: Jet-Black Spirit",
+"total": null,
+"tcgdex": "S6K"
+},
+{
+"id": "23625",
+"code": "S7D",
+"name": "S7D: Skyscraping Perfection",
+"total": null,
+"tcgdex": "S7D"
+},
+{
+"id": "23626",
+"code": "S7R",
+"name": "S7R: Blue Sky Stream",
+"total": null,
+"tcgdex": "S7R"
+},
+{
+"id": "23627",
+"code": "S8",
+"name": "S8: Fusion Arts",
+"total": null,
+"tcgdex": "S8"
+},
+{
+"id": "23628",
+"code": "S9",
+"name": "S9: Star Birth",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23629",
+"code": "S10D",
+"name": "S10D: Time Gazer",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23630",
+"code": "S10P",
+"name": "S10P: Space Juggler",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23631",
+"code": "S11",
+"name": "S11: Lost Abyss",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23632",
+"code": "S12",
+"name": "S12: Paradigm Trigger",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23633",
+"code": "S1a",
+"name": "S1a: VMAX Rising",
+"total": null,
+"tcgdex": "S1a"
+},
+{
+"id": "23634",
+"code": "S2a",
+"name": "S2a: Explosive Walker",
+"total": null,
+"tcgdex": "S2a"
+},
+{
+"id": "23635",
+"code": "S3a",
+"name": "S3a: Legendary Heartbeat",
+"total": null,
+"tcgdex": "S3a"
+},
+{
+"id": "23636",
+"code": "S5a",
+"name": "S5a: Peerless Fighters",
+"total": null,
+"tcgdex": "S5a"
+},
+{
+"id": "23637",
+"code": "S6a",
+"name": "S6a: Eevee Heroes",
+"total": null,
+"tcgdex": "S6a"
+},
+{
+"id": "23638",
+"code": "S8a",
+"name": "S8a: 25th Anniversary Collection",
+"total": null,
+"tcgdex": "S8a"
+},
+{
+"id": "23639",
+"code": "S9a",
+"name": "S9a: Battle Region",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23640",
+"code": "S10a",
+"name": "S10a: Dark Phantasma",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23641",
+"code": "S10b",
+"name": "S10b: Pokemon GO",
+"total": null,
+"tcgdex": "S10b"
+},
+{
+"id": "23642",
+"code": "S11a",
+"name": "S11a: Incandescent Arcana",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23643",
+"code": "S4a",
+"name": "S4a: Shiny Star V",
+"total": null,
+"tcgdex": "S4a"
+},
+{
+"id": "23644",
+"code": "S8b",
+"name": "S8b: VMAX Climax",
+"total": null,
+"tcgdex": "S8b"
+},
+{
+"id": "23645",
+"code": "S12a",
+"name": "S12a: VSTAR Universe",
+"total": null,
+"tcgdex": "S12a"
+},
+{
+"id": "23674",
+"code": "SM0",
+"name": "SM0: Pikachu's New Friends",
+"total": null,
+"tcgdex": "SM0"
+},
+{
+"id": "23675",
+"code": "SM1S",
+"name": "SM1S: Collection Sun",
+"total": null,
+"tcgdex": "SM1S"
+},
+{
+"id": "23676",
+"code": "SM1M",
+"name": "SM1M: Collection Moon",
+"total": null,
+"tcgdex": "SM1M"
+},
+{
+"id": "23677",
+"code": "SM2K",
+"name": "SM2K: Islands Await You",
+"total": null,
+"tcgdex": "SM2K"
+},
+{
+"id": "23678",
+"code": "SM2L",
+"name": "SM2L: Alolan Moonlight",
+"total": null,
+"tcgdex": "SM2L"
+},
+{
+"id": "23679",
+"code": "SM3H",
+"name": "SM3H: To Have Seen the Battle Rainbow",
+"total": null,
+"tcgdex": "SM3H"
+},
+{
+"id": "23680",
+"code": "SM3N",
+"name": "SM3N: Darkness that Consumes Light",
+"total": null,
+"tcgdex": "SM3N"
+},
+{
+"id": "23681",
+"code": "SM4S",
+"name": "SM4S: Awakened Heroes",
+"total": null,
+"tcgdex": "SM4S"
+},
+{
+"id": "23682",
+"code": "SM4A",
+"name": "SM4A: Ultradimensional Beasts",
+"total": null,
+"tcgdex": "SM4A"
+},
+{
+"id": "23683",
+"code": "SM5S",
+"name": "SM5S: Ultra Sun",
+"total": null,
+"tcgdex": "SM5S"
+},
+{
+"id": "23684",
+"code": "SM5M",
+"name": "SM5M: Ultra Moon",
+"total": null,
+"tcgdex": "SM5M"
+},
+{
+"id": "23685",
+"code": "SM6",
+"name": "SM6: Forbidden Light",
+"total": null,
+"tcgdex": "SM6"
+},
+{
+"id": "23686",
+"code": "SM7",
+"name": "SM7: Sky-Splitting Charisma",
+"total": null,
+"tcgdex": "SM7"
+},
+{
+"id": "23687",
+"code": "SM8",
+"name": "SM8: Super-Burst Impact",
+"total": null,
+"tcgdex": "SM8"
+},
+{
+"id": "23688",
+"code": "SM9",
+"name": "SM9: Tag Bolt",
+"total": null,
+"tcgdex": "SM9"
+},
+{
+"id": "23689",
+"code": "SM10",
+"name": "SM10: Double Blaze",
+"total": null,
+"tcgdex": "SM10"
+},
+{
+"id": "23690",
+"code": "SM11",
+"name": "SM11: Miracle Twin",
+"total": null,
+"tcgdex": "SM11"
+},
+{
+"id": "23691",
+"code": "SM12",
+"name": "SM12: Alter Genesis",
+"total": null,
+"tcgdex": "SM12"
+},
+{
+"id": "23692",
+"code": "SM1+",
+"name": "SM1+: Sun & Moon",
+"total": null,
+"tcgdex": "SM1+"
+},
+{
+"id": "23693",
+"code": "SM2+",
+"name": "SM2+: Facing a New Trial",
+"total": null,
+"tcgdex": "sm2+"
+},
+{
+"id": "23694",
+"code": "SM3+",
+"name": "SM3+: Shining Legends",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23695",
+"code": "SM5+",
+"name": "SM5+: Ultra Force",
+"total": null,
+"tcgdex": "SM5+"
+},
+{
+"id": "23696",
+"code": "SM6a",
+"name": "SM6a: Dragon Storm",
+"total": null,
+"tcgdex": "SM6a"
+},
+{
+"id": "23697",
+"code": "SM6b",
+"name": "SM6b: Champion Road",
+"total": null,
+"tcgdex": "SM6b"
+},
+{
+"id": "23698",
+"code": "SM7a",
+"name": "SM7a: Thunderclap Spark",
+"total": null,
+"tcgdex": "SM7a"
+},
+{
+"id": "23699",
+"code": "SM7b",
+"name": "SM7b: Fairy Rise",
+"total": null,
+"tcgdex": "SM7b"
+},
+{
+"id": "23700",
+"code": "SM8a",
+"name": "SM8a: Dark Order",
+"total": null,
+"tcgdex": "SM8a"
+},
+{
+"id": "23701",
+"code": "SM9a",
+"name": "SM9a: Night Unison",
+"total": null,
+"tcgdex": "SM9a"
+},
+{
+"id": "23702",
+"code": "SM9b",
+"name": "SM9b: Full Metal Wall",
+"total": null,
+"tcgdex": "SM9b"
+},
+{
+"id": "23703",
+"code": "SM10a",
+"name": "SM10a: GG End",
+"total": null,
+"tcgdex": "SM10a"
+},
+{
+"id": "23704",
+"code": "SM10b",
+"name": "SM10b: Sky Legend",
+"total": null,
+"tcgdex": "SM10b"
+},
+{
+"id": "23705",
+"code": "SM11a",
+"name": "SM11a: Remix Bout",
+"total": null,
+"tcgdex": "SM11a"
+},
+{
+"id": "23706",
+"code": "SM11b",
+"name": "SM11b: Dream League",
+"total": null,
+"tcgdex": "SM11b"
+},
+{
+"id": "23707",
+"code": "SM4+",
+"name": "SM4+: GX Battle Boost",
+"total": null,
+"tcgdex": "SM4+"
+},
+{
+"id": "23708",
+"code": "SM8b",
+"name": "SM8b: GX Ultra Shiny",
+"total": null,
+"tcgdex": "SM8b"
+},
+{
+"id": "23709",
+"code": "SM12a",
+"name": "SM12a: TAG TEAM GX: Tag All Stars",
+"total": null,
+"tcgdex": "SM12a"
+},
+{
+"id": "23720",
+"code": "23720",
+"name": "Awakening Legends",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23721",
+"code": "23721",
+"name": "Expansion Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23722",
+"code": "23722",
+"name": "Pokemon Jungle",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23723",
+"code": "23723",
+"name": "Mystery of the Fossils",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23724",
+"code": "23724",
+"name": "Rocket Gang",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23725",
+"code": "23725",
+"name": "Leaders' Stadium",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23726",
+"code": "23726",
+"name": "Challenge from the Darkness",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23727",
+"code": "23727",
+"name": "Gold, Silver, to a New World...",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23728",
+"code": "23728",
+"name": "Crossing the Ruins...",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23729",
+"code": "23729",
+"name": "Darkness, and to Light...",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23730",
+"code": "23730",
+"name": "Base Expansion Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23731",
+"code": "23731",
+"name": "The Town on No Map",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23732",
+"code": "23732",
+"name": "Wind from the Sea",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23733",
+"code": "23733",
+"name": "Split Earth",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23734",
+"code": "23734",
+"name": "Mysterious Mountains",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23740",
+"code": "23740",
+"name": "Expansion Pack (No Rarity)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23777",
+"code": "SV8",
+"name": "SV8: Super Electric Breaker",
+"total": null,
+"tcgdex": "SV8"
+},
+{
+"id": "23779",
+"code": "SV-P",
+"name": "SV-P Promotional Cards",
+"total": null,
+"tcgdex": "SV-P"
+},
+{
+"id": "23793",
+"code": "svL",
+"name": "SV: Ceruledge ex Stellar Tera Type Starter Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23794",
+"code": "svK",
+"name": "SV: Stellar Miracle Deck Build Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23795",
+"code": "svJP",
+"name": "SV: Chien-Pao ex Battle Master Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23796",
+"code": "svJL",
+"name": "SV: Terastal Charizard ex Battle Master Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23797",
+"code": "svH",
+"name": "SV: ex Starter Deck & Build Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23798",
+"code": "svLN",
+"name": "SV: Sylveon ex Stellar Tera Type Starter Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23799",
+"code": "svEM",
+"name": "SV: Mewtwo ex Terastal Starter Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23800",
+"code": "svEL",
+"name": "SV: Skeledirge ex Terastal Starter Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23801",
+"code": "svF",
+"name": "SV: Ruler of the Black Flame Deck Build Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23802",
+"code": "WCS23",
+"name": "WCS23: 2023 World Championships Yokohama Deck: Pikachu",
+"total": null,
+"tcgdex": "WCS23"
+},
+{
+"id": "23803",
+"code": "svD",
+"name": "SV: ex Start Decks",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23804",
+"code": "svP1",
+"name": "SV: ex Special Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23805",
+"code": "svC",
+"name": "SV: ex Starter Set Pikachu ex & Pawmot",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23806",
+"code": "svB",
+"name": "SV: Premium Trainer Box ex",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23807",
+"code": "svAM",
+"name": "SV: ex Starter Set Sprigatito & Lucario ex",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23808",
+"code": "svAM",
+"name": "SV: ex Starter Set Quaxly & Mimikyu ex",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23809",
+"code": "svAW",
+"name": "SV: ex Starter Set Fuecoco & Ampharos ex",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23810",
+"code": "svHK",
+"name": "SV: Ancient Koraidon ex Starter Deck & Build Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23811",
+"code": "svHM",
+"name": "SV: Future Miraidon ex Starter Deck & Build Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23812",
+"code": "svG",
+"name": "SV: Venusaur, Charizard & Blastoise Special Deck Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23817",
+"code": "CLV",
+"name": "Pokemon TCG Classic: Blastoise",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23818",
+"code": "CLL",
+"name": "Pokemon TCG Classic: Charizard",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23819",
+"code": "CLF",
+"name": "Pokemon TCG Classic: Venusaur",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23822",
+"code": "svI",
+"name": "Battle Academy",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23826",
+"code": "sGG",
+"name": "SS: Gengar VMAX High-Class Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23827",
+"code": "sGI",
+"name": "SS: Inteleon VMAX High-Class Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23829",
+"code": "sp3",
+"name": "SS: Silver Lance & Jet-Black Spirit Jumbo Pack Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23830",
+"code": "s0",
+"name": "s0: Charizard VSTAR vs Rayquaza VMAX Special Deck Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23831",
+"code": "sp6",
+"name": "sp6: VSTAR Special Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23832",
+"code": "sPD",
+"name": "sPD: Deoxys VSTAR & VMAX High-Class Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23833",
+"code": "sPZ",
+"name": "sPZ: Zeraora VSTAR & VMAX High-Class Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23835",
+"code": "sN",
+"name": "sN: Start Deck 100 CoroCoro Comic Version",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23836",
+"code": "sLL",
+"name": "sLL: Lucario Starter Set VSTAR",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23837",
+"code": "sK",
+"name": "sK: VSTAR Premium Trainer Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23838",
+"code": "s8a-G",
+"name": "s8a-G: 25th Anniversary Golden Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23839",
+"code": "sJ",
+"name": "sJ: Zacian & Zamazenta vs Eternatus Special Deck Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23840",
+"code": "sp5",
+"name": "sp5: V-UNION Special Card Sets",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23841",
+"code": "sp4",
+"name": "sp4: Eevee Heroes VMAX Special Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23842",
+"code": "sEK",
+"name": "sEK: Blastoise Starter Set VMAX",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23843",
+"code": "sC2",
+"name": "sC2: Charizard Starter Set VMAX 2",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23844",
+"code": "sEF",
+"name": "sEF: Venusaur Starter Set VMAX",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23847",
+"code": "s8a-P",
+"name": "s8a-P: Promo Card Pack 25th Anniversary Edition",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23852",
+"code": "sp2",
+"name": "sp2: VMAX Special Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23853",
+"code": "sD",
+"name": "sD: V Starter Decks",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23854",
+"code": "sC",
+"name": "sC: Charizard Starter Set VMAX",
+"total": null,
+"tcgdex": "SC"
+},
+{
+"id": "23855",
+"code": "sC",
+"name": "sC: Grimmsnarl Starter Set VMAX",
+"total": null,
+"tcgdex": "SC"
+},
+{
+"id": "23856",
+"code": "sp1",
+"name": "sp1: Zacian + Zamazenta Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23857",
+"code": "sA",
+"name": "sA: Fighting Starter Set V",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23858",
+"code": "sA",
+"name": "sA: Fire Starter Set V",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23859",
+"code": "SI",
+"name": "SI: Start Deck 100",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23860",
+"code": "sA",
+"name": "sA: Grass Starter Set V",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23861",
+"code": "sA",
+"name": "sA: Lightning Starter Set V",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23862",
+"code": "sA",
+"name": "sA: Water Starter Set V",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23863",
+"code": "sB",
+"name": "sB: Sword & Shield Premium Trainer Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23864",
+"code": "sF",
+"name": "sF: Single Strike & Rapid Strike Premium Trainer Boxes",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23865",
+"code": "sH",
+"name": "sH: Sword & Shield Family Pokemon Card Game",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23866",
+"code": "sLD",
+"name": "sLD: Darkrai Starter Set VSTAR",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23868",
+"code": "smM",
+"name": "smM: Tag Team GX Starter Sets",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23869",
+"code": "smP2",
+"name": "smP2: Great Detective Pikachu",
+"total": null,
+"tcgdex": "SMP2"
+},
+{
+"id": "23870",
+"code": "smL",
+"name": "smL: Sun & Moon Family Pokemon Card Game",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23871",
+"code": "smN",
+"name": "smN: Tag Team GX Deck Build Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23872",
+"code": "smK",
+"name": "smK: Trainer Battle Decks",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23873",
+"code": "smJ",
+"name": "smJ: Tag Team GX Premium Trainer Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23875",
+"code": "smI",
+"name": "smI: Flareon-GX, Vaporeon-GX & Jolteon-GX Starter Sets",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23876",
+"code": "S-P",
+"name": "S-P: Sword & Shield Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23877",
+"code": "smP1",
+"name": "smP1: Rockruff Full Power Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23878",
+"code": "smB",
+"name": "smB: Premium Trainer Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23879",
+"code": "smA",
+"name": "smA: Sun & Moon Starter Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23880",
+"code": "sm1+",
+"name": "sm1+: Enhanced Expansion Pack Sun & Moon",
+"total": null,
+"tcgdex": "SM1+"
+},
+{
+"id": "23881",
+"code": "SM-P",
+"name": "SM-P: Sun & Moon Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23882",
+"code": "smC",
+"name": "smC: Tapu Bulu-GX Enhanced Starter Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23883",
+"code": "smD",
+"name": "smD: Ash vs Team Rocket Deck Kit",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23884",
+"code": "smE",
+"name": "smE: Solgaleo-GX & Lunala-GX Legendary Starter Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23885",
+"code": "smF",
+"name": "smF: Ultra Sun & Ultra Moon Premium Trainer Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23886",
+"code": "smG",
+"name": "smG: Ultra Sun & Ultra Moon Deck Build Boxes",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23887",
+"code": "XY",
+"name": "SM: The Best of XY",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23888",
+"code": "smH",
+"name": "smH: GX Starter Decks",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23893",
+"code": "BW1",
+"name": "BW1: Black Collection",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23894",
+"code": "BW1",
+"name": "BW1: White Collection",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23895",
+"code": "BW2",
+"name": "BW2: Red Collection",
+"total": null,
+"tcgdex": "BW2"
+},
+{
+"id": "23896",
+"code": "BW3",
+"name": "BW3: Psycho Drive",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23897",
+"code": "BW3",
+"name": "BW3: Hail Blizzard",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23898",
+"code": "BW4",
+"name": "BW4: Dark Rush",
+"total": null,
+"tcgdex": "BW4"
+},
+{
+"id": "23899",
+"code": "BW5",
+"name": "BW5: Dragon Blast",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23900",
+"code": "BW5",
+"name": "BW5: Dragon Blade",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23901",
+"code": "BW6",
+"name": "BW6: Freeze Bolt",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23902",
+"code": "BW6",
+"name": "BW6: Cold Flare",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23903",
+"code": "BW7",
+"name": "BW7: Plasma Gale",
+"total": null,
+"tcgdex": "BW7"
+},
+{
+"id": "23904",
+"code": "BW8",
+"name": "BW8: Spiral Force",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23905",
+"code": "BW8",
+"name": "BW8: Thunder Knuckle",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23906",
+"code": "BW9",
+"name": "BW9: Megalo Cannon",
+"total": null,
+"tcgdex": "BW9"
+},
+{
+"id": "23908",
+"code": "XY-P",
+"name": "XY-P: XY Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23909",
+"code": "SV8a",
+"name": "SV8a: Terastal Fest ex",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23910",
+"code": "DS",
+"name": "Dragon Selection",
+"total": null,
+"tcgdex": "DS"
+},
+{
+"id": "23911",
+"code": "SC",
+"name": "Shiny Collection",
+"total": null,
+"tcgdex": "SC"
+},
+{
+"id": "23912",
+"code": "EBB",
+"name": "EX Battle Boost",
+"total": null,
+"tcgdex": "EBB"
+},
+{
+"id": "23913",
+"code": "XY10",
+"name": "XY10: Awakening Psychic King",
+"total": null,
+"tcgdex": "XY10"
+},
+{
+"id": "23914",
+"code": "XY-Bx",
+"name": "XY-Bx: Collection X",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23915",
+"code": "XY-By",
+"name": "XY-By: Collection Y",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23916",
+"code": "XY11-Bb",
+"name": "XY11-Bb: Fever-Burst Fighter",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23917",
+"code": "XY11-Br",
+"name": "XY11-Br: Cruel Traitor",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23918",
+"code": "XY2",
+"name": "XY2: Wild Blaze",
+"total": null,
+"tcgdex": "XY2"
+},
+{
+"id": "23919",
+"code": "XY3",
+"name": "XY3: Rising Fist",
+"total": null,
+"tcgdex": "XY3"
+},
+{
+"id": "23920",
+"code": "XY4",
+"name": "XY4: Phantom Gate",
+"total": null,
+"tcgdex": "XY4"
+},
+{
+"id": "23921",
+"code": "XY5-Bg",
+"name": "XY5-Bg: Gaia Volcano",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23922",
+"code": "XY5-Bt",
+"name": "XY5-Bt: Tidal Storm",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23923",
+"code": "XY6",
+"name": "XY6: Emerald Break",
+"total": null,
+"tcgdex": "XY6"
+},
+{
+"id": "23924",
+"code": "XY7",
+"name": "XY7: Bandit Ring",
+"total": null,
+"tcgdex": "XY7"
+},
+{
+"id": "23925",
+"code": "XY8-Bb",
+"name": "XY8-Bb: Blue Shock",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23926",
+"code": "XY8-Br",
+"name": "XY8-Br: Red Flash",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23927",
+"code": "XY9",
+"name": "XY9: Rage of the Broken Heavens",
+"total": null,
+"tcgdex": "XY9"
+},
+{
+"id": "23933",
+"code": "CS1",
+"name": "CS1: Journey Partners Collection Sheet",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23934",
+"code": "BTV",
+"name": "Battle Theme Deck: Victini",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23935",
+"code": "BKR",
+"name": "BKR: Reshiram-EX Battle Strength Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23936",
+"code": "BKZ",
+"name": "BKZ: Zekrom-EX Battle Strength Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23937",
+"code": "MG",
+"name": "Mewtwo vs Genesect Deck Kit (Mewtwo)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23938",
+"code": "K+K",
+"name": "Blastoise + Kyurem-EX Combo Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23939",
+"code": "WAK",
+"name": "Everyone's Exciting Battle",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23940",
+"code": "MDB",
+"name": "Master Deck Build Box EX",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23941",
+"code": "KLD",
+"name": "Keldeo Battle Strength Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23942",
+"code": "GBR",
+"name": "Garchomp Half Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23943",
+"code": "SZD",
+"name": "Hydreigon Half Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23944",
+"code": "BGS",
+"name": "Battle Gift Set: Thundurus vs Tornadus",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23945",
+"code": "PPD",
+"name": "Team Plasma's Powered Half Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23946",
+"code": "BKB",
+"name": "BKB: Black Kyurem-EX Battle Strength Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23947",
+"code": "BKW",
+"name": "BKW: White Kyurem-EX Battle Strength Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23949",
+"code": "PBG",
+"name": "Team Plasma Battle Gift Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23950",
+"code": "BK",
+"name": "BK: Virizion Battle Strength Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23951",
+"code": "BK",
+"name": "BK: Terrakion Battle Strength Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23952",
+"code": "BK",
+"name": "BK: Cobalion Battle Strength Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23955",
+"code": "MG",
+"name": "Mewtwo vs Genesect Deck Kit (Genesect)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23958",
+"code": "XYA",
+"name": "XYA: M Charizard-EX Mega Battle Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23959",
+"code": "XYB",
+"name": "XYB: Dialga-EX + Aegislash-EX Hyper Metal Chain Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23960",
+"code": "XYC",
+"name": "XYC: Super Legend Set: Xerneas-EX & Yveltal-EX",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23961",
+"code": "XYD",
+"name": "XYD: M Rayquaza-EX Mega Battle Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23962",
+"code": "XYE",
+"name": "XYE: Emboar-EX vs Togekiss-EX Deck Kit",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23963",
+"code": "20th",
+"name": "BREAK Starter Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23964",
+"code": "CP1",
+"name": "CP1: Magma Gang vs Aqua Gang: Double Crisis",
+"total": null,
+"tcgdex": "CP1"
+},
+{
+"id": "23965",
+"code": "XYF",
+"name": "XYF: Golduck BREAK + Palkia-EX Combo Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23966",
+"code": "CP2",
+"name": "CP2: Legendary Shine Collection",
+"total": null,
+"tcgdex": "CP2"
+},
+{
+"id": "23968",
+"code": "XYG",
+"name": "XYG: Zygarde-EX Perfect Battle Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23969",
+"code": "XYH",
+"name": "XYH: M Audino-EX Mega Battle Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23970",
+"code": "CP3",
+"name": "CP3: PokeKyun Collection",
+"total": null,
+"tcgdex": "CP3"
+},
+{
+"id": "23971",
+"code": "Y30",
+"name": "Yveltal Half Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23972",
+"code": "CP4",
+"name": "CP4: Premium Champion Pack",
+"total": null,
+"tcgdex": "CP4"
+},
+{
+"id": "23973",
+"code": "DP1",
+"name": "DP1: Space-Time Creation",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23974",
+"code": "DP2",
+"name": "DP2: Secret of the Lakes",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23975",
+"code": "DP3",
+"name": "DP3: Shining Darkness",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23976",
+"code": "DP4",
+"name": "DP4: Dawn Dash",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23977",
+"code": "DP4",
+"name": "DP4: Moonlit Pursuit",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23978",
+"code": "DP5",
+"name": "DP5: Temple of Anger",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23979",
+"code": "DP5",
+"name": "DP5: Cry from the Mysterious",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23980",
+"code": "X30",
+"name": "Xerneas Half Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23981",
+"code": "CP5",
+"name": "CP5: Mythical & Legendary Dream Shine Collection",
+"total": null,
+"tcgdex": "CP5"
+},
+{
+"id": "23982",
+"code": "CP6",
+"name": "CP6: Expansion Pack 20th Anniversary",
+"total": null,
+"tcgdex": "CP6"
+},
+{
+"id": "23983",
+"code": "HXY",
+"name": "XY Beginning Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23985",
+"code": "MMB",
+"name": "M Master Deck Build Box Power Style",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23986",
+"code": "MMB",
+"name": "M Master Deck Build Box Speed Style",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23987",
+"code": "SNP",
+"name": "SNP: Noivern BREAK Evolution Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23988",
+"code": "SNP",
+"name": "SNP: Raichu BREAK Evolution Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23998",
+"code": "Pt1",
+"name": "Pt1: Galactic's Conquest",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "23999",
+"code": "Pt2",
+"name": "Pt2: Bonds to the End of Time",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24000",
+"code": "Pt3",
+"name": "Pt3: Beat of the Frontier",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24001",
+"code": "Pt4",
+"name": "Pt4: Advent of Arceus",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24002",
+"code": "Pt",
+"name": "Pt: Arceus LV.X Deck: Grass & Fire",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24003",
+"code": "Pt",
+"name": "Pt: Arceus LV.X Deck: Lightning & Psychic",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24004",
+"code": "PtM",
+"name": "PtM: Mewtwo LV.X Collection Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24005",
+"code": "PtR",
+"name": "PtR: Regigigas LV.X Collection Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24006",
+"code": "PtS",
+"name": "PtS: Shaymin LV.X Collection Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24013",
+"code": "NPF1",
+"name": "Neo Premium File 1",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24017",
+"code": "NPF2",
+"name": "Neo Premium File 2",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24018",
+"code": "NPF3",
+"name": "Neo Premium File 3",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24019",
+"code": "SI",
+"name": "Southern Island",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24021",
+"code": "L2",
+"name": "L2: Revival Legends",
+"total": null,
+"tcgdex": "L2"
+},
+{
+"id": "24022",
+"code": "LL",
+"name": "LL: Lost Link",
+"total": null,
+"tcgdex": "LL"
+},
+{
+"id": "24023",
+"code": "L-P",
+"name": "L-P: Legends Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24024",
+"code": "L3",
+"name": "L3: Clash at the Summit",
+"total": null,
+"tcgdex": "L3"
+},
+{
+"id": "24025",
+"code": "L1: HG",
+"name": "L1: HeartGold Collection",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24026",
+"code": "L1: SS",
+"name": "L1: SoulSilver Collection",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24027",
+"code": "24027",
+"name": "Intense Fight in the Destroyed Sky",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24028",
+"code": "E",
+"name": "Leafeon vs Metagross Expert Deck (Leafeon)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24029",
+"code": "E",
+"name": "Leafeon vs Metagross Expert Deck (Metagross)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24030",
+"code": "Pt",
+"name": "Infernape vs Gallade SP Deck Kit (Infernape)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24031",
+"code": "Pt",
+"name": "Infernape vs Gallade SP Deck Kit (Gallade)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24032",
+"code": "Pt",
+"name": "Garchomp vs Charizard SP Deck Kit (Garchomp)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24033",
+"code": "Pt",
+"name": "Garchomp vs Charizard SP Deck Kit (Charizard)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24035",
+"code": "DPt",
+"name": "DPt Gift Box (Chimchar)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24036",
+"code": "DPt",
+"name": "DPt Gift Box (Pikachu)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24037",
+"code": "DPt",
+"name": "DPt Gift Box (Piplup)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24038",
+"code": "DPt",
+"name": "DPt Gift Box (Turtwig)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24039",
+"code": "DP5",
+"name": "Heatran vs Regigigas Deck Kit",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24040",
+"code": "DP1",
+"name": "Entry Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24041",
+"code": "DP",
+"name": "Entry Pack '08",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24042",
+"code": "24042",
+"name": "Entry Pack DPt (Dialga)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24043",
+"code": "24043",
+"name": "Entry Pack DPt (Giratina)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24044",
+"code": "24044",
+"name": "Entry Pack DPt (Palkia)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24045",
+"code": "24045",
+"name": "Giratina vs Dialga Deck Kit (Dialga)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24046",
+"code": "24046",
+"name": "Giratina vs Dialga Deck Kit (Giratina)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24047",
+"code": "DP2",
+"name": "Bastiodon the Defender Half Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24048",
+"code": "DP2",
+"name": "Rampardos the Attacker Constructed Half Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24050",
+"code": "DP3",
+"name": "Dialga LV.X Constructed Standard Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24051",
+"code": "DP3",
+"name": "Palkia LV.X Constructed Standard Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24052",
+"code": "DP4",
+"name": "Magmortar vs Electivire Deck Kit",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24053",
+"code": "WCP",
+"name": "World Champions Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24054",
+"code": "Pt",
+"name": "Arceus LV.X Deck: Grass & Fire",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24055",
+"code": "Pt",
+"name": "Arceus LV.X Deck: Lightning & Psychic",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24056",
+"code": "B",
+"name": "Battle Starter Deck (Blastoise)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24057",
+"code": "B",
+"name": "Battle Starter Deck (Magmortar)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24058",
+"code": "B",
+"name": "Battle Starter Deck (Raichu)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24059",
+"code": "B",
+"name": "Battle Starter Deck (Torterra)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24080",
+"code": "L2",
+"name": "L2: Steelix Constructed Standard Deck",
+"total": null,
+"tcgdex": "L2"
+},
+{
+"id": "24081",
+"code": "L2",
+"name": "L2: Tyranitar Constructed Standard Deck",
+"total": null,
+"tcgdex": "L2"
+},
+{
+"id": "24082",
+"code": "24082",
+"name": "Earth's Groudon ex Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24083",
+"code": "24083",
+"name": "Ocean's Kyogre ex Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24084",
+"code": "PCG7",
+"name": "Holon Phantom",
+"total": null,
+"tcgdex": "PCG7"
+},
+{
+"id": "24085",
+"code": "PCG6",
+"name": "Holon Research Tower",
+"total": null,
+"tcgdex": "PCG6"
+},
+{
+"id": "24086",
+"code": "24086",
+"name": "Holon Research Tower Fire Quarter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24087",
+"code": "24087",
+"name": "Holon Research Tower Lightning Quarter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24088",
+"code": "24088",
+"name": "Holon Research Tower Water Quarter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24090",
+"code": "PCG9",
+"name": "Offense and Defense of the Furthest Ends",
+"total": null,
+"tcgdex": "PCG9"
+},
+{
+"id": "24091",
+"code": "24091",
+"name": "Imprison, Gardevoir ex Constructed Standard Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24092",
+"code": "24092",
+"name": "Shockwave, Tyranitar ex Constructed Standard Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24093",
+"code": "24093",
+"name": "Gift Box Mew - Lucario (Mew Quarter Deck)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24094",
+"code": "24094",
+"name": "Gift Box Mew - Lucario (Lucario Quarter Deck)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24095",
+"code": "24095",
+"name": "Gift Box Mew - Lucario (Crawdaunt Quarter Deck)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24096",
+"code": "24096",
+"name": "Gift Box Mew - Lucario (Mightyena Quarter Deck)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24098",
+"code": "24098",
+"name": "Gift Box Mew - Lucario (Pokemon Star)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24099",
+"code": "PCG8",
+"name": "Miracle Crystal",
+"total": null,
+"tcgdex": "PCG8"
+},
+{
+"id": "24100",
+"code": "pcgN",
+"name": "Master Kit (Bulbasaur)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24101",
+"code": "PCG5",
+"name": "Mirage Forest",
+"total": null,
+"tcgdex": "PCG5"
+},
+{
+"id": "24102",
+"code": "24102",
+"name": "Mirage's Mew Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24103",
+"code": "PCG4",
+"name": "Golden Sky, Silvery Ocean",
+"total": null,
+"tcgdex": "PCG4"
+},
+{
+"id": "24104",
+"code": "pcgJ",
+"name": "Feraligatr Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24105",
+"code": "pcgK",
+"name": "Meganium Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24106",
+"code": "pcgL",
+"name": "Typhlosion Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24107",
+"code": "24107",
+"name": "Fighting Quick Construction Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24108",
+"code": "24108",
+"name": "Fire Quick Construction Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24109",
+"code": "24109",
+"name": "Grass Quick Construction Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24110",
+"code": "24110",
+"name": "Lightning Quick Construction Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24111",
+"code": "24111",
+"name": "Psychic Quick Construction Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24112",
+"code": "24112",
+"name": "Water Quick Construction Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24113",
+"code": "pcgB",
+"name": "Silver Deck Kit",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24114",
+"code": "PCG2",
+"name": "Clash of the Blue Sky",
+"total": null,
+"tcgdex": "PCG2"
+},
+{
+"id": "24115",
+"code": "24115",
+"name": "Deoxys Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24116",
+"code": "24116",
+"name": "Rayquaza Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24117",
+"code": "PCG1",
+"name": "Flight of Legends",
+"total": null,
+"tcgdex": "PCG1"
+},
+{
+"id": "24118",
+"code": "advI",
+"name": "Metagross Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24119",
+"code": "ADV4",
+"name": "Undone Seal",
+"total": null,
+"tcgdex": "ADV4"
+},
+{
+"id": "24120",
+"code": "24120",
+"name": "Gift Box (Latias)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24121",
+"code": "24121",
+"name": "Gift Box (Latios)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24122",
+"code": "advG",
+"name": "Aqua Deck Kit",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24123",
+"code": "advF",
+"name": "Magma Deck Kit",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24124",
+"code": "ADVex1",
+"name": "Magma VS Aqua: Two Ambitions",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24125",
+"code": "advD",
+"name": "Flygon Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24126",
+"code": "advE",
+"name": "Salamence Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24127",
+"code": "24127",
+"name": "Emerald Gift Box (Deoxys)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24128",
+"code": "ADV3",
+"name": "Rulers of the Heavens",
+"total": null,
+"tcgdex": "ADV3"
+},
+{
+"id": "24129",
+"code": "ADV1",
+"name": "ADV Expansion Pack",
+"total": null,
+"tcgdex": "ADV1"
+},
+{
+"id": "24130",
+"code": "24130",
+"name": "Emerald Gift Box (Rayquaza)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24131",
+"code": "advC",
+"name": "Mudkip Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24132",
+"code": "advB",
+"name": "Torchic Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24133",
+"code": "advA",
+"name": "Treecko Constructed Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24134",
+"code": "pcgA",
+"name": "Black Deck Kit",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24135",
+"code": "PCG3",
+"name": "Rocket Gang Strikes Back",
+"total": null,
+"tcgdex": "PCG3"
+},
+{
+"id": "24136",
+"code": "DPt-P",
+"name": "DPt-P Promotional Cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24137",
+"code": "DP-P",
+"name": "DP-P Promotional Cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24138",
+"code": "PCG-P",
+"name": "PCG-P Promotional Cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24139",
+"code": "ADV2",
+"name": "Miracle of the Desert",
+"total": null,
+"tcgdex": "ADV2"
+},
+{
+"id": "24140",
+"code": "ADV-P",
+"name": "ADV-P Promotional Cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24141",
+"code": "24141",
+"name": "Pokemon Web",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24142",
+"code": "J-P",
+"name": "J Promotional Cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24143",
+"code": "P-P",
+"name": "P Promotional Cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24144",
+"code": "24144",
+"name": "Movie Commemoration Random Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24145",
+"code": "11M",
+"name": "11th Movie Commemoration Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24146",
+"code": "10M",
+"name": "10th Movie Commemoration Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24147",
+"code": "24147",
+"name": "Movie Commemoration VS Pack: Sea's Manaphy",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24148",
+"code": "24148",
+"name": "Movie Commemoration VS Pack: Aura's Lucario",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24149",
+"code": "24149",
+"name": "Movie Commemoration VS Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24150",
+"code": "24150",
+"name": "Theater Limited VS Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24151",
+"code": "24151",
+"name": "Melee, Pokemon Scramble",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24152",
+"code": "PPP-P",
+"name": "PPP Promotional Cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24154",
+"code": "24154",
+"name": "PokePark Forest",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24155",
+"code": "PLAY",
+"name": "PLAY Promotional Cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24156",
+"code": "24156",
+"name": "McDonald's Pokémon-e Minimum Pack",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24157",
+"code": "24157",
+"name": "T Promotional cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24158",
+"code": "pcgO",
+"name": "Master Kit (Torchic)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24159",
+"code": "24159",
+"name": "Master Kit (Side Deck)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24160",
+"code": "24160",
+"name": "Intro Pack Neo (Chikorita)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24161",
+"code": "24161",
+"name": "Intro Pack Neo (Totodile)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24167",
+"code": "24167",
+"name": "Pokemon-e Starter Deck",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24168",
+"code": "24168",
+"name": "Intro Pack (Bulbasaur)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24169",
+"code": "24169",
+"name": "Intro Pack (Squirtle)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24172",
+"code": "24172",
+"name": "Unnumbered Promotional cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24173",
+"code": "SV9",
+"name": "SV9: Battle Partners",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24174",
+"code": "SVN",
+"name": "SVN: Battle Partners Deck Build Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24175",
+"code": "24175",
+"name": "City Gym Decks",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24180",
+"code": "24180",
+"name": "Pokemon VS",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24194",
+"code": "24194",
+"name": "CoroCoro Promotional Cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24195",
+"code": "24195",
+"name": "How I Became a Pokemon Card",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24196",
+"code": "24196",
+"name": "Elementary School Competition",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24197",
+"code": "24197",
+"name": "64 Mario Stadium Best Photo Contest",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24198",
+"code": "24198",
+"name": "Pokemon Card Information Promotional cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24199",
+"code": "24199",
+"name": "Battle Road",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24200",
+"code": "24200",
+"name": "World Hobby Fair",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24201",
+"code": "24201",
+"name": "Champion Road",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24203",
+"code": "24203",
+"name": "Pokemon Card Design Contest",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24204",
+"code": "24204",
+"name": "Pokemon Card Fan Club",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24205",
+"code": "24205",
+"name": "Unnumbered World Championships",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24206",
+"code": "24206",
+"name": "Vending Machine cards Series 1 (Blue)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24207",
+"code": "24207",
+"name": "Vending Machine cards Series 2 (Red)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24208",
+"code": "24208",
+"name": "Vending Machine cards Series 3 (Green)",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24230",
+"code": "SVOD",
+"name": "SV: ex Starter Set Steven's Beldum & Metagross ex",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24231",
+"code": "SVOM",
+"name": "SV: ex Starter Set Marnie's Morpeko & Grimmsnarl ex",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24260",
+"code": "SV9a",
+"name": "SV9a: Heat Wave Arena",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24310",
+"code": "SV10",
+"name": "SV10: The Glory of Team Rocket",
+"total": null,
+"tcgdex": "SV10"
+},
+{
+"id": "24324",
+"code": "24324",
+"name": "SVM: Generations Start Decks",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24342",
+"code": "BW-P",
+"name": "BW-P Promotional cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24349",
+"code": "SV11B",
+"name": "SV11B: Black Bolt",
+"total": null,
+"tcgdex": "SV11B"
+},
+{
+"id": "24350",
+"code": "SV11W",
+"name": "SV11W: White Flare",
+"total": null,
+"tcgdex": "SV11W"
+},
+{
+"id": "24399",
+"code": "m1L",
+"name": "m1L: Mega Brave",
+"total": null,
+"tcgdex": "M1L"
+},
+{
+"id": "24400",
+"code": "m1S",
+"name": "m1S: Mega Symphonia",
+"total": null,
+"tcgdex": "M1S"
+},
+{
+"id": "24420",
+"code": "24420",
+"name": "Scarlet & Violet Energies",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24423",
+"code": "M-P",
+"name": "M-P Promotional Cards",
+"total": null,
+"tcgdex": "M-P"
+},
+{
+"id": "24425",
+"code": "SBC",
+"name": "Special Box Collections",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24444",
+"code": "MBG",
+"name": "MBG: MEGA Starter Set Mega Gengar ex",
+"total": null,
+"tcgdex": "MBG"
+},
+{
+"id": "24445",
+"code": "MBD",
+"name": "MBD: MEGA Starter Set Mega Diancie ex",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24459",
+"code": "M2",
+"name": "M2: Inferno X",
+"total": null,
+"tcgdex": "M2"
+},
+{
+"id": "24468",
+"code": "24468",
+"name": "Triple Starter Deck Set VMAX",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24489",
+"code": "24489",
+"name": "Limited Collection Master Battle Set",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24499",
+"code": "M2a",
+"name": "MEGA Dream ex",
+"total": null,
+"tcgdex": "M2a"
+},
+{
+"id": "24503",
+"code": "24503",
+"name": "Movie Commemoration VS Pack: Sky-Splitting Deoxys",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24514",
+"code": "BW",
+"name": "BW: Extra Regulation Box",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24521",
+"code": "24521",
+"name": "Trainer Prize Cards",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24529",
+"code": "No.PROMO",
+"name": "Player Placement Trainer Promos",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24568",
+"code": "Ja",
+"name": "Japanese CD Promo",
+"total": null,
+"tcgdex": null
+},
+{
+"id": "24600",
+"code": "M3",
+"name": "M3: Nihil Zero",
+"total": null,
+"tcgdex": "M3"
+},
+{
+"id": "24653",
+"code": "m4",
+"name": "M4: Ninja Spinner",
+"total": null,
+"tcgdex": "M4"
+},
+{
+"id": "24711",
+"code": "m5",
+"name": "Abyss Eye",
+"total": null,
+"tcgdex": "M5"
+},
+{
+"id": "24721",
+"code": "m6a",
+"name": "30th Celebration - Japanese",
+"total": null,
+"tcgdex": "M6a"
+},
+{
+"id": "24791",
+"code": "m6",
+"name": "Storm Emeralda ",
+"total": null,
+"tcgdex": "M6"
+},
+{
+"id": "24856",
+"code": "mF",
+"name": "30th Celebration Premium Deck Set",
+"total": null,
+"tcgdex": "MF"
+},
+{
+"id": "24956",
+"code": "m7",
+"name": "Aura Seeker",
+"total": null,
+"tcgdex": null
+}
+]
