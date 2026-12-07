@@ -83,6 +83,9 @@ ALIAS = {
     'blueshock': 'XY8a',
     'redflash': 'XY8b',
     'explosivefighter': 'XY11a',
+    'feverburstfighter': 'XY11a',
+    'twoambitions': 'ADV4',
+    'expansionpack': 'PMCG1',
     'crueltraitor': 'XY11b',
 }
 IMGDIR = 'vendor/jp'
@@ -169,7 +172,26 @@ def main():
         if not c.get('image'):
             missing.setdefault(sid, {})[num0(c.get('localId') or c['id'].rsplit('-', 1)[1])] = c['id']
     empty = {s['id'] for s in sets if s['id'] not in with_cards}
-    targets = {norm(s['id']): s['id'] for s in sets if s['id'] in empty or s['id'] in missing}
+    # extensions connues de la base maison (vendor/db/ja.json) mais absentes de l'API (ex. DP2, Pt1) : à remplir aussi
+    try:
+        jdb = json.load(open('vendor/db/ja.json'))
+    except Exception:
+        jdb = {'sets': {}, 'cards': {'id': [], 'en': [], 'dex': []}}
+    empty |= {k for k in jdb['sets'] if k not in with_cards and k not in missing}
+    targets = {norm(k): k for k in empty | set(missing)}
+    # Cartes sans numéro imprimé (PMCG, neo…) : retrouvées par leur nom anglais (fiche, ou espèce d'après le n° Pokédex)
+    esp = {}
+    try:
+        esp = {r[0]: r[1] for r in json.load(open('vendor/db/species.json'))}
+    except Exception:
+        pass
+    par_nom = {}   # set → nom anglais normalisé → [numéros]
+    jc = jdb['cards']
+    for i, cid in enumerate(jc['id']):
+        k, loc = cid.rsplit('-', 1)
+        en = (jc.get('en') or [''] * len(jc['id']))[i] or esp.get((jc.get('dex') or [0] * len(jc['id']))[i], '')
+        if en:
+            par_nom.setdefault(k, {}).setdefault(norm(en), []).append(num0(loc))
     print(f'TCGdex ja : {len(empty)} extensions sans cartes, {sum(map(len, missing.values()))} cartes sans image')
 
     try:
@@ -262,6 +284,11 @@ def main():
                 if (c.get('card_info') or {}).get('product_type', 'card') != 'card':
                     continue
                 n = card_num(c)
+                if not n and want is not None:
+                    nm = re.sub(r'\s*\(.*?\)\s*', ' ', str((c.get('card_info') or {}).get('name') or ''))
+                    nm = norm(re.sub(r'\s*-\s*\d+(/\d+)?\s*$', '', nm))
+                    l = (par_nom.get(tid) or {}).get(nm) or []
+                    n = l[0] if len(l) == 1 else ''          # nom en double dans l'extension : on ne devine pas
                 variante = lambda x: '(' in str((x.get('card_info') or {}).get('name') or '')
                 # une seule version par numéro : de préférence celle sans mention entre parenthèses
                 if n and (n not in seen or (variante(seen[n]) and not variante(c))):
