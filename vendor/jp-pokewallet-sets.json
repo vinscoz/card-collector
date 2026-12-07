@@ -1173,7 +1173,7 @@
 "code": "23721",
 "name": "Expansion Pack",
 "total": null,
-"tcgdex": null
+"tcgdex": "PMCG1"
 },
 {
 "id": "23722",
@@ -1271,7 +1271,7 @@
 "code": "23740",
 "name": "Expansion Pack (No Rarity)",
 "total": null,
-"tcgdex": null
+"tcgdex": "PMCG1"
 },
 {
 "id": "23777",
@@ -1985,7 +1985,7 @@
 "code": "XY11-Bb",
 "name": "XY11-Bb: Fever-Burst Fighter",
 "total": null,
-"tcgdex": null
+"tcgdex": "XY11a"
 },
 {
 "id": "23917",
@@ -2314,42 +2314,42 @@
 "code": "DP2",
 "name": "DP2: Secret of the Lakes",
 "total": null,
-"tcgdex": null
+"tcgdex": "DP2"
 },
 {
 "id": "23975",
 "code": "DP3",
 "name": "DP3: Shining Darkness",
 "total": null,
-"tcgdex": null
+"tcgdex": "DP3"
 },
 {
 "id": "23976",
 "code": "DP4",
 "name": "DP4: Dawn Dash",
 "total": null,
-"tcgdex": null
+"tcgdex": "DP4b"
 },
 {
 "id": "23977",
 "code": "DP4",
 "name": "DP4: Moonlit Pursuit",
 "total": null,
-"tcgdex": null
+"tcgdex": "DP4a"
 },
 {
 "id": "23978",
 "code": "DP5",
 "name": "DP5: Temple of Anger",
 "total": null,
-"tcgdex": null
+"tcgdex": "DP5b"
 },
 {
 "id": "23979",
 "code": "DP5",
 "name": "DP5: Cry from the Mysterious",
 "total": null,
-"tcgdex": null
+"tcgdex": "DP5a"
 },
 {
 "id": "23980",
@@ -2412,28 +2412,28 @@
 "code": "Pt1",
 "name": "Pt1: Galactic's Conquest",
 "total": null,
-"tcgdex": null
+"tcgdex": "Pt1"
 },
 {
 "id": "23999",
 "code": "Pt2",
 "name": "Pt2: Bonds to the End of Time",
 "total": null,
-"tcgdex": null
+"tcgdex": "Pt2"
 },
 {
 "id": "24000",
 "code": "Pt3",
 "name": "Pt3: Beat of the Frontier",
 "total": null,
-"tcgdex": null
+"tcgdex": "Pt3"
 },
 {
 "id": "24001",
 "code": "Pt4",
 "name": "Pt4: Advent of Arceus",
 "total": null,
-"tcgdex": null
+"tcgdex": "Pt4"
 },
 {
 "id": "24002",
@@ -2545,7 +2545,7 @@
 "code": "24027",
 "name": "Intense Fight in the Destroyed Sky",
 "total": null,
-"tcgdex": null
+"tcgdex": "DP6"
 },
 {
 "id": "24028",
@@ -3056,7 +3056,7 @@
 "code": "ADVex1",
 "name": "Magma VS Aqua: Two Ambitions",
 "total": null,
-"tcgdex": null
+"tcgdex": "ADV4"
 },
 {
 "id": "24125",
