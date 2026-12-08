@@ -822,7 +822,7 @@
   <input type="file" id="scanCam" accept="image/*" capture="environment" hidden>
   <input type="file" id="scanFile" accept="image/*" hidden>
   <img id="scanPreview" alt="" hidden style="max-width:100%;max-height:45vh;border-radius:8px;margin-top:10px;display:block">
-  <div class="bar" style="margin-top:10px"><button class="primary" id="btnScanRun" disabled>Analyser la photo</button></div>
+  <div class="bar" style="margin-top:10px"><button class="primary" id="btnScanRun" type="button">Analyser la photo</button></div>
   <div class="lecture" id="photoLecture" aria-live="polite">
     <div class="chip none"><b>Numéro lu</b><span>—</span></div>
     <div class="chip none"><b>Nom lu</b><span>—</span></div>
@@ -2719,7 +2719,7 @@ function dbTcgdex(path, lang) {
   }
   const j = cardDb; if (!j) return undefined;
   let m = p.match(/^\/cards\/(.+)$/);
-  if (m) { const i = j.idx.get(decodeURIComponent(m[1])); return i == null ? null : { _local: dbCarte(j, i) }; }
+  if (m) { const id = decodeURIComponent(m[1]), i = j.idx.get(id) ?? j.byPtcg.get(id); return i == null ? null : { _local: dbCarte(j, i) }; }
   if (p === '/cards') {
     const nm = (prm.get('name') || '').toLowerCase(), lid = prm.get('localId') || '', out = [];
     for (const i of j.ordre) {
@@ -3667,6 +3667,24 @@ function reconnaitreAvecToploader(brute, src = null, quad = null) {
   }
   return { ill, carte };
 }
+// Rééditions à l'identique (Collection Classique 30 ans) : même nom, même numéro imprimé (ex. Dracaufeu 4/102)
+// et même dessin que la carte d'origine. Rien ne les distingue à la lecture : on propose les deux versions.
+const REEDITIONS = ['30th-c'];
+function ajouterReeditions(cards) {
+  const j = cardDb; if (!j || !cards.length) return cards;
+  if (!j.reed) j.reed = j.cards.id.map((id, i) => REEDITIONS.includes(id.slice(0, id.lastIndexOf('-'))) ? i : -1).filter(i => i >= 0).map(i => dbCarte(j, i));
+  const out = [], vu = c => out.some(x => x.id === c.id && (x.tcgdexId || '') === (c.tcgdexId || ''));
+  for (const c of cards) {
+    if (vu(c)) continue;
+    out.push(c);
+    const nm = norm(c.name).replace(/ /g, '');
+    for (const r of j.reed) {
+      const rn = norm(r.name).replace(/ /g, '');
+      if (String(r.number) === String(c.number) && rn && (nm === rn || nm.startsWith(rn)) && !vu(r)) out.push({ ...r });
+    }
+  }
+  return out;
+}
 // Image complète (https://…) embarquée dans vendor/hashes.json : galeries TG/GG, absentes des images TCGdex
 const imgEmb = img => /^https:\/\//.test(img || '') ? img : '';
 function avecImageEmb(c, x) { if (c && !c.images?.small && imgEmb(x.g.img[x.i])) c.images = { small: imgEmb(x.g.img[x.i]) }; return c; }
@@ -3706,9 +3724,10 @@ async function cartesIllustration(ill, nomLu) {
   }
   // Fiche complète par l'API ; si elle ne répond pas (certificat expiré, hors ligne…) : fiche embarquée
   const intl = ill.cands.find(x => x.lang !== 'ja' && x.g.n[x.i]), enName = intl ? intl.g.n[intl.i] : '';
-  const cards = (await Promise.all(cands.slice(0, 8).map(x => tcgdexJson('/cards/' + encodeURIComponent(x.id), x.lang)
+  let cards = (await Promise.all(cands.slice(0, 8).map(x => tcgdexJson('/cards/' + encodeURIComponent(x.id), x.lang)
     .then(c => x.lang === 'ja' ? avecImageJp(fromTcgdexJa(c)) : avecImageEmb(fromTcgdex(c), x)).catch(() => carteEmbarquee(x, enName))))).filter(Boolean);
   langLue = latin ? langFromText(nomLu) : 'JP';
+  cards = ajouterReeditions(cards);
   return { cards, titre: 'Illustration reconnue' + (cards[0] ? ' : ' + cards[0].name : '') + note };
 }
 
@@ -3821,7 +3840,7 @@ async function trouverCartesBase(n, total, nameEn, ext = '') {
       const e = norm(ext), keep = list.filter(c => norm(c.set?.name).includes(e) || norm(c.set?.id) === e);
       if (keep.length) list = keep; else note += ` (extension « ${ext} » absente des résultats)`;
     }
-    return { cards: narrowCards(list, n, total, nameEn, n ? 6 : 12), titre: titre + note };
+    return { cards: ajouterReeditions(narrowCards(list, n, total, nameEn, n ? 6 : 12)), titre: titre + note };
   }
 }
 async function lancerRecherche(n, total, nameEn, ext = '') {
@@ -4570,16 +4589,20 @@ const onPhotoFile = e => {
   if (img.src) URL.revokeObjectURL(img.src);
   img.src = URL.createObjectURL(file); img.hidden = false;
   e.target.value = '';
-  $('btnScanRun').disabled = false;
-  $('btnScanRun').click();
+  analyserPhoto();
 };
 $('scanFile').onchange = $('scanCam').onchange = onPhotoFile;
-$('btnScanRun').onclick = async () => {
+// Toujours actif : sans photo, il ouvre la photothèque (avant, grisé, il semblait ne rien faire).
+// Pendant l'analyse, le bouton lui-même affiche l'avancement (le message d'état est plus bas, hors écran sur téléphone).
+$('btnScanRun').onclick = () => $('scanPreview').getAttribute('src') ? analyserPhoto() : $('scanFile').click();
+let photoEnCours = false;
+async function analyserPhoto() {
   activeUI = 'photo';
-  const img = $('scanPreview');
-  if (!img.src) { setStatus("Choisis d'abord une photo."); return; }
+  const img = $('scanPreview'), btn = $('btnScanRun');
+  if (photoEnCours) return;
+  photoEnCours = true;
   $('photoResults').innerHTML = '';
-  $('btnScanRun').disabled = true;
+  btn.disabled = true; btn.textContent = 'Analyse en cours…';
   try {
     if (!img.complete || !img.naturalWidth) await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('image illisible')); });
     setStatus('Lecture de la photo… (quelques secondes la première fois)');
@@ -4618,9 +4641,9 @@ $('btnScanRun').onclick = async () => {
     setLecture(n, nomLu, nameEn, raw);
     if (!n && !nameEn) { setStatus('Ni numéro ni nom reconnus. Saisis-les ci-dessus, puis Chercher.'); return; }
     await lancerRecherche(n ? n.num : '', n ? n.total : '', nameEn);
-  } catch (err) { setStatus('Erreur : ' + err.message); }
-  finally { $('btnScanRun').disabled = false; }
-};
+  } catch (err) { setStatus('Erreur : ' + (err?.message || err || 'analyse impossible')); montrer($('photoStatus')); }
+  finally { photoEnCours = false; btn.disabled = false; btn.textContent = 'Analyser la photo'; }
+}
 
 /* =====================================================================
    14. Évolution de la valeur (graphique)
@@ -4736,7 +4759,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v83';
+const APP_VERSION = 'v84';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');

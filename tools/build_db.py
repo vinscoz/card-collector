@@ -26,7 +26,10 @@ SERIES_EXCLUES = {'tcgp'}
 # Extensions TCGdex -> pokemontcg.io dont le nom diffère (repris de tools/art_hashes.py)
 GALERIES = {'swsh9tg': 'swsh9tg', 'swsh10tg': 'swsh10tg', 'swsh11tg': 'swsh11tg', 'swsh12tg': 'swsh12tg',
             'swsh12.5gg': 'swsh12pt5gg', 'swsh4.5sv': 'swsh45sv', 'sm3.5': 'sm35', 'sm7.5': 'sm75',
-            'svp': 'svp', 'swshp': 'swshp', 'smp': 'smp', 'mep': 'mep'}
+            'svp': 'svp', 'swshp': 'swshp', 'smp': 'smp', 'mep': 'mep', '30th-c': 'me55c'}
+# Extensions de rééditions : TCGdex numérote 001-030, pokemontcg.io garde le numéro d'origine (imprimé sur la carte,
+# ex. Dracaufeu 4/102) et en répète certains. Les cartes y sont appariées par nom, dans l'ordre.
+PAR_NOM = {'30th-c'}
 VAR = {'normal': 'n', 'holo': 'h', 'reverse': 'r', 'normal1': 'N', 'holo1': 'H'}
 
 
@@ -189,7 +192,16 @@ def build_intl(tsets, tcards, psets, pcards, H):
             pidx[(p2t.get(pid, pid), num_norm(c['number']))] = c
 
     cols = {k: [] for k in ('id', 'en', 'fr', 'r', 'v', 'cm', 'img', 'p', 'dex')}
-    vus = set()
+    vus, pris = set(), set()   # pris : ids pokemontcg.io déjà appariés par nom
+
+    def par_nom(tid, en):
+        cl, n = pcards.get(t2p.get(tid), []), norm_nom(en)
+        libres = [c for c in cl if c['id'] not in pris]
+        pc = next((c for c in libres if norm_nom(c['name']) == n), None) or \
+            next((c for c in libres if n and norm_nom(c['name']).startswith(n)), None)
+        if pc:
+            pris.add(pc['id'])
+        return pc
 
     def add(cid, en, fr, r, v, cm, img, p, dex):
         k = cid.rsplit('-', 1)
@@ -204,7 +216,7 @@ def build_intl(tsets, tcards, psets, pcards, H):
         nm, cid, aff = c['name'], f"{tid}-{c['localId']}", num_aff(c['localId'])
         if not (nm.get('en') or nm.get('fr')):
             continue
-        pc = pidx.pop((tid, num_norm(c['localId'])), None)
+        pc = par_nom(tid, nm.get('en')) if tid in PAR_NOM else pidx.pop((tid, num_norm(c['localId'])), None)
         he, hf = hen.get(cid), hfr.get(cid)
         img = (he and he[1]) or (pc and pc['images'].get('small')) or (hf and hf[1]) or ''
         p = '' if not pc else ('=' if pc['number'] == aff else pc['number'])
@@ -214,7 +226,7 @@ def build_intl(tsets, tcards, psets, pcards, H):
     # Cartes de pokemontcg.io absentes de TCGdex (galeries, promos, extensions inconnues de TCGdex)
     for (tid, _), pc in sorted(pidx.items(), key=lambda x: x[0]):
         cid = f"{tid}-{pc['number']}"
-        if cid in vus or (tid, num_norm(pc['number'])) in vus:
+        if tid in PAR_NOM or cid in vus or (tid, num_norm(pc['number'])) in vus:
             continue
         he = hen.get(cid)
         add(cid, pc.get('name') or '', '', pc.get('rarity'), '', 0, img_code((he and he[1]) or pc['images'].get('small') or ''), '=',
@@ -223,7 +235,7 @@ def build_intl(tsets, tcards, psets, pcards, H):
     for l, hh in (('en', hen), ('fr', hfr)):
         for cid, v in hh.items():
             k = cid.rsplit('-', 1)
-            if cid == '_sets' or cid in vus or len(k) < 2 or (k[0], num_norm(k[1])) in vus or not v[0] or k[0] in exclus:
+            if cid == '_sets' or cid in vus or len(k) < 2 or (k[0], num_norm(k[1])) in vus or not v[0] or k[0] in exclus or p2t.get(k[0]) in PAR_NOM:
                 continue
             n, im = v
             k = cid.rsplit('-', 1)[0]
