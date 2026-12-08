@@ -3374,6 +3374,29 @@ function detectCard(src) {
     const contoursM = keep(new cv.MatVector()), hierM = keep(new cv.Mat());
     cv.findContours(masque, contoursM, hierM, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
     essai(contoursM, 0, SOLIDE_M2);   // forme moins pleine acceptée (carte sans bord)
+    // Méthode 3 : fond à rayures ou à motif fin (tissu, plaid). Ses traits se collent au bord de la carte dans les
+    // méthodes 1 et 2. Un flou médian fort efface les rayures fines ; les contours restants sont remplis, puis une
+    // ouverture large retire les traits fins (plis, fils) qui touchent encore la carte.
+    if (!best) {
+      const mb = keep(new cv.Mat()), e3 = keep(new cv.Mat()), e3s = keep(new cv.Mat()), hsv3 = keep(new cv.Mat()), pl3 = keep(new cv.MatVector());
+      const kf = Math.max(3, Math.round(Math.min(W, H) * 0.04) | 1);   // 13 px pour 338 px de large
+      cv.medianBlur(rgb, mb, kf);
+      cv.cvtColor(mb, hsv3, cv.COLOR_RGB2HSV); cv.split(hsv3, pl3);
+      const S3 = keep(pl3.get(1)), V3 = keep(pl3.get(2));
+      cv.Canny(V3, e3, 30, 90); cv.Canny(S3, e3s, 40, 110); cv.bitwise_or(e3, e3s, e3);
+      cv.morphologyEx(e3, e3, cv.MORPH_CLOSE, keep(cv.Mat.ones(7, 7, cv.CV_8U)));
+      const c3 = keep(new cv.MatVector()), h3 = keep(new cv.Mat());
+      cv.findContours(e3, c3, h3, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+      const plein = keep(cv.Mat.zeros(H, W, cv.CV_8UC1));
+      cv.drawContours(plein, c3, -1, new cv.Scalar(255), cv.FILLED);
+      const ko = Math.max(5, Math.round(Math.min(W, H) * 0.045) | 1);
+      cv.morphologyEx(plein, plein, cv.MORPH_OPEN, keep(cv.Mat.ones(ko, ko, cv.CV_8U)));
+      const c4 = keep(new cv.MatVector()), h4 = keep(new cv.Mat());
+      cv.findContours(plein, c4, h4, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+      essai(c4, 0, SOLIDE_M2);
+      // Le flou déplace les côtés (bord argenté fondu dans le tissu) : chaque côté est recalé sur le vrai bord
+      if (best) best = recalerCotes(best, V, W, H) || best;
+    }
     if (!best) return null;
     return {
       quad: best.map(p => ({ x: p.x * k, y: p.y * k })),
@@ -3395,6 +3418,46 @@ function soutienCote(a, b, bords, W, H) {
     }
   }
   return ok / n;
+}
+// Recale chaque côté d'un quadrilatère approximatif sur le bord le plus net tout proche (±7 % du petit côté) :
+// le long du côté, on prend le plus fort saut de luminosité dans l'axe perpendiculaire, puis une droite robuste
+// (fitLine Huber, les rayures du fond donnent des points aberrants). null si le résultat n'a pas la forme d'une carte.
+function recalerCotes(q, V, W, H) {
+  const o = orderQuad(q), cx = o.reduce((t, p) => t + p.x, 0) / 4, cy = o.reduce((t, p) => t + p.y, 0) / 4;
+  const court = Math.min(dist(o[0], o[1]), dist(o[1], o[2])), r = Math.max(4, Math.round(court * 0.07));
+  const d = V.data, px = (x, y) => { x = Math.round(x); y = Math.round(y); return x < 0 || y < 0 || x >= W || y >= H ? -1 : d[y * W + x]; };
+  const lignes = [];
+  for (let i = 0; i < 4; i++) {
+    const a = o[i], b = o[(i + 1) % 4], L = dist(a, b) || 1;
+    let nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L;
+    if ((a.x - cx) * nx + (a.y - cy) * ny < 0) { nx = -nx; ny = -ny; }   // normale vers l'extérieur
+    const pts = [];
+    for (let k = 0; k < 40; k++) {
+      const t = 0.08 + 0.84 * k / 39, sx = a.x + (b.x - a.x) * t, sy = a.y + (b.y - a.y) * t;
+      // Le bord intérieur (cadre argenté / illustration) est souvent plus contrasté que le bord extérieur :
+      // on garde le saut le plus à l'extérieur parmi ceux qui atteignent 60 % du plus fort.
+      const gs = [];
+      let bg = 0, bo = 0;
+      for (let off = -r; off <= r; off++) {
+        const v1 = px(sx + nx * (off - 1.5), sy + ny * (off - 1.5)), v2 = px(sx + nx * (off + 1.5), sy + ny * (off + 1.5));
+        const g = v1 < 0 || v2 < 0 ? 0 : Math.abs(v1 - v2);
+        gs.push(g); if (g > bg) bg = g;
+      }
+      for (let j = gs.length - 1; j >= 0; j--) if (gs[j] >= bg * 0.6) { bo = j - r; break; }
+      if (bg >= 12) pts.push(sx + nx * bo, sy + ny * bo);
+    }
+    if (pts.length < 24) return null;
+    const m = cv.matFromArray(pts.length / 2, 1, cv.CV_32FC2, pts), ln = new cv.Mat();
+    try { cv.fitLine(m, ln, cv.DIST_HUBER, 0, 0.01, 0.01); const f = ln.data32F; lignes.push([{ x: f[2], y: f[3] }, { x: f[2] + f[0] * 100, y: f[3] + f[1] * 100 }]); }
+    finally { m.delete(); ln.delete(); }
+  }
+  const res = [];
+  for (let i = 0; i < 4; i++) {
+    const p = interDroites(...lignes[(i + 3) % 4], ...lignes[i]);
+    if (!p || dist(p, o[i]) > court * 0.12) return null;
+    res.push(p);
+  }
+  return ratioOK(quadRatio(res)) && anglesOK(res) ? res : null;
 }
 // Intersection des droites (a1,a2) et (b1,b2)
 function interDroites(a1, a2, b1, b2) {
@@ -4639,7 +4702,7 @@ async function analyserPhoto() {
     $('photoManual').value = n ? numTxt(n) : '';
     $('photoName').value = nameEn || '';
     setLecture(n, nomLu, nameEn, raw);
-    if (!n && !nameEn) { setStatus('Ni numéro ni nom reconnus. Saisis-les ci-dessus, puis Chercher.'); return; }
+    if (!n && !nameEn) { setStatus('Ni numéro ni nom reconnus. Saisis-les ci-dessus, puis Chercher.'); montrer($('photoStatus')); return; }
     await lancerRecherche(n ? n.num : '', n ? n.total : '', nameEn);
   } catch (err) { setStatus('Erreur : ' + (err?.message || err || 'analyse impossible')); montrer($('photoStatus')); }
   finally { photoEnCours = false; btn.disabled = false; btn.textContent = 'Analyser la photo'; }
@@ -4759,7 +4822,7 @@ function renderView() {
     $('backupInfo2').textContent = prefs.lastBackup ? `Dernière sauvegarde le ${new Date(prefs.lastBackup).toLocaleDateString('fr-FR')} · ${prefs.addsSince || 0} ajout(s) depuis.` : 'Aucune sauvegarde pour le moment : pense à en faire une régulièrement.';
   }
 }
-const APP_VERSION = 'v84';
+const APP_VERSION = 'v85';
 $('appVersion').textContent = 'Version de l\'appli : ' + APP_VERSION;
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
 $('hero').onclick = () => go('stats');
