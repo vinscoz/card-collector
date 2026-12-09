@@ -2,7 +2,8 @@
 Gratuit : 100 requêtes/heure, 1 000/jour. Pro : 5 000/heure, 50 000/jour (pokewallet.io/pricing, déc. 2026).
 Chaque requête est notée (heure Unix) dans vendor/pokewallet-usage.txt, gardé sur 24 h et commité avec les images ;
 1re ligne « plan pro|free ». Chaque passage prend tout ce qui reste sur l'heure et sur les 24 h glissantes.
-Bascule automatique : un refus 429 en mode pro (fin de l'essai) repasse en gratuit ; en gratuit, une fois le quota
+Les réponses portent X-RateLimit-Limit/Remaining-Hour/Day : dès la 1re réponse, ces chiffres font foi (plan compris).
+Sans ces en-têtes, bascule automatique : un refus 429 en mode pro (fin de l'essai) repasse en gratuit ; en gratuit, une fois le quota
 de l'heure pris, une requête d'essai est tentée : si elle passe, l'abonnement Pro est actif et on repasse en pro."""
 import os, time
 
@@ -10,7 +11,7 @@ LOG = 'vendor/pokewallet-usage.txt'
 PLANS = {'free': (96, 990), 'pro': (4900, 49000)}   # petite marge sous les limites officielles
 DUREE_MAX = 50 * 60   # un passage s'arrête après 50 min pour commiter (le suivant reprend)
 
-_log, plan, _debut, _essai, _essai_fait = [], 'pro', time.time(), False, False
+_log, plan, _debut, _essai, _essai_fait, _reste = [], 'pro', time.time(), False, False, None
 
 
 def charger():
@@ -37,6 +38,8 @@ def disponible():
     global _essai, _essai_fait
     if time.time() - _debut > DUREE_MAX:
         return 0
+    if _reste is not None:
+        return max(0, _reste - 2)   # 2 de marge
     n = _libres(plan)
     if n == 0 and plan == 'free' and not _essai_fait and _libres('pro'):
         _essai = _essai_fait = True   # une requête d'essai : Pro activé ?
@@ -44,9 +47,21 @@ def disponible():
     return n
 
 
-def reponse(status):
-    """À appeler après chaque réponse PokéWallet : ajuste le plan."""
-    global plan, _essai
+def reponse(status, headers=None):
+    """À appeler après chaque réponse PokéWallet : ajuste le plan et le reste disponible."""
+    global plan, _essai, _reste
+    h = {k.lower(): v for k, v in (headers or {}).items()}
+    try:
+        _reste = min(int(h['x-ratelimit-remaining-hour']), int(h['x-ratelimit-remaining-day']))
+        p = 'pro' if int(h['x-ratelimit-limit-hour']) > 100 else 'free'
+        if p != plan:
+            print(f'PokéWallet : plan {p} (limite {h["x-ratelimit-limit-hour"]}/h, {h["x-ratelimit-limit-day"]}/jour)')
+        plan = p
+        if status == 429:
+            _reste = 0
+        return
+    except (KeyError, ValueError):
+        pass
     if status == 429:
         if plan != 'free':
             print('PokéWallet : quota refusé (429), retour au plan gratuit')

@@ -21,13 +21,13 @@ used = 0
 
 def pw(path, params=None):
     global used
-    if used >= BUDGET or not pw_quota.disponible():
+    if (used >= BUDGET and pw_quota.plan == 'free') or not pw_quota.disponible():   # Pro : plus de priorité JP à garder
         return None
     used += 1
     for i in range(3):
         pw_quota.noter()
         r = requests.get(PW + path, params=params, headers={'X-API-Key': KEY}, timeout=60)
-        pw_quota.reponse(r.status_code)
+        pw_quota.reponse(r.status_code, r.headers)
         if used == 1:   # en-têtes de quota éventuels, pour vérification dans le journal
             print('en-têtes :', {k: v for k, v in r.headers.items() if 'limit' in k.lower() or 'quota' in k.lower() or 'retry' in k.lower()})
         if r.status_code == 429:
@@ -76,9 +76,6 @@ def main():
         st = {'todo': None, 'done': []}
     if KEY:
         pw_quota.charger()
-        global BUDGET
-        if pw_quota.plan == 'pro':
-            BUDGET = 10 ** 6   # plan Pro : plus besoin de laisser la priorité aux images JP
         # Recherche extension par extension (toutes les langues sauf JP) : reprise là où le passage précédent s'est arrêté
         if not st['todo'] and time.time() - st.get('fini', 0) < 7 * 86400:
             print('liste à jour (refaite chaque semaine)'); st['todo'] = []

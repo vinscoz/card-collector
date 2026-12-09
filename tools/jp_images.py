@@ -107,7 +107,7 @@ def pw(path, params=None, raw=False):
     for i in range(3):
         pw_quota.noter()
         r = requests.get(PW + path, params=params, headers={'X-API-Key': KEY}, timeout=60)
-        pw_quota.reponse(r.status_code)
+        pw_quota.reponse(r.status_code, r.headers)
         if used == 1:   # en-têtes de quota éventuels, pour vérification dans le journal
             print('en-têtes :', {k: v for k, v in r.headers.items() if 'limit' in k.lower() or 'quota' in k.lower() or 'retry' in k.lower()})
         if r.status_code == 429:
