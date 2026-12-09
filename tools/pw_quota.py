@@ -24,7 +24,7 @@ def charger():
     if lignes and lignes[0].startswith('plan '):
         plan = lignes[0].split()[1] if lignes[0].split()[1] in PLANS else 'pro'
     _log = [int(x) for x in lignes if x.isdigit() and t - int(x) < 86400]
-    print(f'PokéWallet : plan {plan}, {len(_log)} requêtes sur 24 h, {disponible()} disponibles')
+    print(f'PokéWallet : plan {plan}, {len(_log)} requêtes sur 24 h, {_libres(plan)} disponibles')
 
 
 def _libres(p):

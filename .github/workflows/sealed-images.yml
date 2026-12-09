@@ -31,4 +31,4 @@ jobs:
           git add vendor/sealed.json vendor/sealed-state.json vendor/pokewallet-usage.txt vendor/sealed
           git diff --cached --quiet && exit 0
           git commit -m "Images du scellé ajoutées"
-          git pull --rebase -q && git push
+          git pull --rebase -X theirs -q && git push

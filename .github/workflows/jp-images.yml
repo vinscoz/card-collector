@@ -35,4 +35,4 @@ jobs:
           git add vendor/hashes.json vendor/jp-state.json vendor/jp-pokewallet-sets.json vendor/pokewallet-usage.txt vendor/jp 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -m "Images des cartes JP ajoutées"
-          git pull --rebase -q && git push
+          git pull --rebase -X theirs -q && git push
