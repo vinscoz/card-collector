@@ -35,15 +35,13 @@ def _libres(p):
 
 def disponible():
     """Requêtes encore permises maintenant (0 = s'arrêter)."""
-    global _essai, _essai_fait
     if time.time() - _debut > DUREE_MAX:
         return 0
     if _reste is not None:
         return max(0, _reste - 2)   # 2 de marge
     n = _libres(plan)
     if n == 0 and plan == 'free' and not _essai_fait and _libres('pro'):
-        _essai = _essai_fait = True   # une requête d'essai : Pro activé ?
-        return 1
+        return 1   # une requête d'essai (notée par noter) : Pro activé ?
     return n
 
 
@@ -73,6 +71,9 @@ def reponse(status, headers=None):
 
 
 def noter():
+    global _essai, _essai_fait
+    if _reste is None and plan == 'free' and not _libres(plan):
+        _essai = _essai_fait = True
     _log.append(int(time.time()))
 
 
