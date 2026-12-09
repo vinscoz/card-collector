@@ -14,6 +14,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(__file__))
 from art_hashes import API, OUT, art_hash, get  # noqa: E402
+import pw_quota  # noqa: E402
 
 PW = 'https://api.pokewallet.io'
 STATE = 'vendor/jp-state.json'
@@ -90,7 +91,7 @@ ALIAS = {
 }
 IMGDIR = 'vendor/jp'
 KEY = os.environ.get('POKEWALLET_KEY', '').strip()
-BUDGET = int(sys.argv[sys.argv.index('--budget') + 1]) if '--budget' in sys.argv else 90
+BUDGET = int(sys.argv[sys.argv.index('--budget') + 1]) if '--budget' in sys.argv else 1000   # plafond en plus du quota partagé
 used = 0
 
 
@@ -100,11 +101,15 @@ class Budget(Exception):
 
 def pw(path, params=None, raw=False):
     global used
-    if used >= BUDGET:
+    if used >= BUDGET or not pw_quota.disponible():
         raise Budget()
     used += 1
     for i in range(3):
+        pw_quota.noter()
         r = requests.get(PW + path, params=params, headers={'X-API-Key': KEY}, timeout=60)
+        pw_quota.reponse(r.status_code)
+        if used == 1:   # en-têtes de quota éventuels, pour vérification dans le journal
+            print('en-têtes :', {k: v for k, v in r.headers.items() if 'limit' in k.lower() or 'quota' in k.lower() or 'retry' in k.lower()})
         if r.status_code == 429:
             raise Budget()
         if r.status_code >= 500 and i < 2:
@@ -157,6 +162,9 @@ def set_cards(sid):
 def main():
     if not KEY:
         print('POKEWALLET_KEY absent : rien à faire'); return
+    pw_quota.charger()
+    if not pw_quota.disponible():
+        print('quota PokéWallet déjà utilisé (heure ou 24 h) : rien à faire'); return
     try:
         st = json.load(open(STATE))
     except FileNotFoundError:
@@ -315,8 +323,8 @@ def main():
             print(f'{tid} : {len(done)} images')
     except Budget:
         print(f'budget atteint ({used} requêtes) : la suite au prochain passage')
-        open('.more', 'w').write('1')   # le workflow se relance lui-même plus tard
     finally:
+        pw_quota.sauver()
         ja['h'] = base64.b64encode(bytes(ja_h)).decode()
         db['date'] = time.strftime('%Y-%m-%d')
         with open(OUT, 'w') as f:

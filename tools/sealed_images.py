@@ -6,6 +6,8 @@ Index : vendor/sealed.json = [{i: id TCGplayer, n: nom, s: extension}], lu par l
 import io, json, os, re, sys, time
 import requests
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pw_quota  # noqa: E402
 
 PW = 'https://api.pokewallet.io'
 KEY = os.environ.get('POKEWALLET_KEY', '').strip()
@@ -19,11 +21,15 @@ used = 0
 
 def pw(path, params=None):
     global used
-    if used >= BUDGET:
+    if used >= BUDGET or not pw_quota.disponible():
         return None
     used += 1
     for i in range(3):
+        pw_quota.noter()
         r = requests.get(PW + path, params=params, headers={'X-API-Key': KEY}, timeout=60)
+        pw_quota.reponse(r.status_code)
+        if used == 1:   # en-têtes de quota éventuels, pour vérification dans le journal
+            print('en-têtes :', {k: v for k, v in r.headers.items() if 'limit' in k.lower() or 'quota' in k.lower() or 'retry' in k.lower()})
         if r.status_code == 429:
             print('quota PokéWallet atteint'); used = BUDGET; return None
         if r.status_code >= 500 and i < 2:
@@ -69,6 +75,10 @@ def main():
     except FileNotFoundError:
         st = {'todo': None, 'done': []}
     if KEY:
+        pw_quota.charger()
+        global BUDGET
+        if pw_quota.plan == 'pro':
+            BUDGET = 10 ** 6   # plan Pro : plus besoin de laisser la priorité aux images JP
         # Recherche extension par extension (toutes les langues sauf JP) : reprise là où le passage précédent s'est arrêté
         if not st['todo'] and time.time() - st.get('fini', 0) < 7 * 86400:
             print('liste à jour (refaite chaque semaine)'); st['todo'] = []
@@ -98,9 +108,8 @@ def main():
         if not st['todo'] and st['done']:
             st['fini'], st['done'] = int(time.time()), []
         json.dump(st, open(STATE, 'w'), ensure_ascii=False, indent=0)
+        pw_quota.sauver()
         print(f'reste {len(st["todo"])} recherches')
-        if st['todo']:
-            open('.more', 'w').write('1')   # le workflow se relance lui-même plus tard
         print(f'{used} requêtes PokéWallet, {len(db)} produits')
     os.makedirs(DIR, exist_ok=True)
     s = requests.Session(); s.headers['User-Agent'] = 'Mozilla/5.0'

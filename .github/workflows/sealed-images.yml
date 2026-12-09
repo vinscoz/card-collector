@@ -1,10 +1,11 @@
 # Base d'images du scellé : liste via PokéWallet (secret POKEWALLET_KEY), images via le CDN TCGplayer.
-# 40 requêtes par passage, relancé toutes les 2 h tant qu'il reste des extensions (filet : lundi 3 h 41 UTC).
+# Liste refaite chaque semaine. 20 requêtes max par passage toutes les 3 h (priorité aux images JP), dans le quota partagé
+# vendor/pokewallet-usage.txt ; aucune requête quand la liste est à jour.
 name: Images du scellé
 on:
   workflow_dispatch:
   schedule:
-    - cron: '41 3 * * 1'
+    - cron: '41 */3 * * *'
   push:
     paths: ['tools/sealed_images.py', '.github/workflows/sealed-images.yml']
 permissions:
@@ -15,9 +16,7 @@ jobs:
     concurrency:
       group: vendor-data-${{ github.ref }}
       cancel-in-progress: false
-    outputs:
-      more: ${{ steps.more.outputs.more }}
-    timeout-minutes: 60
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,30 +24,11 @@ jobs:
       - run: pip install pillow numpy requests
       - env:
           POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
-        run: python tools/sealed_images.py --budget 40
+        run: python tools/sealed_images.py --budget 20
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add vendor/sealed.json vendor/sealed-state.json vendor/sealed
+          git add vendor/sealed.json vendor/sealed-state.json vendor/pokewallet-usage.txt vendor/sealed
           git diff --cached --quiet && exit 0
           git commit -m "Images du scellé ajoutées"
           git pull --rebase -q && git push
-      - id: more
-        run: echo "more=$(cat .more 2>/dev/null || echo 0)" >> "$GITHUB_OUTPUT"
-
-  # Les tâches planifiées de GitHub partent très irrégulièrement : tant qu'il reste du travail, le workflow se relance
-  # lui-même 2 h plus tard (sauf si un autre passage est déjà en cours ou en attente).
-  relance:
-    needs: images
-    if: needs.images.outputs.more == '1'
-    runs-on: ubuntu-latest
-    timeout-minutes: 150
-    permissions:
-      actions: write
-    steps:
-      - run: |
-          sleep 7000
-          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sealed-images.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.id != ${{ github.run_id }} and (.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending"))] | length')
-          [ "$n" = "0" ] && gh workflow run sealed-images.yml --repo "$GITHUB_REPOSITORY" --ref main || echo "déjà un passage en cours : pas de relance"
-        env:
-          GH_TOKEN: ${{ github.token }}
