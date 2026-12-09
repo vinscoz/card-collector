@@ -14,7 +14,7 @@ DUREE_MAX = 50 * 60   # un passage s'arrête après 50 min pour commiter (le sui
 _log, plan, _debut, _essai, _essai_fait, _reste = [], 'pro', time.time(), False, False, None
 
 
-def charger():
+def charger(bavard=True):
     global _log, plan
     t = time.time()
     try:
@@ -24,7 +24,7 @@ def charger():
     if lignes and lignes[0].startswith('plan '):
         plan = lignes[0].split()[1] if lignes[0].split()[1] in PLANS else 'pro'
     _log = [int(x) for x in lignes if x.isdigit() and t - int(x) < 86400]
-    print(f'PokéWallet : plan {plan}, {len(_log)} requêtes sur 24 h, {_libres(plan)} disponibles')
+    bavard and print(f'PokéWallet : plan {plan}, {len(_log)} requêtes sur 24 h, {_libres(plan)} disponibles')
 
 
 def _libres(p):
@@ -82,3 +82,20 @@ def sauver():
     t = time.time()
     with open(LOG, 'w') as f:
         f.write(f'plan {plan}\n' + ''.join(f'{x}\n' for x in _log if t - x < 86400))
+
+
+def attente():
+    """Secondes à attendre avant que le quota (d'après le journal) libère des requêtes ; 1 h au plus."""
+    charger(False)
+    if _libres(plan):
+        return 0
+    t, (h, j) = time.time(), PLANS[plan]
+    heure = sorted(x for x in _log if t - x < 3600)
+    w = heure[-h] + 3600 - t if len(heure) >= h else 0
+    if len(_log) >= j:
+        w = max(w, sorted(_log)[-j] + 86400 - t)
+    return int(min(max(w, 0) + 30, 3600))
+
+
+if __name__ == '__main__':
+    print(attente())

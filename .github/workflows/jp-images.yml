@@ -1,38 +1,58 @@
 # Images des vieilles cartes japonaises absentes de TCGdex, via PokéWallet (secret POKEWALLET_KEY).
-# Gratuit 100/h et 1 000/jour, Pro 5 000/h et 50 000/jour (bascule auto, voir tools/pw_quota.py). Passage toutes les heures : chaque passage prend tout le quota encore libre
-# (heure et 24 h glissantes, noté dans vendor/pokewallet-usage.txt, partagé avec le scellé), jusqu'à ce que tout soit fait.
-# Remplace l'ancienne relance auto (2 h d'attente sur un runner) qui cassait la chaîne au moindre incident.
+# Gratuit 100/h et 1 000/jour, Pro 5 000/h et 50 000/jour : quota lu dans les en-têtes de l'API (tools/pw_quota.py),
+# noté dans vendor/pokewallet-usage.txt et partagé avec le scellé.
+# Les tâches planifiées de GitHub ne partent presque jamais sur ce dépôt (aucune en 12 h le 09/12) : un passage tourne
+# donc 5 h 30 en boucle (télécharge, commite, attend que le quota se libère, recommence), puis relance le suivant.
+# Les heures planifiées restent en filet si la chaîne casse (runner perdu).
 name: Images des cartes JP
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 * * * *'
-    - cron: '47 * * * *'   # 2e départ : GitHub saute souvent des tâches planifiées ; sans effet si le quota est pris
+    - cron: '17 */2 * * *'
   push:
     paths: ['tools/jp_images.py', 'tools/pw_quota.py', '.github/workflows/jp-images.yml']
 permissions:
   contents: write
+  actions: write
+concurrency:
+  group: pokewallet-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   images:
     runs-on: ubuntu-latest
-    concurrency:
-      group: vendor-data-${{ github.ref }}
-      cancel-in-progress: false
-    timeout-minutes: 70
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install pillow numpy requests
-      - name: Téléchargement
+      - name: Téléchargement en boucle
         env:
           POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
-        run: python tools/jp_images.py
-      - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add vendor/hashes.json vendor/jp-state.json vendor/jp-pokewallet-sets.json vendor/pokewallet-usage.txt vendor/jp 2>/dev/null || true
-          git diff --cached --quiet && exit 0
-          git commit -m "Images des cartes JP ajoutées"
-          git pull --rebase -X theirs -q && git push
+          fin=$((SECONDS + 19800))   # 5 h 30
+          while :; do
+            rm -f .more
+            python tools/jp_images.py || echo 1 > .more   # panne passagère (ex. TCGdex 503) : on réessaie plus tard
+            [ -z "$scelle" ] && { python tools/sealed_images.py --budget 20 || true; scelle=1; }   # une fois par passage
+            git add vendor/hashes.json vendor/jp-state.json vendor/jp-pokewallet-sets.json vendor/pokewallet-usage.txt vendor/jp \
+                    vendor/sealed.json vendor/sealed-state.json vendor/sealed 2>/dev/null || true
+            if ! git diff --cached --quiet; then
+              git commit -qm "Images des cartes JP ajoutées"
+              git pull --rebase -X theirs -q && git push -q || echo "push raté, réessai au tour suivant"
+            fi
+            [ -f .more ] || { echo "tout est fait"; rm -f .relance; break; }
+            touch .relance
+            w=$(python tools/pw_quota.py); [ "$w" -lt 300 ] && w=300
+            [ $((SECONDS + w)) -gt $fin ] && break
+            echo "attente $w s"; sleep "$w"
+          done
+      - name: Relance du passage suivant
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f .relance ] || exit 0
+          gh workflow run jp-images.yml --repo "$GITHUB_REPOSITORY" --ref main

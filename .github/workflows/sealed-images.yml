@@ -1,21 +1,19 @@
 # Base d'images du scellé : liste via PokéWallet (secret POKEWALLET_KEY), images via le CDN TCGplayer.
-# Liste refaite chaque semaine. Plan gratuit : 20 requêtes max par passage toutes les 3 h (priorité aux images JP), dans le quota partagé
-# vendor/pokewallet-usage.txt ; aucune requête quand la liste est à jour.
+# Liste refaite chaque semaine. Lancé aussi une fois par passage du workflow « Images des cartes JP » (20 requêtes max en
+# plan gratuit, priorité aux images JP), dans le quota partagé vendor/pokewallet-usage.txt ; aucune requête si la liste est à jour.
 name: Images du scellé
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '41 */3 * * *'
   push:
     paths: ['tools/sealed_images.py', 'tools/pw_quota.py', '.github/workflows/sealed-images.yml']
 permissions:
   contents: write
+concurrency:
+  group: pokewallet-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   images:
     runs-on: ubuntu-latest
-    concurrency:
-      group: vendor-data-${{ github.ref }}
-      cancel-in-progress: false
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
