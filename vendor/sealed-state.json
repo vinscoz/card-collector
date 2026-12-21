@@ -1,12 +1,5 @@
 {
 "todo": [
-"Hidden Fates",
-"Premium Powers",
-"Booster Box",
-"Display",
-"Elite Trainer Box",
-"Booster Bundle",
-"Booster Pack",
 "Sleeved Booster",
 "Blister",
 "Tin",
@@ -16,6 +9,14 @@
 "Theme Deck",
 "Box"
 ],
-"done": [],
+"done": [
+"Hidden Fates",
+"Premium Powers",
+"Booster Box",
+"Display",
+"Elite Trainer Box",
+"Booster Bundle",
+"Booster Pack"
+],
 "fini": 1796497074
 }
