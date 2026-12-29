@@ -1,9 +1,5 @@
 {
 "todo": [
-"Sleeved Booster",
-"Blister",
-"Tin",
-"Collection",
 "Premium",
 "Build & Battle",
 "Theme Deck",
@@ -334,7 +330,11 @@
 "Display",
 "Elite Trainer Box",
 "Booster Bundle",
-"Booster Pack"
+"Booster Pack",
+"Sleeved Booster",
+"Blister",
+"Tin",
+"Collection"
 ],
 "fini": 1797894083
 }
